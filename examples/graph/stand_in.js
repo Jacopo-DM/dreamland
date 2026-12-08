@@ -44,15 +44,70 @@ const COLOURS = {
     error_text: "--dreamland-error",
 };
 
-function themed(snapshot) {
-    const style = getComputedStyle(document.documentElement);
-    const read = (name) => style.getPropertyValue(name).trim();
-    const colours = Object.fromEntries(
+// The colours that the canvas got with its last snapshot, and the ones of the
+// look that dreamland has now.
+let given = {};
+let now = {};
+
+function read(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function colours() {
+    return Object.fromEntries(
         Object.entries(COLOURS).map(([key, name]) => [key, read(name)]),
     );
-    const theme_changes = { colours, fonts: { family: read("--dreamland-font") } };
+}
+
+function themed(snapshot) {
+    given = now = colours();
+    const theme_changes = { colours: given, fonts: { family: read("--dreamland-font") } };
     return JSON.stringify({ ...JSON.parse(snapshot), theme_changes });
 }
+
+function translate(colour, from) {
+    const key = Object.keys(from).find((each) => from[each] === colour);
+    return key === undefined ? colour : now[key];
+}
+
+// The canvas takes new colours only with a snapshot, which would drop what is
+// selected and undo what is not saved. So after a change of look, it goes on
+// with its old colours, and they are translated whenever it draws.
+for (const name of ["fillStyle", "strokeStyle"]) {
+    const { get, set } = Object.getOwnPropertyDescriptor(
+        CanvasRenderingContext2D.prototype,
+        name,
+    );
+    Object.defineProperty(CanvasRenderingContext2D.prototype, name, {
+        configurable: true,
+        get,
+        set(colour) {
+            set.call(this, translate(colour, given));
+        },
+    });
+}
+
+new MutationObserver(() => {
+    const before = now;
+    now = colours();
+    if (sockets.length === 0) {
+        // The canvas has not read its first snapshot yet.
+        posted = posted.map((data) =>
+            JSON.parse(data).op === "snapshot" ? themed(data) : data,
+        );
+        return;
+    }
+    // The canvas's menus and boxes have their colours from here.
+    const { style } = document.documentElement;
+    for (const name of [...style]) {
+        const colour = style.getPropertyValue(name);
+        style.setProperty(name, translate(colour.trim(), before));
+    }
+    // The canvas draws itself again.
+    dispatchEvent(new Event("resize"));
+}).observe(document.documentElement, {
+    attributeFilter: ["data-dreamland-look"],
+});
 
 addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== parent) {

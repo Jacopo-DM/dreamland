@@ -939,6 +939,3 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 [data-look] :is(.switch > input[type=checkbox], input[type=radio]):checked::after { background: #fff; }
 
 [data-look] .slider > input::-webkit-slider-thumb { background: #fff; }
-
-/* The page in a frame still has the dark look's colours, so it needs the dark look's page behind it. */
-[data-look] iframe { background: #21242b; }

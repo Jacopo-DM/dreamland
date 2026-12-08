@@ -5,6 +5,15 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { pressKey } from "./keys";
 import { type Frame, type Send } from "./types";
 
+// Gives the page in a frame the look that the app has now.
+function colour(frame: HTMLIFrameElement | null) {
+    const page = frame?.contentDocument;
+    if (page == null) return;
+    const { look } = document.documentElement.dataset;
+    if (look === undefined) delete page.documentElement.dataset.dreamlandLook;
+    else page.documentElement.dataset.dreamlandLook = look;
+}
+
 // Gives the page in a frame the keys, and the theme under names that it cannot have itself.
 function dress(frame: HTMLIFrameElement | null) {
     const page = frame?.contentDocument;
@@ -12,8 +21,10 @@ function dress(frame: HTMLIFrameElement | null) {
     const style = page.createElement("style");
     style.id = "dreamland-theme";
     page.addEventListener("keydown", pressKey, true);
-    style.textContent = document.getElementById("theme")?.textContent.replaceAll("--", "--dreamland-") ?? "";
+    const theme = document.getElementById("theme")?.textContent ?? "";
+    style.textContent = theme.replaceAll("--", "--dreamland-").replaceAll("data-look", "data-dreamland-look");
     page.head.append(style);
+    colour(frame);
 }
 
 export function FrameView({ part, send }: { part: Frame; send: Send }) {
@@ -89,6 +100,12 @@ export function FrameView({ part, send }: { part: Frame; send: Send }) {
         }
         addEventListener("message", receive);
         return () => removeEventListener("message", receive);
+    }, []);
+
+    useEffect(() => {
+        const observer = new MutationObserver(() => colour(frame.current));
+        observer.observe(document.documentElement, { attributeFilter: ["data-look"] });
+        return () => observer.disconnect();
     }, []);
 
     return (

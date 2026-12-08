@@ -211,6 +211,50 @@ def test_switch_place(
         shared.run(check())
 
 
+COLOURED = """<!doctype html>
+<body style="color: var(--dreamland-text)"><p>Inside</p><p id="heard"></p>
+<script>
+    const texts = [];
+    addEventListener("message", (event) => {
+        texts.push(event.data);
+        heard.textContent = texts.join("|");
+    });
+</script>
+"""
+
+
+@in_each_browser
+@pytest.mark.parametrize("fill", [True, False], ids=["window", "cards"])
+def test_frame(browser: str, *, fill: bool, tmp_path: Path) -> None:
+    """The page in a frame changes its colours without loading again."""
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            inside = tab.frame_locator("iframe")
+            text = inside.get_by_text("Inside")
+            await expect(text).to_have_css("color", WHITE_TEXT)
+            await text.evaluate("p => { p.textContent = 'Inside, changed'; }")
+            for look, colour in (
+                ("Silver", SILVER_TEXT),
+                ("Ivory", IVORY_TEXT),
+                ("Dark", WHITE_TEXT),
+            ):
+                await choose(tab, look)
+                await expect(text).to_have_css("color", colour)
+            await tab.emulate_media(color_scheme="light")
+            await choose(tab, "Same as the device")
+            await expect(text).to_have_css("color", IVORY_TEXT)
+            await expect(text).to_have_text("Inside, changed")
+            await expect(inside.locator("#heard")).to_have_text("one")
+            # A page that is light from the start.
+            await tab.reload()
+            await expect(text).to_have_text("Inside")
+            await expect(text).to_have_css("color", IVORY_TEXT)
+
+    with serve_framed(Framed(fill=fill), tmp_path, COLOURED) as url:
+        shared.run(check())
+
+
 @pytest.mark.parametrize("look", [Silver(), Ivory()])
 def test_colours(look: Theme) -> None:
     """A light look changes only colours, and adds no new ones."""

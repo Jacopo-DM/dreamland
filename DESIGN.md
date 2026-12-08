@@ -230,7 +230,7 @@ A `Picture`, such as that of a video, is a file of the app or an `https://` addr
 
 - A `Frame` has `messages`, a dict from an id to a text. When the app changes the dict, only the new and changed texts go to the page in the frame. After each new `text` all of them go there again, because a page that redraws itself from its `text` may lose what the messages added. The dict stays in Python, so a second tab or a frame that loads late still gets every message.
 - `Page("Graph", Button(...), fill=Frame(...))` makes the frame fill the window. The other parts are in the bar.
-- dreamland puts the theme into the page in each frame, as CSS variables such as `--dreamland-accent`.
+- dreamland puts the theme into the page in each frame, as CSS variables such as `--dreamland-accent`. When the look changes, so do the variables, without a reload. The frame's `html` element then has the look in `data-dreamland-look` (`silver` or `ivory`, and nothing for dark), so a script that draws with the colours can watch that attribute and draw again.
 - An edit other than a move ends a run, because its results no longer hold. A link that closes a loop of nodes is refused, because such a graph cannot run.
 - The graph is kept in a file, like the data of each app whose Python runs on the computer.
 
@@ -362,7 +362,7 @@ format need not be kept. The rest is proposed:
 
 There is a dark look, which the rest of this section describes, and there are two light ones: Silver, which is the
 opposite of the dark one, and Ivory, which is the same in warm colours (Specs, light-theme). In the light
-looks, `Theme.light` is a dark ink, because what is white on a dark page must be dark on a light one. The page in a frame still has the dark look's colours, so a frame has a dark background in the light looks.
+looks, `Theme.light` is a dark ink, because what is white on a dark page must be dark on a light one.
 An app follows the device's light or dark
 setting, unless the user chose a look with the switch at the top right. The switch stays there when the rest of the header needs more lines.
 

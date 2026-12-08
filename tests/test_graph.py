@@ -15,7 +15,7 @@ from browsers import TIMEOUT, blank_page, in_each_browser, serve_app, shared
 from playwright.async_api import Frame, FrameLocator, Page, expect
 
 from dreamland import LocalApp, UserError, session
-from dreamland.theme import Theme
+from dreamland.theme import Silver, Theme
 
 APP = Path(__file__).parents[1] / "examples" / "graph.py"
 
@@ -273,6 +273,41 @@ def test_colours(browser: str, url: str) -> None:
                 theme.page,
                 FLOAT,
             ]
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_light(browser: str, url: str, data: Path) -> None:
+    """The canvas changes its colours, and keeps its edits and selection."""
+    points = [EMPTY, (CARDS[1][0] + 150, CARDS[1][1] + 5)]
+    moved = (40, 340)
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await show(page, url)
+            await draws(page, CARDS)
+            await drag_card(page, CARDS[0], moved)
+            await keeps(data, '"x":40.0,"y":340.0')
+            await click(page, (moved[0] + HOLD[0], moved[1] + HOLD[1]))
+            frame = await inner(page)
+            for theme in (Silver(), Theme()) * 2:
+                if isinstance(theme, Silver):
+                    await page.emulate_media(color_scheme="light")
+                else:
+                    await page.emulate_media(color_scheme="dark")
+                for point, colour in zip(
+                    points, [theme.page_dark, theme.button_light], strict=True
+                ):
+                    await frame.wait_for_function(
+                        f"(at) => ({COLOUR})(at) === '{colour}'", arg=point
+                    )
+                # A part of the canvas's page that is not drawn.
+                label = canvas(page).locator("#auto-run-label")
+                await expect(label).to_have_css("--menu-text", theme.text)
+            await draws(page, [moved, CARDS[1]])
+            await page.keyboard.press("Delete")
+            await has_nodes(page, 1)
 
     shared.run(check())
 
