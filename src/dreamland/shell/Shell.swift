@@ -104,6 +104,7 @@ struct PageView: Representable {
         view.setValue(false, forKey: "drawsBackground")
         #else
         view.isOpaque = false
+        view.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LookView, _) in view.paint() }
         #endif
         view.show()
         if Self.hasPage {
@@ -114,7 +115,9 @@ struct PageView: Representable {
         if let python = Python.start {
             Task {
                 do {
-                    view.load(URLRequest(url: try await python.value))
+                    let url = try await python.value
+                    coordinator.server = url
+                    view.load(URLRequest(url: url))
                 } catch {
                     let alert = NSAlert()
                     alert.messageText = "The app cannot start"
@@ -189,7 +192,7 @@ final class LookView: WKWebView {
     }
 
     // In the dark, both colours are the same one.
-    private func paint() {
+    func paint() {
         let kept = Look.kept
         let name = kept.look == .ivory || kept.look != .silver && kept.light == .ivory ? "Ivory" : "Page"
         #if os(macOS)
@@ -209,8 +212,7 @@ final class LookView: WKWebView {
     #else
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        show()
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LookView, _) in view.paint() }
+        if window != nil { show() }
     }
     #endif
 }
@@ -225,6 +227,8 @@ struct Request: Decodable {
 
 @MainActor
 final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKScriptMessageHandlerWithReply, WKUIDelegate, WKDownloadDelegate {
+    /// The address of the page, in an app with Python on the computer.
+    var server: URL?
     private lazy var page = Bundle.main.url(forResource: "page", withExtension: nil)!
     private let folder = URL.applicationSupportDirectory.appending(path: Bundle.main.bundleIdentifier!)
     private var file: URL { folder.appending(path: "data.json") }
@@ -332,7 +336,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
         let isLook = message.name == Look.name
         let isPage = origin.protocol == "dreamland" && origin.host == "app"
         // The page of an app with Python on the computer may only change the look.
-        let isLocal = isLook && origin.protocol == "http" && origin.host == "127.0.0.1"
+        let isLocal = isLook && origin.protocol == "http" && origin.host == server?.host() && origin.port == server?.port
         guard message.frameInfo.isMainFrame, isPage || isLocal else { return reply(nil, "Only the app itself can ask for this.") }
         do {
             if isLook {

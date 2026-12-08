@@ -37,7 +37,8 @@ final class Tests: XCTestCase {
 
     private func choose(_ look: String) {
         app.webViews.buttons["Light or dark"].tap()
-        app.webViews.buttons[look].tap()
+        // iOS calls a button that can stay pressed a switch.
+        app.webViews.switches[look].tap()
         sleep(1)
     }
 

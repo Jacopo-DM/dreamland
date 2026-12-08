@@ -49,7 +49,8 @@ export function writeLook(look: string) {
         }
     } else {
         window.dreamlandLook = { ...window.dreamlandLook, ...chosen };
-        void window.webkit?.messageHandlers?.dreamlandLook?.postMessage(window.dreamlandLook);
+        // As below, main.tsx shows an error.
+        void window.webkit!.messageHandlers!.dreamlandLook!.postMessage(window.dreamlandLook);
     }
 }
 
