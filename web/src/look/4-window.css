@@ -42,7 +42,9 @@ main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0
 .over [aria-selected=true] { background: var(--hollow); box-shadow: var(--sunk); color: var(--jewel-bright); }
 
 .window > header {
-    flex: none; max-height: 50%; margin: 0; padding: 8px 16px; overflow: auto;
+    flex: none; min-height: calc(var(--control) + 16px); max-height: 50%; margin: 0; padding: 8px calc(16px + var(--switch)) 8px 16px; overflow: auto;
 }
+
+.window > header > .look { top: 8px; right: 16px; }
 
 .window h1 { flex: 1 1 auto; font-size: 18px; line-height: 1.15; }

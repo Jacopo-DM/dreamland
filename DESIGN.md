@@ -361,10 +361,10 @@ format need not be kept. The rest is proposed:
 ### Look
 
 There is a dark look, which the rest of this section describes, and there are two light ones: Silver, which is the
-opposite of the dark one, and Ivory, which is the same in warm colours (Specs, light-theme). Until the switch is built, a light device shows Silver. In the light
+opposite of the dark one, and Ivory, which is the same in warm colours (Specs, light-theme). In the light
 looks, `Theme.light` is a dark ink, because what is white on a dark page must be dark on a light one. The page in a frame still has the dark look's colours, so a frame has a dark background in the light looks.
 An app follows the device's light or dark
-setting, and a switch in the app can override it once the switch is built.
+setting, unless the user chose a look with the switch at the top right. The switch stays there when the rest of the header needs more lines.
 
 The built-in look is look 237 of `docs/looks.html`. Its CSS
 classes are in the list `LOOKS` in that file. They are those of look 205, which gave the

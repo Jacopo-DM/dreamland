@@ -267,6 +267,8 @@ def test_phone(browser: str, url: str) -> None:
             await add(page, "one", "long" * 50)
             await page.get_by_role("button", name="Delete").first.click()
             await add(page, "")
+            # A closed menu's lines have no size.
+            await page.get_by_role("button", name="Light or dark").click()
             small = await page.locator(
                 "button, input:not([type]), label"
             ).evaluate_all("""all => all.filter(each => {

@@ -1,11 +1,19 @@
 // What the user types into, chooses from, or copies, saves and opens with.
 
-import { type CSSProperties, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { keyName } from "./keys";
 import { address, type Choice, type CopyButton, type Menu, type OpenButton, type SaveButton, type Send, type Slider, type TextBox } from "./types";
 
-export function MenuView({ part, send }: { part: Menu; send: Send }) {
+interface Popup {
+    label: string;
+    /** What is on the button that opens it. */
+    face: ReactNode;
+    className?: string;
+    lines: (close: () => void) => ReactNode;
+}
+
+export function PopupView({ label, face, className, lines }: Popup) {
     const id = useId();
     const opener = useRef<HTMLButtonElement>(null);
     const box = useRef<HTMLDivElement>(null);
@@ -23,27 +31,36 @@ export function MenuView({ part, send }: { part: Menu; send: Send }) {
 
     return (
         <>
-            <button type="button" className="opener" ref={opener} popoverTarget={id}>{part.text}</button>
+            <button type="button" className={className} ref={opener} popoverTarget={id} aria-label={label}>{face}</button>
             <div
-                className="menu" id={id} popover="auto" ref={box} role="group" aria-label={part.text}
+                className="menu" id={id} popover="auto" ref={box} role="group" aria-label={label}
                 onToggle={(event) => {
                     if (event.newState === "open") place();
                 }}
             >
-                {part.buttons.map(({ text, key, kind, enabled, on_press }, index) => (
-                    <button
-                        key={index} type="button" className={kind} disabled={!enabled} data-key={key ?? undefined} aria-label={text}
-                        onClick={() => {
-                            box.current?.hidePopover();
-                            void send(on_press);
-                        }}
-                    >
-                        {text}
-                        {key !== null && <kbd>{keyName(key)}</kbd>}
-                    </button>
-                ))}
+                {lines(() => box.current?.hidePopover())}
             </div>
         </>
+    );
+}
+
+export function MenuView({ part, send }: { part: Menu; send: Send }) {
+    return (
+        <PopupView
+            label={part.text} face={part.text} className="opener"
+            lines={(close) => part.buttons.map(({ text, key, kind, enabled, on_press }, index) => (
+                <button
+                    key={index} type="button" className={kind} disabled={!enabled} data-key={key ?? undefined} aria-label={text}
+                    onClick={() => {
+                        close();
+                        void send(on_press);
+                    }}
+                >
+                    {text}
+                    {key !== null && <kbd>{keyName(key)}</kbd>}
+                </button>
+            ))}
+        />
     );
 }
 

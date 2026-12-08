@@ -5,6 +5,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, useId, useLayoutEffect, useRe
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
 import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
+import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
 
 export function PageView({ page, send }: { page: Page; send: Send }) {
@@ -37,6 +38,7 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
                         <header>
                             <h1>{title}</h1>
                             <PartViews parts={top} send={send} />
+                            <LookSwitch />
                         </header>
                         <div className="cards"><CardViews parts={parts} send={send} /></div>
                         {sideView}
@@ -47,6 +49,7 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
                         <header>
                             <h1>{title}</h1>
                             <PartViews parts={[...parts, ...top]} send={send} />
+                            <LookSwitch />
                         </header>
                         <div>
                             <FrameView part={fill} send={send} />

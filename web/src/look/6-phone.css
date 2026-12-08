@@ -35,10 +35,13 @@
     .window > div { flex-direction: column; }
     .window aside { flex: 0 1 auto; max-height: 45%; }
     main > header { margin-bottom: 20px; padding-bottom: 8px; }
+    /* Only the title makes space for the switch. */
+    main:not(.window) > header { padding-right: 0; }
+    main:not(.window) > header > h1 { flex-basis: 100%; padding-right: var(--switch); }
     /* Only the title has the line. */
-    main:not(.window) > header:has(> :not(h1)) { padding: 0; background: none; }
-    main:not(.window) > header:has(> :not(h1)) > h1 {
-        flex-basis: 100%; padding-bottom: 8px;
+    main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
+    main:not(.window) > header:has(> :not(h1, .look)) > h1 {
+        padding-bottom: 8px;
         background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
     }
     main > header > form { flex: 1 1 100%; }

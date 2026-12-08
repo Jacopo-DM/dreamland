@@ -219,7 +219,7 @@ def test_question(browser: str, tmp_path: Path) -> None:
         await expect(tab.get_by_label("Why")).to_be_focused()
         await expect(tab.get_by_text("It may hurt.")).to_be_visible()
         # The page is out of reach of the mouse and of the Tab key.
-        await tab.locator("main button").click(force=True)
+        await tab.locator(".cards button").click(force=True)
         for _ in range(6):
             await tab.keyboard.press("Tab")
             assert not await tab.evaluate(

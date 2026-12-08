@@ -61,7 +61,9 @@ main:has(iframe, .tree) { max-width: 1100px; }
 main:has(.row) { max-width: 1280px; }
 
 main > header {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--gap); margin-bottom: 24px; padding-bottom: 12px;
+    --switch: calc(var(--control) + var(--gap));
+    position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--gap);
+    margin-bottom: 24px; padding: 0 var(--switch) 12px 0;
     background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
 }
 
@@ -69,6 +71,13 @@ main > header {
 h1 { flex: 1 1 200px; min-width: 0; margin: 0; padding: 4px 0; font-size: 28px; font-weight: normal; line-height: 32px; letter-spacing: -.01em; overflow-wrap: anywhere; }
 
 main > header > form { flex: 0 1 260px; }
+
+/* The switch stays at the top right when the rest of the header wraps. */
+.look { position: absolute; top: 0; right: 0; }
+
+.look > button { display: grid; place-items: center; padding: 0; }
+
+.look svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* The sidebar is as wide as its longest name, up to a limit. */
 .app { display: grid; grid-template-columns: fit-content(300px) minmax(0, 1fr); }
