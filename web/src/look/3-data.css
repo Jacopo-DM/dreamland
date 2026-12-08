@@ -208,7 +208,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 /* So that what follows it lines up. */
 .tree .status { min-width: 68px; }
 
-.tree > ul { display: grid; align-content: center; gap: 6px; min-width: 0; }
+.tree > ul { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; min-width: 0; }
 
 .tree > ul > li, .tree > ul > li:last-child {
     margin: 0; padding: 6px 10px; border: 0; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk);
@@ -218,4 +218,10 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     .tree { grid-template-columns: 108px 220px 1fr; gap: 0 44px; align-items: center; }
     .tree > svg { display: block; }
     .tree > :not(svg) { position: relative; }
+}
+
+/* A table of four columns fits beside the tiles only from this width. */
+@container (width < 900px) {
+    .tree.tabled { grid-template-columns: none; gap: var(--gap); align-items: normal; }
+    .tree.tabled > svg { display: none; }
 }

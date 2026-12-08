@@ -20,6 +20,7 @@ from dreamland import (
     Part,
     ProgressRing,
     Status,
+    Table,
     Text,
     Tree,
     session,
@@ -133,6 +134,75 @@ def test_tree(browser: str, tmp_path: Path) -> None:
         empty = tab.get_by_role("group", name="Empty")
         await expect(empty.get_by_role("button")).to_have_count(0)
         await expect(empty.get_by_role("progressbar")).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_table_in_a_tree(browser: str, tmp_path: Path) -> None:
+    """A table stays inside its tree, and shows all its columns."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        table = Table(
+            "Tasks",
+            {"Status": "text", "ID": "text", "Task": "wide", "Cost": "number"},
+            [
+                (
+                    Status("approved", kind="info"),
+                    Text("T-1234"),
+                    Text("paint the garden fence green"),
+                    Text("counted as T-1233"),
+                )
+            ],
+        )
+        branches = {
+            "a": Branch("A", table, done=0, total=1),
+            "b": Branch("B", Text("No tasks"), done=0, total=1),
+        }
+        return [Tree("Goal", branches, selected="a")]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        tree = tab.locator(".tree")
+        table = tree.locator(".table")
+        # On a phone, the table scrolls.
+        for width, may_scroll in [
+            (390, True),
+            *((width, False) for width in range(600, 1300, 20)),
+        ]:
+            await tab.set_viewport_size({"width": width, "height": 800})
+            outer, inner = await tree.bounding_box(), await table.bounding_box()
+            assert outer is not None
+            assert inner is not None
+            right = outer["x"] + outer["width"]
+            assert inner["x"] + inner["width"] <= right + 1, width
+            hidden = "node => node.scrollWidth - node.clientWidth"
+            assert may_scroll or await table.evaluate(hidden) == 0, width
+        # The tree keeps its layout when a branch without a table is chosen.
+        await tab.set_viewport_size({"width": 850, "height": 800})
+        tiles = tab.locator(".tiles")
+        before = await tiles.bounding_box()
+        await tab.get_by_role("button", name="B").click()
+        await expect(tab.get_by_text("No tasks")).to_be_visible()
+        assert await tiles.bounding_box() == before
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_tree_without_a_table(browser: str, tmp_path: Path) -> None:
+    """Its rows stand beside its tiles, also where a table has no room."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        branch = Branch("A", Text("A row"), done=0, total=1)
+        return [Tree("Goal", {"a": branch}, selected="a")]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size({"width": 850, "height": 800})
+        tile = await tab.locator(".tile").bounding_box()
+        row = await tab.locator(".tree > ul").bounding_box()
+        assert tile is not None
+        assert row is not None
+        assert row["x"] > tile["x"] + tile["width"]
 
     run(browser, tmp_path, build, check)
 

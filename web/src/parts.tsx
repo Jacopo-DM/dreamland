@@ -314,6 +314,9 @@ function TreeView({ part, send }: { part: Tree; send: Send }) {
     const selected = chosen !== null && ids.includes(chosen) ? chosen : part.selected;
     const branch = part.branches.find(([id]) => id === selected)?.[1];
 
+    // Any branch counts, so that the tree keeps its layout when the tile changes.
+    const tabled = part.branches.some(([, { rows }]) => rows.some(({ parts }) => parts.some(({ part }) => part === "table")));
+
     function drawLines() {
         const box = tree.current?.getBoundingClientRect();
         const circle = tree.current?.querySelector(".circle")?.getBoundingClientRect();
@@ -350,7 +353,7 @@ function TreeView({ part, send }: { part: Tree; send: Send }) {
 
     return (
         <div className="fan" role="group" aria-label={part.title}>
-            <div className="tree" ref={tree}>
+            <div className={tabled ? "tree tabled" : "tree"} ref={tree}>
                 <svg aria-hidden="true"><path ref={dim} /><path ref={bright} className="bright" /></svg>
                 <div
                     className="circle"
