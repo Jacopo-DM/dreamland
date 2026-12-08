@@ -52,3 +52,6 @@
 [data-look] :is(.switch > input[type=checkbox], input[type=radio]):checked::after { background: #fff; }
 
 [data-look] .slider > input::-webkit-slider-thumb { background: #fff; }
+
+/* Paler than in the dark look, so that the number of the line is readable. */
+[data-look] .lines-of-code .line.good { background: rgb(from var(--good) r g b / .15); }
