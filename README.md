@@ -2,9 +2,13 @@
 
 <a id="dreamland"></a>
 
-# <img src="docs/logo.png" alt="dreamland logo: a sleeping cloud with three buttons on a pink and purple tile" width="160"><br>dreamland
+# <img src="https://raw.githubusercontent.com/Jacopo-DM/dreamland/main/docs/logo.png" alt="dreamland logo: a sleeping cloud with three buttons on a pink and purple tile" width="160"><br>dreamland
 
 Build apps with one look for the Mac, the iPhone and the web, in Python.
+
+[![PyPI][pypi-shield]][pypi-url]
+[![License][license-shield]][license-url]
+[![Last commit][commit-shield]][commit-url]
 
 [![Python][tool-python-shield]][tool-python-url]
 [![pydantic][tool-pydantic-shield]][tool-pydantic-url]
@@ -13,20 +17,21 @@ Build apps with one look for the Mac, the iPhone and the web, in Python.
 [![Swift][tool-swift-shield]][tool-swift-url]
 [![uv][tool-uv-shield]][tool-uv-url]
 
-[![License][license-shield]][license-url]
-[![Last commit][commit-shield]][commit-url]
+[All parts][parts-url] · [Report a bug][issues-url]
 
-[Report a bug][issues-url]
+<img src="https://raw.githubusercontent.com/Jacopo-DM/dreamland/main/docs/gallery/Page.png" alt="A dreamland app in the browser: a sidebar with two pages and a shelf, two numbers, two panels and a purple button" width="100%">
 
 </div>
 
 ## Installation
 
-dreamland needs [uv](https://docs.astral.sh/uv/) and Python 3.13 or newer. It is not on PyPI, so install it from a copy of this folder. In your own uv project, run:
+dreamland is on [PyPI][pypi-url]. It needs [uv](https://docs.astral.sh/uv/) and Python 3.13 or newer. In your own uv project, run:
 
 ```bash
-uv add --editable path/to/dreamland
+uv add dreamland
 ```
+
+In an empty folder, run `uv init` first. It creates the `pyproject.toml` that `uv add` needs.
 
 That is enough to run apps in the browser. Installing an app on a Mac or an iPhone also needs:
 
@@ -35,7 +40,7 @@ That is enough to run apps in the browser. Installing an app on a Mac or an iPho
 
 ## Usage
 
-An app is one Python file with one class that inherits from `App`. The fields of the class are the data that the app saves, and `page()` returns what is on screen. This to-do app is [`examples/todo.py`](examples/todo.py):
+An app is one Python file with one class that inherits from `App`. The fields of the class are the data that the app saves, and `page()` returns what is on screen. This to-do app is [`examples/todo.py`](https://github.com/Jacopo-DM/dreamland/blob/main/examples/todo.py):
 
 ```python
 from functools import partial
@@ -94,7 +99,7 @@ class Todo(App):
         self.show(f"Deleted: {task.text}", undo)
 ```
 
-`TextBox`, `List`, `Checkbox` and `Button` are four of dreamland's parts. [The list of all parts](docs/parts.md) has an example and a picture of each.
+`TextBox`, `List`, `Checkbox` and `Button` are four of dreamland's parts. [The list of all parts][parts-url] has an example and a picture of each.
 
 Save it as `todo.py` in your project, then open it in the browser:
 
@@ -124,7 +129,7 @@ Do not rename an app's Python file after you install the app. The file's name id
 
 ### Apps whose Python runs on the computer
 
-The Python of an app that inherits from `App` runs inside the web page, so it cannot start other programs or use your files. An app that inherits from `LocalApp` can do both, because its Python runs on your Mac or Linux computer. It can also show a change that no click caused. In this app, [`examples/downloads.py`](examples/downloads.py), the percentage of a pretend download goes up without a click:
+The Python of an app that inherits from `App` runs inside the web page, so it cannot start other programs or use your files. An app that inherits from `LocalApp` can do both, because its Python runs on your Mac or Linux computer. It can also show a change that no click caused. In this app, [`examples/downloads.py`](https://github.com/Jacopo-DM/dreamland/blob/main/examples/downloads.py), the percentage of a pretend download goes up without a click:
 
 ```python
 import time
@@ -207,13 +212,16 @@ You run such an app in the browser and install it on a Mac with the same command
 
 ## License
 
-[Apache 2.0](LICENSE)
+[Apache 2.0][license-url]
 
-[license-shield]: https://img.shields.io/github/license/Jacopo-DM/dreamland?style=for-the-badge
-[license-url]: LICENSE
-[commit-shield]: https://img.shields.io/github/last-commit/Jacopo-DM/dreamland?style=for-the-badge
+[pypi-shield]: https://img.shields.io/pypi/v/dreamland
+[pypi-url]: https://pypi.org/project/dreamland/
+[license-shield]: https://img.shields.io/github/license/Jacopo-DM/dreamland
+[license-url]: https://github.com/Jacopo-DM/dreamland/blob/main/LICENSE
+[commit-shield]: https://img.shields.io/github/last-commit/Jacopo-DM/dreamland
 [commit-url]: https://github.com/Jacopo-DM/dreamland/commits
 [issues-url]: https://github.com/Jacopo-DM/dreamland/issues
+[parts-url]: https://github.com/Jacopo-DM/dreamland/blob/main/docs/parts.md
 [tool-python-shield]: https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&logo=python&logoColor=white
 [tool-python-url]: https://www.python.org
 [tool-pydantic-shield]: https://img.shields.io/badge/pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white

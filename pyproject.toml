@@ -9,9 +9,27 @@ authors = [
     { name = "jmdm" }
 ]
 requires-python = ">=3.13"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pydantic :: 2",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Software Development :: User Interfaces",
+    "Typing :: Typed",
+]
 dependencies = [
     "pydantic>=2.12",
 ]
+
+[project.urls]
+Repository = "https://github.com/Jacopo-DM/dreamland"
+Documentation = "https://github.com/Jacopo-DM/dreamland/blob/main/docs/parts.md"
+Issues = "https://github.com/Jacopo-DM/dreamland/issues"
 
 [project.scripts]
 dreamland = "dreamland.cli:main"
