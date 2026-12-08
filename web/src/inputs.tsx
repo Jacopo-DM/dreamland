@@ -1,0 +1,294 @@
+// What the user types into, chooses from, or copies, saves and opens with.
+
+import { type CSSProperties, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+
+import { keyName } from "./keys";
+import { address, type Choice, type CopyButton, type Menu, type OpenButton, type SaveButton, type Send, type Slider, type TextBox } from "./types";
+
+export function MenuView({ part, send }: { part: Menu; send: Send }) {
+    const id = useId();
+    const opener = useRef<HTMLButtonElement>(null);
+    const box = useRef<HTMLDivElement>(null);
+
+    // Below the button, or above it if there is more space.
+    function place() {
+        if (opener.current === null || box.current === null) return;
+        const { left, top, bottom } = opener.current.getBoundingClientRect();
+        const { offsetWidth, offsetHeight } = box.current;
+        const below = bottom + 4;
+        const y = below + offsetHeight > innerHeight && top > innerHeight - bottom ? top - 4 - offsetHeight : below;
+        box.current.style.left = `${Math.max(8, Math.min(left, innerWidth - offsetWidth - 8))}px`;
+        box.current.style.top = `${Math.max(8, y)}px`;
+    }
+
+    return (
+        <>
+            <button type="button" className="opener" ref={opener} popoverTarget={id}>{part.text}</button>
+            <div
+                className="menu" id={id} popover="auto" ref={box} role="group" aria-label={part.text}
+                onToggle={(event) => {
+                    if (event.newState === "open") place();
+                }}
+            >
+                {part.buttons.map(({ text, key, kind, enabled, on_press }, index) => (
+                    <button
+                        key={index} type="button" className={kind} disabled={!enabled} data-key={key ?? undefined} aria-label={text}
+                        onClick={() => {
+                            box.current?.hidePopover();
+                            void send(on_press);
+                        }}
+                    >
+                        {text}
+                        {key !== null && <kbd>{keyName(key)}</kbd>}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+}
+
+export function ChoiceView({ part: { label, options, chosen, on_choose, kind, counts }, send }: { part: Choice; send: Send }) {
+    const name = useId();
+    const choose = (option: string) => {
+        if (on_choose === null) location.hash = address(option);
+        else void send(on_choose, option);
+    };
+    return (
+        <div className={`choice ${kind}`} role="radiogroup" aria-label={label}>
+            {options.map(([option, text]) => (
+                <label key={option}>
+                    <input type="radio" name={name} checked={option === chosen} onChange={() => choose(option)} />
+                    <span>{text}</span>
+                    {Object.hasOwn(counts, option) && <span className="status">{counts[option]}</span>}
+                </label>
+            ))}
+        </div>
+    );
+}
+
+export function SliderView({ part, send }: { part: Slider; send: Send }) {
+    const { label, value, low, high, step, on_change } = part;
+    const input = useRef<HTMLInputElement>(null);
+    // Where the user has dragged it, until the app has answered.
+    const [dragged, drag] = useState<number>();
+    const latest = useRef({ send, on_change });
+    const shown = dragged ?? value;
+
+    useLayoutEffect(() => {
+        latest.current = { send, on_change };
+    });
+
+    useEffect(() => {
+        const slider = input.current;
+        // React's own onChange comes at each step.
+        async function letGo() {
+            if (slider === null) return;
+            const text = slider.value;
+            await latest.current.send(latest.current.on_change, text);
+            if (slider.value === text) drag(undefined);
+        }
+        slider?.addEventListener("change", letGo);
+        return () => slider?.removeEventListener("change", letGo);
+    }, []);
+
+    return (
+        <div className="slider">
+            <input
+                ref={input} type="range" aria-label={label} min={low} max={high} step={step} value={shown}
+                style={{ "--share": `${high === low ? 0 : 100 * (shown - low) / (high - low)}%` } as CSSProperties}
+                onChange={(event) => drag(event.target.valueAsNumber)}
+            />
+            <output>{shown}</output>
+        </div>
+    );
+}
+
+// Says what went wrong on the page itself, below a button.
+function Problem({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+    return (
+        <div className="message error" role="alert">
+            <p>{text}</p>
+            <button type="button" onClick={onDismiss}>Dismiss</button>
+        </div>
+    );
+}
+
+function copy(text: string): boolean {
+    // The newer navigator.clipboard is missing in an installed app, and where the address starts with http.
+    const box = document.createElement("textarea");
+    box.className = "copied";
+    box.value = text;
+    const before = document.activeElement;
+    document.body.append(box);
+    box.select();
+    const done = document.execCommand("copy");
+    box.remove();
+    (before as HTMLElement | null)?.focus();
+    return done;
+}
+
+export function CopyButtonView({ part: { text, copies } }: { part: CopyButton }) {
+    const [state, setState] = useState<"new" | "copied" | "empty" | "failed">("new");
+    const [pressed, setPressed] = useState("");
+    // What it says about one text does not hold for another.
+    const current = pressed === copies ? state : "new";
+
+    function press() {
+        setPressed(copies);
+        setState(copies === "" ? "empty" : copy(copies) ? "copied" : "failed");
+    }
+
+    useEffect(() => {
+        if (state !== "copied") return;
+        const timer = setTimeout(() => setState("new"), 2000);
+        return () => clearTimeout(timer);
+    }, [state]);
+
+    return (
+        <>
+            <button type="button" onClick={press}>
+                {current === "copied" ? "Copied" : text}
+            </button>
+            {current === "empty" && <Problem text="There is no text to copy." onDismiss={() => setState("new")} />}
+            {current === "failed" && <Problem text="The text was not copied." onDismiss={() => setState("new")} />}
+        </>
+    );
+}
+
+export function save({ file, saves }: SaveButton) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([saves], { type: "text/plain" }));
+    link.download = file;
+    link.click();
+    // The browser may start to read it only after a while.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+export function OpenButtonView({ part, send }: { part: OpenButton; send: Send }) {
+    const input = useRef<HTMLInputElement>(null);
+    const [problem, setProblem] = useState("");
+    // Undefined once the button is gone.
+    const take = useRef<(text: string) => void>(undefined);
+
+    useLayoutEffect(() => {
+        take.current = (text) => void send(part.on_open, text);
+        return () => {
+            take.current = undefined;
+        };
+    });
+
+    async function open(file: File) {
+        setProblem("");
+        let text;
+        try {
+            text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+        } catch (error) {
+            console.error(error);
+            setProblem(`${file.name} is not a text file, or cannot be read.`);
+            return;
+        }
+        take.current?.(text);
+    }
+
+    return (
+        <>
+            <button type="button" onClick={() => input.current?.click()}>{part.text}</button>
+            <input
+                ref={input}
+                type="file"
+                hidden
+                onChange={({ target }) => {
+                    const [file] = target.files ?? [];
+                    if (file) void open(file);
+                    // The user may pick the same file again.
+                    target.value = "";
+                }}
+            />
+            {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
+        </>
+    );
+}
+
+export function TextBoxView({ part, send }: { part: TextBox; send: Send }) {
+    const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+    const latest = useRef(part);
+    // Whether the user typed something that the app may not have yet.
+    const typed = useRef(false);
+    // What on_enter last got, until the user types again.
+    const entered = useRef<string>(undefined);
+    const lastKey = useRef(Promise.resolve(true));
+
+    // Shows what the app has.
+    function fill() {
+        typed.current = false;
+        const { text } = latest.current;
+        // Only a new text, because this moves the cursor.
+        if (input.current !== null && text !== null && input.current.value !== text) input.current.value = text;
+    }
+
+    useLayoutEffect(() => {
+        latest.current = part;
+        if (!typed.current) fill();
+    });
+
+    function type() {
+        if (input.current === null) return;
+        typed.current = true;
+        entered.current = undefined;
+        if (part.on_type !== null) lastKey.current = send(part.on_type, input.current.value);
+    }
+
+    async function enter(box: HTMLInputElement, call: number) {
+        const text = box.value;
+        entered.current = text;
+        const accepted = send(call, text);
+        if (part.text !== null) {
+            if (await accepted && box.value === text) fill();
+            return;
+        }
+        // At once, so that the next text can be typed while the app is busy.
+        box.value = "";
+        if (!await accepted && box.value === "") box.value = text;
+    }
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+        if (input.current === null || part.on_enter === null) return;
+        void enter(input.current, part.on_enter);
+        input.current.focus();
+    }
+
+    // A text that the app refused gets another try when the user leaves again.
+    function come() {
+        entered.current = undefined;
+    }
+
+    async function leave() {
+        const box = input.current;
+        if (box === null || !typed.current) return;
+        if (part.on_enter !== null && part.button === null) {
+            // Not twice, as after Enter, and no empty box for something new.
+            const empty = part.text === null && box.value === "";
+            if (!empty && box.value !== entered.current) void enter(box, part.on_enter);
+        } else if (part.on_type !== null) {
+            // While the user types, the app's own version of the text would
+            // get in the way.
+            const text = box.value;
+            if (await lastKey.current && box.value === text && document.activeElement !== box) fill();
+        }
+    }
+
+    const fields = {
+        ref: input, "aria-label": part.label, placeholder: part.hint ?? part.label, autoComplete: "off", onInput: type,
+        "data-key": part.key ?? undefined,
+        onFocus: come, onBlur: leave,
+    };
+    return (
+        <form onSubmit={submit}>
+            {part.kind === "lines"
+                ? <textarea rows={3} {...fields} />
+                : <input type={part.kind === "password" ? "password" : "text"} {...fields} />}
+            {part.button !== null && <button className="main">{part.button}</button>}
+        </form>
+    );
+}

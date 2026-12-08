@@ -1,0 +1,19 @@
+{
+  "name": "dreamland-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle": "esbuild src/main.tsx --bundle --minify --format=esm --target=safari17 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=none",
+    "look": "awk 'FNR == 1 && NR > 1 { print \"\" } 1' src/look/*.css",
+    "build": "tsc && npm run --silent bundle -- --outfile=../src/dreamland/web/dreamland.js && npm run --silent look > ../src/dreamland/web/dreamland.css",
+    "check": "tsc && npm run --silent bundle -- --log-level=error | cmp - ../src/dreamland/web/dreamland.js && npm run --silent look | cmp - ../src/dreamland/web/dreamland.css"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
+  }
+}

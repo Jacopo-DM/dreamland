@@ -1,0 +1,151 @@
+"""Tests of the buttons that copy a text, and save and open a file."""
+
+import platform
+from functools import partial
+from pathlib import Path
+
+from browsers import in_each_browser
+from playwright.async_api import Page as Tab
+from playwright.async_api import expect
+from sample import Sample, run
+
+from dreamland import (
+    Button,
+    CopyButton,
+    OpenButton,
+    Part,
+    SaveButton,
+    Text,
+    TextBox,
+)
+
+TEXT = "One\n  two \u00e9 \U0001f600"
+
+
+@in_each_browser
+def test_copy(browser: str, tmp_path: Path) -> None:
+    """The user can paste what they copied, and hears if it failed."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        box = TextBox("Paste", text="", kind="lines", on_enter=app.hear)
+        return [(CopyButton("Copy", TEXT), CopyButton("Nothing", "")), box]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Nothing").click()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("There is no text to copy.")
+        await problem.get_by_role("button", name="Dismiss").click()
+        copy = tab.get_by_role("button", name="Copy")
+        await copy.click()
+        await expect(tab.get_by_role("button", name="Copied")).to_be_visible()
+        box = tab.get_by_role("textbox", name="Paste")
+        await expect(tab.get_by_role("textbox")).to_have_count(1)
+        await box.click()
+        await tab.keyboard.press("ControlOrMeta+v")
+        await expect(box).to_have_value(TEXT)
+        # The button is as it was after a while.
+        await expect(copy).to_have_text("Copy")
+        await tab.evaluate("document.execCommand = () => false")
+        await copy.click()
+        await expect(problem).to_contain_text("The text was not copied.")
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_copy_gone(browser: str, tmp_path: Path) -> None:
+    """What a Copy button says does not move to the next one."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        rows = [
+            (
+                CopyButton("Copy", "one"),
+                CopyButton("Nothing", ""),
+                CopyButton("Same", ""),
+            ),
+            (
+                CopyButton("Copy", "two"),
+                CopyButton("Empty", ""),
+                CopyButton("Same", "text"),
+            ),
+        ]
+        hide = Button("Hide", partial(app.hear, "hide"))
+        first, second = rows
+        buttons = second if app.heard else (*first, *second)
+        return [(hide, *buttons)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Nothing").click()
+        await tab.get_by_role("button", name="Same").first.click()
+        await expect(tab.get_by_role("alert")).to_have_count(2)
+        await tab.get_by_role("button", name="Copy").first.click()
+        copied = tab.get_by_role("button", name="Copied")
+        await expect(copied).to_have_count(1)
+        await tab.get_by_role("button", name="Hide").click()
+        await expect(tab.get_by_role("button", name="Nothing")).to_have_count(0)
+        # "Copied" goes by itself only after two seconds.
+        await expect(copied).to_have_count(0, timeout=1000)
+        await expect(tab.get_by_role("alert")).to_have_count(0, timeout=1000)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_save(browser: str, tmp_path: Path) -> None:
+    """The saved file holds exactly the text."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [SaveButton("Save", "my note.json", TEXT)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        async with tab.expect_download() as waiting:
+            await tab.get_by_role("button", name="Save").click()
+        download = await waiting.value
+        # WebKit on Linux puts _ in place of a space.
+        odd = browser == "webkit" and platform.system() == "Linux"
+        name = "my_note.json" if odd else "my note.json"
+        assert download.suggested_filename == name
+        saved = tmp_path / "saved"
+        await download.save_as(saved)
+        assert saved.read_bytes() == TEXT.encode()
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_open(browser: str, tmp_path: Path) -> None:
+    """The app gets the text of a file, and the page refuses a picture."""
+    file = tmp_path / "in.txt"
+    file.write_bytes(TEXT.encode())
+    picture = tmp_path / "in.png"
+    picture.write_bytes(b"\x89PNG")
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        # Another button comes before it, so its call gets another number.
+        more = [TextBox("More", on_enter=app.hear)] if app.heard else []
+        return [*more, Text(app.text), OpenButton("Open", app.take)]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        async def pick(path: Path) -> None:
+            async with tab.expect_file_chooser() as waiting:
+                await tab.get_by_role("button", name="Open").click()
+            await (await waiting.value).set_files(path)
+
+        await pick(picture)
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("in.png is not a text file")
+        await pick(file)
+        await expect(problem).to_have_count(0)
+        # The same file again.
+        await expect(tab.get_by_role("textbox")).to_be_visible()
+        file.write_text("new")
+        await pick(file)
+        await expect(tab.get_by_text("new", exact=True)).to_be_visible()
+        assert app.heard == [TEXT, "new"]
+        await pick(picture)
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
+
+    run(browser, tmp_path, build, check)

@@ -1,0 +1,597 @@
+# Design
+
+## Specs
+
+### The first version (done 2026-12-07)
+
+The first version is used only by its author, from its folder. Its non-goals are:
+
+- Syncing between devices: the Mac and the iPhone keep separate lists.
+- A PyPI release, a docs site, public web hosting and the App Store.
+- Moving element_51 to the library, and touch support for its canvas.
+- A light theme.
+- Any on-screen part that the to-do app does not use. It uses a page, a list, a
+  button, a text box, a checkbox and an error message.
+
+### phone-speed (2026-12-07)
+
+The test is one throwaway web page, `experiments/phone_speed/index.html`, which the
+Mac serves over home Wi-Fi. At each start it loads Pyodide and pydantic, adds a
+task through Python, and saves the time in the browser's storage. The first start
+does not count, because it downloads Python. Ten more follow, and the user quits
+Safari before each. The test passes if all ten work and the slowest takes at most 5
+seconds. A start that fails or never finishes counts as a failure. The page shows the
+slowest time, the median and the verdict.
+
+The clock starts when Safari begins to load the page, so it leaves out the time
+that Safari itself takes to open. The page loads no library code and no React,
+which the to-do app will add.
+
+Rejected: building the library's skeleton first. If Python had been too slow on the
+iPhone, the app code would have moved to TypeScript and much of that work been lost.
+
+### todo-browser (2026-12-07)
+
+`uv run dreamland run examples/todo.py` opens the to-do app in the Mac's browser.
+
+- Add: the user types a task and presses Add or Enter. A text that is empty or only
+  spaces shows an error with a Dismiss button.
+- Tick: the task is struck through and moves below the open ones. Unticking returns
+  it to its old place, because the saved order never changes.
+- Delete: the task is gone at once, and a message with Undo and Dismiss appears.
+  Undo puts the task back in its old place. The message has no timer. It stays until
+  one of its buttons is pressed, another task is deleted or the page is reloaded.
+- Saved data that is damaged: the app shows an error and leaves the data as it is.
+- Two tabs: a change in one also shows in the other. If a tab has missed a change when the user
+  presses something there, that press only brings the tab up to date, and the user presses
+  again.
+
+The app's Python runs in the page. After Add, for example, the browser sends the text
+to Python, a method of the app adds the task to its data, the library saves the data and calls
+the app's `page()` method, which describes the whole page again, and React
+updates what changed. Typing stays in the browser until Add or Enter.
+
+The app's code describes the page. This
+example only adds and lists tasks, and the names may change:
+
+```python
+class Todo(App):
+    tasks: list[Task] = []
+
+    def page(self) -> Page:
+        return Page(
+            "To do",
+            TextBox("New task", button="Add", on_enter=self.add),
+            List(Checkbox(task.text, task.done) for task in self.tasks),
+        )
+
+    def add(self, text: str) -> None:
+        self.tasks.append(Task(text=text))
+```
+
+The tasks are in the browser's storage, which belongs to one address, port included.
+So the port never changes. Safari may erase them after seven days of use without a
+visit to the app, so Chrome is the safer browser for it.
+
+### canvas (2026-12-07)
+
+`uv run dreamland run examples/graph.py` opens a page with a heading, a Start over
+button and the canvas of [element_51](https://github.com/Jacopo-DM/element-51), a node editor. The
+canvas first shows two linked nodes.
+
+- On the canvas, the mouse can drag, add, link and delete nodes, and values can be typed
+  into them. The graph is kept in a file.
+- Start over brings back the two first nodes, and a message offers Undo.
+- The canvas has the colours of dreamland's theme. The wires, which are the lines that
+  link nodes, keep the colours of their data types.
+- element_51's theme menu is hidden, because the canvas follows dreamland's theme.
+
+The canvas is in a frame (an HTML `iframe`, a page inside the page), and element_51 stays
+unchanged. dreamland gets one general part for such frames, and knows nothing of element_51.
+The files of the frame come with the app. For this app they are a copy of the canvas that
+element_51 has built (1 MB), which git ignores, and a small script in the frame that stands in for element_51's
+server. The canvas normally talks to that server over a WebSocket. The script replaces the browser's
+`WebSocket` inside the frame, so the canvas's messages go to dreamland instead.
+
+When a node is dragged, the canvas moves it at once and then sends a message. dreamland passes the message to a
+function of the app, which updates the graph, and dreamland saves it. If the function raises
+`UserError`, the canvas undoes the move and the page shows the error.
+
+Rejected for now: the canvas without a frame. It needs changes to element_51's Rust code, which
+expects to have the whole window, and can wait until element_51 moves to dreamland.
+
+### installed-apps (2026-12-07)
+
+`uv run dreamland install examples/todo.py mac` builds the to-do app and puts it in the Mac's `/Applications` folder.
+With `iphone` in place of `mac`, it puts the app on the iPhone. Running the command again replaces the app and
+keeps its tasks. An app starts with no tasks, because it cannot see those in the browser.
+
+- The app is a small Swift program with one window, or one screen on the iPhone, which shows the same page as the
+  browser. The page and Pyodide are inside the app, so it needs no network. On the Mac, closing the window quits the app.
+- The Swift program is part of the library and is the same for every app. `xcodegen` and Xcode build it.
+- The tasks are in a file that belongs to the app, because iOS may erase a page's own storage when
+  the phone is full. Without a file, as at the first start, the list is empty. If the file is damaged or cannot be read or written, the page shows an
+  error, and the file stays as it was.
+- iOS may stop the page while the app is in the background. The app then loads the page again.
+- If the app cannot be built, signed or installed, the command says why, and the installed copy stays as it was. A Mac app that is
+  open keeps running the old version until the user quits it.
+- The app's name and icon are its own.
+
+When the user adds a task, for example, Python adds it to the data as in the browser. The page then passes the data to
+the Swift program, which writes the file. At the next start the Swift program passes the file's text to the page.
+
+Automatic tests add, tick and delete a task, try to add an empty one and restart the app, in the iPhone simulator. They use a test copy of the app
+there, never the installed copies. To measure the start on the iPhone, the Mac starts the app 11 times over the cable and
+leaves out the first, as in phone-speed. The slowest of the other ten must take at most 5 seconds. The clock runs from when the page begins to load until the app can be used.
+
+### local-python (2026-12-07)
+
+An app can run its Python on the computer, the Mac or a Linux machine, instead of inside the page. Such an app inherits from
+`LocalApp` instead of `App`. The to-do app and other apps that inherit from `App` stay as they are. This example only
+shows the idea, and the names may change:
+
+```python
+class Downloads(LocalApp):
+    videos: list[Video] = []
+
+    def add(self, name: str) -> None:
+        video = Video(name=name)
+        self.videos.append(video)
+        self.in_background(partial(self.download, video))
+
+    def download(self, video: Video) -> None:
+        for percent in range(101):
+            time.sleep(0.1)  # stands in for the real work
+            with self.change():  # save, then redraw the page
+                video.percent = percent
+```
+
+The user types a name and presses Add. The page sends that to Python on the computer, which adds the video and starts the
+download in a background thread, so the page stays usable. Each time the percentage changes, Python saves the data
+and sends the new page to the browser.
+
+What the user sees:
+
+- Running: `dreamland run` works as now, at port 8051, or at the next free port up to 8060 if another program uses that one. A second `dreamland run` of the same app only opens it. Two apps whose files have the same name would share their data, so the second one does not start. Nor does a second copy of an app that does not answer, for example because Control+Z suspended it: each running app holds a lock on the file `lock` next to its data. An `App` always uses port 8051, because the browser ties its data to the address. The app's file can import other Python files of its project. From its own code, a
+  project can start an app at a port that it picks: `dreamland.start.serve(Downloads, port=8061, data=path)`. With `browser=False` no browser opens, and with `until=event` the app ends once
+  that `threading.Event` is set. An app's class can name files from elsewhere in `more_files`, such as `{"logos/a.png": path}`. Each request looks in `more_files` again, so an app can add files while it runs. The page gets no other file of their folders.
+- Updates: a change shows at most one second after Python made it. The text that the user is typing and the scroll position stay. A click does what the
+  button said when it was clicked, even if the page is just changing.
+- Several tabs: all show the same page. The app can ask whether any tab shows it (`is_open`), so that it does costly work only then. Starting an app that already runs opens the page of the running one.
+- Errors: an error in the app's code, also in the background, shows on the page with a Dismiss button, and the app keeps running. If Python
+  stops, the page says so, and it connects again by itself once Python is back.
+- Data: it is in a file. `dreamland run` and the installed app each have their own. That of `dreamland run` is `~/.local/share/dreamland/<name of the app's file>/data.json`. If the file is damaged, the app shows an error and leaves the file as it is.
+- Safety: only programs on the same computer can connect, and requests from other websites are refused.
+- Mac app: it has a window of its own. Closing the window keeps the app and its background work going, so that a long download is not lost. Command+Q stops everything. An installed app that inherits from `App`, such as the to-do app, still quits when its window is closed.
+
+Non-goals:
+
+- The iPhone, where an app cannot start a second process. `dreamland install FILE iphone` refuses such an app and says why.
+- Resuming background work after a restart: the app keeps its data and decides what to start again.
+- Running inside another project's web server.
+
+How it is built:
+
+- The server is Python's own `http.server`, and the live updates are Server-Sent Events (the browser's `EventSource`). So no
+  new package is needed. Rejected: Starlette, which is needed only for an app inside another project's web server. Some
+  examples of element_51 (`examples/f_embedding` there) do that, so the day when element_51 uses dreamland may bring Starlette back.
+- The address has no secret code, so that it can be typed, as in `http://localhost:8051/`, also through
+  `ssh -L`. Instead, the server listens only on 127.0.0.1 and ::1 (the two addresses that `localhost` can mean, because another program could pose as the app at one left free), refuses a request whose `Host` is not `localhost` or `127.0.0.1`
+  or whose `Origin` is another website, and forbids other websites to show the page in a frame. A program of another
+  user account on the same computer can still send the app clicks. A code against this was dropped, because a Mac has one account.
+- A page that changes by itself breaks today's rule that a click sends the number of a call on the newest page (`Session._calls` in `session.py`). So the server numbers each page that it sends and
+  keeps the calls of the last pages.
+- React finds the rows of a list by their place, so a text box in a row would lose its text to another row when rows move. So a `List` can get its rows as a dict, whose keys are the rows' ids.
+- The Mac app holds a copy of the app's code (every `.py` file in the folder of the app's file and below, and the app's own files) and a Python environment, which `uv sync` makes. So the app's file must be in a uv project with a `uv.lock`.
+  `Shell.swift` starts `window.py` there, at any free port, and shows its page. An app that is opened from `/Applications` does not find Homebrew's programs, such as yt-dlp, so `window.py` adds Homebrew's folders to `PATH`.
+  The app's data is `data.json` in `~/Library/Application Support/<the app's identifier>`. What Python prints is in `log.txt` next to it, until the next start.
+
+Details:
+
+- Locking: `change()` holds one lock, and so do a click and `page()`, so only one of them uses the data at a time. A click may itself call `change()`. Slow work must stay outside
+  `change()`, because clicks wait for it. If the block fails, what it changed until then stays, is saved and is shown, as after a click that fails with `UserError` today.
+- Port: if a program already uses it, dreamland asks that program which app it runs. If it is the same app with the same data file, its page opens. If not, the command stops with an error that names the port.
+- Old pages: the server sends at most 10 pages a second by itself (the answer to a click is not counted) and keeps the calls of the last 100, which covers at least 10 seconds. A click on an older page, or on one from before
+  Python restarted, does nothing but bring the newest page, with a message that asks the user to press again.
+- A file that cannot be written: the page shows an error with a Dismiss button, and the app goes on with its data in memory. It tries to write the file again at the next change.
+- The Mac app's window: a click on the app's icon in the Dock brings it back.
+
+### The videos example
+
+`uv run dreamland run examples/videos.py` opens an app that pretends to download videos. Its parts are `Text`, `Heading`, `Section`, `Dropdown`, `Fold` and `ProgressBar`, and a `TextBox` that does more than that of the to-do app.
+
+- A `Section` is a card of its own. Parts that are in no section share a card, as before.
+- Parts in a tuple share one row, also outside a `List`.
+- A `TextBox` with a `text` is for something that the app already has, such as a setting. It sends the new text when the user presses Enter or leaves the box. While the user types, a change by the app does not touch the box. If the app refuses the text, it stays in the box.
+- A `TextBox` with `on_type` tells the app of each key, as for a search.
+- A `Fold` starts closed. Whether it is open is not saved.
+- A `Choice` of kind "boxes" has this look: no card, all boxes as wide as each other, and the chosen one filled with purple in place of the glowing marker. Tabs of kind "tabs" stay in one row that scrolls, which hides most of 15 options.
+- A `Choice` without `on_choose` opens pages, so that each option has an address. The new page's choice of the same name gets the focus, so that the arrow keys go on.
+- A ticked `Checkbox` is struck through only if its kind is "task", which is the default, because the to-do app has it. This example uses the kind "choice".
+
+A `Picture`, such as that of a video, is a file of the app or an `https://` address. The example only pretends to pick a folder, because dreamland does not open the Mac's window for that.
+
+### The progress example
+
+`uv run dreamland run examples/progress.py` opens an app that shows how far some made-up projects have come. It has one card for each project, with the open goals of that project.
+
+- A `Panel` is a box to read inside a card, with a small title. Panels in a tuple share a row.
+- A `Status` is a label of one or two words. Its kind gives its colour: blue for "info", green for "good", amber for "warning" and red for "error".
+- A `ProgressRing` shows a percentage, and 100% only when all is done.
+- A `Table` column of the kind "wide" gets the space that is left, and the other columns of that table do not wrap. A table of tasks puts their titles there.
+- A `Link` outside a sidebar shows its icon or picture too.
+- An `AreaChart` shows how a number changed. It starts at 0.
+- A `Tree` shows a circle, and tiles that grow out of it. With `done` and `total`, the edge of the circle is a progress ring, so that a card needs no second circle. Lines lead from the selected tile to its rows. Which tile is selected belongs to one browser tab and is not saved, so it stays when the app changes the page. On a narrow screen the circle, the tiles and the rows are below each other, without lines.
+- An app's other pages are in the dict that `pages()` returns. `Link("All projects", "all")` leads to the page "all" of that dict, and a `Link` without a page leads to `page()`. The page that a tab shows is in its address, as in `http://localhost:8051/#all`, so the browser's Back button works and each tab can show another page. The app sends all its pages at each change, which is simpler and fast enough for a few pages.
+
+### The graph example
+
+`uv run dreamland run examples/graph.py` opens element_51's canvas, which fills the window below a bar with the title and Start over. Its Python runs on the computer. After a click on Run, each node pretends to work for half a second, and its result then appears on the canvas.
+
+- A `Frame` has `messages`, a dict from an id to a text. When the app changes the dict, only the new and changed texts go to the page in the frame. After each new `text` all of them go there again, because a page that redraws itself from its `text` may lose what the messages added. The dict stays in Python, so a second tab or a frame that loads late still gets every message.
+- `Page("Graph", Button(...), fill=Frame(...))` makes the frame fill the window. The other parts are in the bar.
+- dreamland puts the theme into the page in each frame, as CSS variables such as `--dreamland-accent`.
+- An edit other than a move ends a run, because its results no longer hold. A link that closes a loop of nodes is refused, because such a graph cannot run.
+- The graph is kept in a file, like the data of each app whose Python runs on the computer.
+
+### The outline example
+
+`uv run dreamland run examples/outline.py` opens an editor with a small tree of nodes on a canvas of its own. The keyboard selects, renames, finds and deletes nodes, and Command+Z undoes. The text of the selected node is in a side panel.
+
+- `Page(keys={"Delete": self.delete, "Mod+k": self.find})` sets keyboard shortcuts. Alt is the Option key on a Mac, where Option changes the letter that the browser reports, so dreamland then goes by the place of the key on the keyboard. They work in the page and in its frames, and do nothing while the user types in a text box. The shortcut goes to the app only: the page in the frame never sees that key. A frame that shows another website has no shortcuts, because the browser keeps its page apart. Each key has one use on a page: `Page` raises an error that names the key if two of its shortcuts, buttons and text boxes have the same one. The buttons of a `Question` do not count, because the keys of the page do nothing while it is open.
+- `TextBox(key="e")` lets a key put the cursor in the box. Escape leaves the box again, so the whole editor works without a mouse.
+- `Page(side=Section(...))` is the side panel. On a phone it is below the rest.
+- `Page(over=...)` puts a `Question` or a `Search` over the page. A page has at most one of them, and the app decides when it is there. Until the answer, the rest of the page and its shortcuts do nothing. If the app gives `on_cancel`, Escape and a click beside it cancel it. The message of a `UserError` still shows on top.
+- A `Search` gets the list of everything that can be found, and the web page searches in it, so it needs no Python at each key. It draws everything that it finds. On the Mac (2026-12-07), in headless Chromium and WebKit, a list of 1,000 shows a key after one frame of the screen, 16 ms. With 10,000, opening the list takes 130 ms in Chromium and 260 ms in WebKit, most keys take 30 ms, and the slowest one, which brings the whole list back, takes 125 ms. With Chromium slowed down four times, as a guess at a phone, 10,000 take 490 ms to open and about 100 ms at each key.
+
+A question or a search that an app opens shows in all browser tabs that have the app open, because they show the same app.
+
+### The quiz and bibliography examples
+
+`examples/quiz.py` is a quiz about code, and in `examples/bibliography.py` the user goes through doubtful references. Both use made-up data, and the second one waits half a second on purpose where a real app would use the internet. For them, `Code` can make each line a button and mark lines in green or red, and `Table` can let the user choose a row. `Page("Title", (a, b))` puts the sections `a` and `b` side by side.
+
+- In the bibliography example, arrow keys move through the entries only after a click on one. It keeps a typed text as it is.
+- The quiz scrolls to the right line after each answer. If the user chose a wrong line far from it, the red mark on the wrong line is out of sight until the user scrolls.
+
+### light-theme
+
+Every app has the dark look and two light ones: Silver, a cool grey, and Ivory, a warm cream. The switch is one button at the top right of each app. It opens a menu with four positions: Same as the device (the light or dark appearance of macOS or iOS), Silver, Ivory and Dark. It starts at Same as the device, and the app remembers its position.
+
+At Same as the device, a device that is set to light shows the light look that the user chose last in that app, or Silver if they never chose one. So the app remembers that look too.
+
+If the switch is at Same as the device and the Mac changes from dark to light while the app is open, the app changes too. All text is readable in all three looks, and the colours of the dark look do not change. A page in a `Frame` changes its colours without loading again.
+
+An app cannot set colours of its own yet. These were turned down: an almost white look, a row of three icons at the top right, the same row at the bottom of the sidebar, one look per app, set in its code, and one look for all apps.
+
+### pypi
+
+In an empty folder outside this repo, dreamland can be installed from PyPI, and the README's example then runs. The author publishes the release. It comes after the light theme, which changes how an app's colours are set, so that the first release already has both looks. A docs website is not part of it.
+
+## Decisions
+
+All are from 2026-12-06 to 2026-12-08.
+
+### Purpose
+
+A Python library that makes it easy to build apps and libraries that have a UI,
+all in one visual language, on the Mac, the iPhone and the web. element_51 may
+later use it for its interface, and would stay a library of its own. The first app is a
+to-do app. The web version runs on `localhost` for now.
+
+### Undo after Start over
+
+In `examples/graph.py`, Undo after Start over shows an error once the graph has changed, because it would replace
+the whole graph and drop the newer changes, which may come from another tab. The price is that the graph from
+before Start over is then lost.
+
+### Messages of a frame
+
+A change that the frame asked for and the app accepted does not come back as a new text, because the frame already
+shows it. A redraw of element_51's canvas would also drop the selection.
+
+### Mistakes in an app's code during an install
+
+`dreamland install` runs the app on the Mac to get its title. If the app's code has a mistake, the command shows
+Python's whole error, because the app's author needs to see where the mistake is.
+
+### Small files
+
+The code is split, so that one feature can be changed with only a few files in view. No source file has more than 400 lines or imports more than five others, except the tests, the built files, and the examples `videos.py` and `look.py`.
+`uv run python tools/measure.py` lists the files over these limits. Where possible, the code for one kind of part has the same file name in Python and in TypeScript. For example, the slider is in `inputs.py` and `inputs.tsx`.
+
+The stylesheet is split too, and `npm --prefix web run build` joins its files. The price is that this command must run after each change of the look.
+
+### Name
+
+The library is called dreamland, after a nickname for Area 51, to go with
+element_51. Its working name, construct, was dropped because PyPI has a well-known
+package of that name. On 2026-12-07 PyPI had no package named dreamland.
+
+### License
+
+Apache 2.0, which element_51 also has.
+
+### iPhone app
+
+The iPhone app is a real app, which Xcode builds and installs.
+
+### Stack
+
+- App code and themes are Python. pydantic is the only package that the library
+  needs. It accepts pydantic 2.12, which Pyodide has, and 2.14, which element_51 needs.
+- The to-do app's Python runs inside the page (Pyodide), because the iPhone then
+  needs no server.
+- TypeScript and React draw the parts on screen. esbuild turns them into one file,
+  which ships inside the Python package, so an app made with the library needs no Node.
+- Saved tasks go in the browser's own storage first.
+- Tests use pytest and Playwright. `pyproject.toml` names one exact version of Playwright,
+  because each version downloads browsers of its own.
+
+Rejected: our own code instead of React to update the page, because such code easily
+loses the cursor while the user types.
+
+How the other kinds of app work:
+
+- An app that needs long jobs, git or files runs its Python on the Mac
+  instead, behind a small web server (Specs, local-python). Such an app
+  does not run on the iPhone, because an iPhone app cannot start a
+  second process. element_51 is such an app: Pyodide has no pydantic 2.14, and
+  cannot run element_51's web server (uvicorn).
+- A small Swift program wraps the page as a Mac app and an iPhone app (Specs, installed-apps).
+
+### Themes
+
+A theme is a Python object, and element_51's theme
+format need not be kept. The rest is proposed:
+
+- Later, `Theme(background, text, accent, font, spacing, corners)` holds the few values
+  that an app sets. All other colours are worked out from them. For now `Theme` lists every
+  value of the built-in look, and an app cannot set it.
+- The built-in look is the default theme, so a new project sets
+  nothing.
+- The library writes the theme as CSS variables at build time, so the colours
+  show before Python has started. element_51's canvas reads the same variables.
+- An app may add its own values, such as element_51's wire thickness, with
+  defaults worked out from the theme.
+- Keep element_51's check that text has enough contrast
+  (`rust/element-51-core/src/contrast.rs` there).
+- App code gives a part a purpose and never a colour: `Button("Add",
+  kind="main")`, `kind="danger"`.
+
+### Look
+
+There is a dark look, which the rest of this section describes, and there are two light ones: Silver, which is the
+opposite of the dark one, and Ivory, which is the same in warm colours (Specs, light-theme). Until the switch is built, a light device shows Silver. In the light
+looks, `Theme.light` is a dark ink, because what is white on a dark page must be dark on a light one. The page in a frame still has the dark look's colours, so a frame has a dark background in the light looks.
+An app follows the device's light or dark
+setting, and a switch in the app can override it once the switch is built.
+
+The built-in look is look 237 of `docs/looks.html`. Its CSS
+classes are in the list `LOOKS` in that file. They are those of look 205, which gave the
+accent colours and the font, and then `hx`, which overrides them. In this look:
+
+- One light comes from the top left. The page is a dark blue-grey that fades from lighter
+  at the top left to darker at the bottom right.
+- A card that you use, such as a list or a form, has the colour of the page and grows out
+  of it: it is drawn only by the light on its top left and the shadow on its bottom right.
+- A card that you read, such as a number, a chart or a table, is a hollow in the page. So
+  are text fields, labels, empty checkboxes and the selected tab. The selected sidebar item has a lighter, rounded background.
+- A normal button has the colour of the page, stands out from it, also on a hollow card,
+  and sinks when pressed. The main button is filled with a soft purple.
+- The selected tab has a glowing marker. A selected row, such as one in a tree, has an accent outline.
+- A large card has an outline in its accent colour that fades from light to dark and
+  glows. The main line of a chart glows too, and the area under it fades out.
+- Each card has one jewel colour as accent (blue, emerald, gold, ruby or purple). In the
+  sidebar, only the link to the open page has a bar, in the page's accent.
+- The app's name, the page title and the headings of cards are
+  underlined with a thin line that fades to the right. A card's line has the card's accent
+  colour, and the others are purple. On the Mac, the line of the page title runs under the
+  whole header. Another line divides the sidebar from the page. A sidebar group has capitals above a plain grey line.
+- A card's corners are 9px round. Buttons and fields are almost square (4px).
+- A label, such as Passed or Waiting, has a straight coloured left edge.
+- A progress bar has square corners and is cut into equal segments that match its target: 18 of 24 tasks
+  is 24 segments, 18 of them filled. A target too large for that gets fewer
+  segments that each stand for the same number, such as 6 segments of 47 steps
+  for 282 steps. The last filled segment may then be part full.
+
+Sizes follow one scale, because uneven borders and gaps are easy to notice. A line is 1px, a
+large card's outline 2px, and a stripe or marker 3px. A card has 20px of padding and 12px between
+its parts. Cards are 32px apart on the Mac and 20px apart on the iPhone.
+
+These rules hold too: no green tint, not too dark, not one
+colour only, no colour spots in the background, strong contrast, and some 3D effects
+that are not too strong.
+
+How the parts follow the look:
+
+- A card gets its colour from its place on the page. The first card is purple, and the next ones are
+  blue, gold, emerald and ruby. The sixth is purple again. Cards with one large number count
+  apart: blue, emerald, gold, ruby and purple. The panel at the side is always blue. An app cannot choose the colour. If it adds
+  a card at the top, the other cards change colour.
+- An app does say what a card is for: `Section(kind="read")` is a hollow, and `kind="use"` is not.
+- Among cards that are next to each other, only one with `wide=True` is large and has an outline.
+- The main button and a normal label, such as Running, are purple in every card, because a gold "Running" would look like "Waiting". A ticked box and a slider have the colour of their card.
+- On the iPhone, the sidebar is a bar of tabs at the bottom.
+- The sidebar has icons that say what each link is about, and grey boxes around the counts. A link can also show a `picture`, such as a logo. The font and the colours of look 237 stayed. A coloured stripe at each link, which the sidebar had since look 237, made every link look selected, and a dot next to a group looked stray. So both are gone.
+- A dark box inside a card that you use is for typing. A lighter one is a button.
+- Green means done, amber waiting and red an error.
+- Wires on element_51's canvas keep the colours of their data types.
+- The font is Verdana. Code stays monospace.
+- On the iPhone, anything to tap is at least 44 points wide and high.
+
+### Rules that keep element_51's move possible (proposed)
+
+- The library never depends on element_51.
+- The messages between page and Python are the same whether Python runs in the
+  page or on the computer.
+- An app can bring its own parts, such as element_51's Rust and WebAssembly
+  canvas. Nothing about themes or messages may assume that React draws a part.
+- Dragging and typing stay in the browser, and Python hears of them afterwards.
+- element_51 needs a new major version for the move, because its JSON themes
+  stop working.
+
+## Rejected approaches
+
+- A time limit of 5 minutes for each test, with pytest's `faulthandler_timeout` and `faulthandler_exit_on_timeout`. It would end the whole run and show where a test hangs, but it could also cut
+  off a slow test on a busy Mac. On GitHub, every run ends after 45 minutes at the latest (`timeout-minutes` in `ci.yml`).
+- Removing an app from `/Applications`, or stopping `dreamland install`, because the app's `Info.plist` cannot be read. The command leaves that app alone and names it. It stops only if that app is where the new one goes. macOS can read some
+  files that Python's `plistlib` cannot, so the app may still work, and it may be another company's.
+- Splitting the two examples of more than 400 lines, `examples/videos.py` and `examples/look.py`: an example shows that an app is one Python file, and both rarely change.
+- Writing the TypeScript types of the parts with a script, from the Python classes: the browser tests already use every part, so they notice a field that differs, and the script would be one
+  more thing to understand.
+- Rust and WebAssembly for ordinary parts: the slow part is the browser updating
+  the page.
+- Drawing the whole UI as pixels, as some Python UI tools do.
+- SwiftUI with iCloud: an agent can check its work less quickly.
+- Public web hosting, such as Cloudflare Pages: `localhost` is enough for now.
+- A web page saved to the iPhone's home screen: it is free and never expires, but
+  its files must be on a public web host.
+- NiceGUI: it already does much of this, but element_51's examples ran into
+  trouble with its themes and with mounting it (`ui.run_with` works once per
+  process, mounted at `/`).
+- Flet and BeeWare: considered and not chosen.
+- Tauri to wrap the page as an app: it adds Rust code and downloads. On 2026-12-07 a Swift test program of 35 lines, which needs neither,
+  ran the to-do app in a hidden web view on the Mac, and in two starts it was ready after 3.1 and 2.4 seconds.
+- Building Python natively into the iPhone app: possible, but harder than
+  Pyodide.
+- Looks that imitate real materials (glass, metal, leather, wood).
+- Stronger clay (a light and a dark edge inside each box): boxes grow
+  out of the page instead.
+- A bright, saturated violet for filled buttons: the colour is too strong.
+- Lighter boxes.
+- Other fonts for the built-in look, such as Futura, Optima, IBM Plex and Tahoma.
+- Colour directions that were dropped: looks of one colour, sunset, gold accents,
+  pastels, filled number cards, coloured top edges, and rainbow progress bars, titles
+  and card edges, a ruby main button, tinted cards,
+  looks in pink and cyan, a navy page, a pink main button, and one jewel per row.
+- Small additions that no spec asks for:
+    - Reloading the page by itself when the app's code changes: stopping and starting the command takes seconds.
+    - Resizing a node and touch on the canvas of `examples/graph.py`.
+    - Editing a task's text and changing the order by hand in the to-do app, which is only an example.
+
+## Results
+
+| Date | Goal | Result |
+| --- | --- | --- |
+| 2026-12-07 | phone-speed | Passed. Ten starts in Safari 26.5.2 on an iPhone: median 1.43 s, slowest 1.54 s, limit 5 s, none failed. App code for the phone stays Python. |
+| 2026-12-07 | todo-browser | Passed. Tests in Chromium and WebKit check that tasks can be added, ticked, deleted and kept, that an empty task gives an error, and that the app's code names no colour or font. |
+| 2026-12-07 | canvas | Passed. Tests in Chromium and WebKit check that the page shows two linked nodes, that the canvas takes the theme's colours, and that Python is told of each drag and new link. |
+| 2026-12-07 | installed-apps | Passed. The app works on the Mac and on the iPhone. Ten starts on an iPhone took 1.22 s to 1.29 s, limit 5 s, none failed. |
+| 2026-12-07 | local-python | Passed. The example app `examples/downloads.py` was tried on a Linux computer, through `ssh -L`, and as a Mac app. A pretend download went on while the window was closed, and the list was still there after a restart. No Python of the app ran on after it quit. |
+| 2026-12-07 | data that cannot be read or saved | Passed. In the iPhone simulator, the to-do app shows an error and a "Try again" button each time: `docs/data_errors/`. |
+| 2026-12-08 | restructure | Passed. Files over 400 lines went from 6 to 2, files that import more than five others from 2 to 0, and the most imports in one file from 9 to 5. All 425 tests passed, and none of them changed. |
+
+## Gotchas
+
+- GitHub runs the tests on a Linux machine, without those that need a Mac and so without the coverage rule. This was chosen on 2026-12-07, because a Mac machine uses the free time about ten times as fast.
+- On Linux, WebKit saves a file `my note.json` as `my_note.json`, and the font is narrower than on the Mac. `tests/test_files.py` and `tests/test_look.py` allow for this.
+- `ruff format` also formats the Python code in `docs/parts.md`. There the examples are indented less than in `examples/gallery.py`, so Ruff may join lines that it splits in `gallery.py`, and `test_parts_page.py` fails. A comma after the last argument of that call, in `gallery.py`, keeps the lines apart in both.
+- No automatic test covers the window of a `LocalApp`'s Mac app. After a change there, try it by hand: run `uv run dreamland install examples/downloads.py mac`, turn off any program that quits apps without windows (see the entry on it below), start a pretend download and close the window.
+  A click on the Dock icon must show the window again, with the download further on. After Command+Q, and after Force Quit, `pgrep -fl Downloads.app` must print nothing. The to-do app must still quit when its window is closed.
+- To try a `LocalApp` on another computer, copy the repo to a temporary folder there and start the app. Then run `ssh -L 8051:localhost:8051 <the computer>` on the Mac and open `http://localhost:8051`.
+- To learn whether a file holds a `LocalApp`, `dreamland run` imports it on the computer. So a mistake in the code of any app, the to-do app included, shows in the terminal instead of on the page, and the code at the top level of its file also runs outside the browser, as `dreamland install` already does.
+- Some Mac programs quit an app soon after its last window closes. This also stops an app that inherits from `LocalApp`, unless that program has a list of exceptions and the app is on it. Hiding the window (`orderOut`) instead of closing it does not
+  help, and neither does hiding the app (`NSApp.hide`), because a window manager may show it again at once.
+- `dreamland install` replaces the Mac app of a `LocalApp` also while it runs. The running one may then fail to import a module that it has not used yet, until the user quits and opens it.
+- The Mac app of a `LocalApp` uses the standard library of the Python that uv installed under `~/.local/share/uv/python`. If that Python is uninstalled, the app cannot start, so install the app again.
+- `uv sync` makes `bin/python` a link to a file outside the app, which makes `codesign --verify --strict` fail. So `install.py` copies the program itself.
+- uv keeps a built copy of a package that is a folder on this computer, such as dreamland, and does not notice when its code changes. So `install.py` names each such package with `--reinstall-package`.
+- For some damaged files, `plistlib.loads` raises `ExpatError`, `AttributeError`, `LookupError` or `RecursionError`, where its other errors are a `ValueError`. So `outside.py` turns all of them into a `ValueError`.
+- In Python 3.13, `Path.exists()` raises `PermissionError` for a file in a folder that the user may not open. So `_is_unreadable` in `install.py` goes by the error of `read_bytes()` instead.
+- Python stops with the app's window program, also after a crash or Force Quit, because `window.py` looks every half second whether it got a new parent process.
+- A browser opens at most six connections to one server, and each live stream of a `LocalApp` is one. So `listen` in `web/src/computer.ts` closes the stream of a tab that
+  nobody sees, and opens it again later. Without this, a seventh tab would never load.
+- While a tab waits for the answer to a click, it holds back the pages that come by themselves (`runOnComputer` in `web/src/main.tsx`). Otherwise a `Frame` would get its own change back
+  as a new text. If the app changed between the last page that the tab showed and a frame's message, the answer to the message holds two pages: the one before the message and the one after it.
+  If the first has a new text for the frame, the frame gets the newest text once all its messages have their answers. The same holds if a click changes the text while the
+  frame waits for an answer, and if the app refuses one of several messages. A text that came earlier would undo, in the frame, what its other messages ask for.
+- While the user holds the mouse button down, for at most a second, a tab of a `LocalApp` draws no new page (`press` in `web/src/main.tsx`). A press on a button also leaves the text box that the user typed in.
+  That sends the text to the app, whose answer could move the button before the user let go, and the browser then saw no click. This happened in an app that downloads videos. An app whose Python is in the page still draws at once, because its calls hold only for the newest page.
+- On the iPhone, the keyboard covers the bottom of the page, where the messages are, so an error and its Dismiss button were out of sight. The fix in
+  `src/dreamland/shell/Shell.swift` is `ignoresSafeArea(.container)` instead of `ignoresSafeArea()`: the page then ends above the keyboard.
+- An installed app's name is the title of its first page, and its identifier comes from the name of its Python file
+  (`area51.dreamland.todo`). If that file is renamed, the app becomes a new app without the old data. A test
+  must use a copy of the app's file under another name, because it would share the data of the installed app.
+  If the title changes, the next install on the Mac stops until you delete the app with the old name from `/Applications`, because both would use the same data.
+- `bundle.build` links to Pyodide's folder, and Xcode would copy the link into the app. So `install.prepare` copies the files.
+- To time a start on the iPhone, run `xcrun devicectl device process launch --console --terminate-existing --device <its udid> area51.dreamland.todo`
+  with the iPhone connected and unlocked. It prints `dreamland: started after <n> ms`, and goes on until Control+C.
+- After a new sign-in in Xcode, `dreamland install FILE iphone` may still find no developer team. On 2026-12-07 Xcode's saved settings listed the team only some minutes later. Wait and run the command again.
+- An icon has no rounded corners and no see-through parts, because iOS and macOS cut the corners themselves.
+- To see in the simulator what an app does when it cannot read or save its data, install a test copy there and ask `xcrun simctl get_app_container "iPhone 17" <the app's identifier> data` for its folder.
+  The data is in `Library/Application Support/<the app's identifier>/data.json` there. Put half a JSON text in it, or delete it and make its folder read-only with `chmod 500`. Then start the app with `xcrun simctl launch`.
+- The simulator keeps an app's data between runs, so `tools/simulator/test.py` uninstalls its app first.
+- element_51's built canvas (`src/element_51/web/` there) runs unchanged in a frame. The tests in
+  `tests/test_graph.py` drag, link, add and delete nodes there, in Chromium and WebKit. What it needed:
+    - A script at the top of the frame's `index.html` sets `window.WebSocket` to a class that
+      extends `EventTarget`. Its `send(text)` gets the canvas's messages, and a `MessageEvent` named
+      `message`, whose data is JSON text, sends one to the canvas.
+    - The first message to the canvas is a `Snapshot`, as in `src/element_51/protocol.py` there. Its
+      `theme_changes` can set colours, for example `{"colours": {"canvas": "#21242b"}}`, over the
+      base theme `antimony`.
+    - Each change arrives as `{"op": "edit", "id": 1, "edit": {"kind": "move_node", "id": "n1", "x": 100, "y": 80}}`.
+      The answer is an `Ack` or a `Reject` with the same id. The canvas undoes an edit that gets a `Reject`.
+    - The CSS `#app-menu-button { display: none !important }` hides the theme menu.
+    - A click on Run arrives as `{"op": "run"}` with no id, and gets no answer. Each result is a `RunResult`. One with `partial` true
+      adds outcomes, and one with `partial` false ends the run, so the button says Running until that one comes.
+- The canvas shows an error of its own for each `Reject`. So that only the page shows it,
+  `examples/graph/stand_in.js` answers a refused edit with an `Ack` and then a `Snapshot` of the graph that Python has,
+  which undoes the edit. A `Snapshot` does not end a drag.
+- In `examples/graph/stand_in.js`, the box to type in has the colour of the empty canvas. So a test that looks for a card by its
+  colour must not read a point inside a box.
+- After a new version of Playwright, get its browsers with `PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run playwright install --only-shell chromium webkit`. All projects on the Mac keep their browsers in one folder. Without the variable, the command deletes
+  the browsers of every project that did not run `playwright install` itself. That happened on 2026-12-08.
+- `test_two_apps` in `tests/test_start.py` hung on 2026-12-08, in a CI run. It runs two apps at once, each with the test helper `running`, which must stop the server of its own app. An app's server listens at 127.0.0.1 and at ::1 (`_Server` in `server.py`), and ::1 can answer first.
+  The test took that answer as a sign that the first app had started. So the helper of the second app could get the first app's server, stop it, and wait for ever for its own. `running` now waits for its own server before the test goes on.
+- In a test, a held request (Playwright's `page.route` with a handler that never answers) made Chromium fail in 3 of
+  9 runs with "Failed to fetch dynamically imported module", for `pyodide.asm.mjs`. The cause is not known. A listening port that never
+  answers holds a request without this: 20 of 20 runs passed (`test_early_message` in `tests/test_frame.py`).
+- `test_typing[Note on b-webkit]` in `tests/test_live.py` failed once in a full run on 2026-12-07, while the Mac was busy. The cause is not known: it then passed 20 of 20 runs with 12 busy loops on 8 cores.
+- `test_typing[webkit]` in `tests/test_keys.py` failed once in a full run on 2026-12-07, at `tab.goto(url)` in `tests/browsers.py`, so its page never loaded. The cause is not known: the full run before it passed, and so did the 26 tests of that file right after it.
+- `test_box[chromium]` in `tests/test_keys.py` failed once in a full run on 2026-12-07, also at `tab.goto(url)`, with `ERR_CONNECTION_RESET`. The cause is not known, and it passed four times after that.
+- `test_example_downloads[webkit]` in `tests/test_download_page.py` failed twice on GitHub on 2026-12-07, waiting for the button Retry. The likely cause, which a click timed by hand reproduced on the Mac: after Resume, a button Pause appears and moves Cancel, and a click on Cancel at that moment is lost. The test now waits for Pause before it clicks Cancel. In the example itself, a person's click can still be lost this way.
+- `test_edit_ends_run[webkit]` in `tests/test_graph.py` failed once in a full run on 2026-12-07, while the Mac was very busy, and once on 2026-12-08, while two full runs went on at the same time. It passed right after both. The cause is not known. The test edits a node while the graph runs and expects only the first result, so a slow edit could let a second one through.
+- `test_example_presets[webkit]` in `tests/test_download_page.py` failed in two full runs on 2026-12-08, while the Mac was busy: after a click on "Rename it", the preset kept its old name. The cause is not known. It passed 8 of 8 runs right after the first failure, and 12 of 12 after the second.
+- Two more WebKit tests failed on the Mac on 2026-12-08, each once in a full run while the Mac was busy. `test_example_choices[webkit]` in `tests/test_download_page.py` waited 30 seconds for `--no-playlist` after typing in the search box. Alone, it failed in 1 of 5 rounds, and in none of 12 later ones. `test_frame_background[webkit]` in `tests/test_frame.py` showed "TypeError: Importing a module script failed." and passed 8 of 8 rounds alone. The causes are not known.
+- No test presses a real Option key. The tests of shortcuts with Alt imitate what a Mac reports for it.
+- The buttons that copy a text, and save and open a file, were never tried in an installed Mac app, only in browsers and the iPhone simulator. To try them, install `examples/note.py`.
+- Left out of look 237, because no app needs them: a link inside a text, and bold coloured words in a message.
+- A new git worktree has no copy of element_51's canvas, which git ignores, so the tests in `tests/test_graph.py` fail there. Copy `examples/graph/element_51` from the main folder first.
+- A browser puts a white background behind a frame if the page is dark and the page inside the frame
+  does not say that it is dark too. So the CSS gives every `iframe` the rule `color-scheme: normal`.
+- A message that is posted to a frame before the page inside it listens is lost. So `Frame` sends its
+  text each time that the frame has loaded, and the script inside must listen by then.
+- Coverage loses count of the lines after a call to Playwright's sync API, and then reports
+  tested lines as missed. Use the async API.
+- A browser works only in the event loop that started it, and the tests share their browsers. So a browser test calls `shared.run` of `tests/browsers.py`, never `asyncio.run`.
+- When the last route that a Playwright test set with `times=1` has run out, Playwright stops intercepting requests, and may do so only after the test has set the next route, which then never runs. In `tests/test_frame_messages.py` a route without `times` prevents this. Without it, `test_background[chromium]` failed in about 1 of 20 runs.
+- Coverage misses the body of a loop that waits for something if the thing is there at once. So `first_reply` in `tests/test_start.py` and `ended` in `tests/test_live.py` wait without such a loop.
+- The `.gitignore` ignores every folder named `parts`, `lib`,
+  `build` or `dist`, so code in such a folder never reaches git. The exception is `src/dreamland/parts/`, which a line under `### DREAMLAND` lets through.
+- The line of `.gitignore` that starts with `Icon[` has a carriage return between its brackets. Python's `read_text()` turns it into a line break, and after `write_text()` the line is broken in two. A script that changes this file must pass `newline=""` to both. No test checks this line, because a broken line does little harm.
+- `loadPyodide` never finishes, and throws nothing, when Pyodide's `.wasm` file does
+  not load. The error reaches the page's `unhandledrejection` event only sometimes: in
+  WebKit, about half of the tries left the page blank. So the page also downloads that file
+  itself, to notice a failure. `experiments/phone_speed` still relies on the event.
+- A contrast check that reads a part's background colour misses buttons filled
+  with a colour fade and the marks on ticked controls, so look at screenshots
+  too. One look had a gold tick on gold.
+- In CSS, a plain colour is allowed only in the last layer of `background`. So in
+  `docs/looks.html`, the card and button fills `--pg` and `--bf` must be fades,
+  even of one colour, or the whole rule is ignored.
+- A large gap between the 12 grid columns of `docs/looks.html` makes the page too
+  wide for the iPhone. Set it only on wider screens.
+- The accent of a card that shows status labels must not look like the error or the
+  waiting colour. A ruby accent made "Running" look like an error.
+- For a card that seems to grow out of the page, fill it with the colour of the page and move each shadow almost as far as it is
+  blurred, so that the shadow is strongest at the card's edge. In the example
+  picture (`docs/picture.html`), the light at the top left is about 15 of 255 steps brighter than the page, the dark at the
+  bottom right takes away half of the page's brightness or more, and both fade within about 16px. Leave a gap in which both
+  can fade: in one look, since dropped, the light ran into the next card's black shadow, which looked janky.
+- An outline of 1.5px is drawn 1px wide on some sides of a card and 2px on others. Use whole pixels.
+- A left border that is thicker than the other borders bends or slants at its ends. Draw
+  a coloured stripe as a bar of its own.
+- `localhost` on the iPhone is the iPhone itself. To open a page that the Mac
+  serves, use the Mac's network address.
+- element_51 turned down a JavaScript framework earlier, to avoid npm and a
+  second language. Shipping the React parts ready-built is the answer to that.

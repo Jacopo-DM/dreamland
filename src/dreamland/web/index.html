@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-app="$app" data-python="$python">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>$app</title>
+<link rel="icon" href="$icon">
+<script>
+// Before the page is drawn, so that a light page never starts dark.
+// Without a data-look, the page is dark.
+{
+    const light = matchMedia("(prefers-color-scheme: light)");
+    const follow = () => {
+        if (light.matches) document.documentElement.dataset.look = "silver";
+        else delete document.documentElement.dataset.look;
+    };
+    light.addEventListener("change", follow);
+    follow();
+}
+</script>
+<style id="theme">$theme</style>
+<link rel="stylesheet" href="dreamland.css">
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="dreamland.js"></script>
+</body>
+</html>

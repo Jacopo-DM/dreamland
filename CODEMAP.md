@@ -1,0 +1,110 @@
+# Code map
+
+An app is one Python file with a class that inherits from `App`. `dreamland run`
+serves a web page that runs this file inside the browser, with Pyodide (Python
+for the browser). React draws what the app's `page()` method returns. If the class inherits from `LocalApp` instead, its Python runs on the
+computer, and the page sends it what the user does.
+
+## The Python package, `src/dreamland/`
+
+| Module | Public interface | Uses | Lines |
+| --- | --- | --- | --- |
+| `__init__.py` | all that an app imports | `app`, `parts` | 100 |
+| `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
+| `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Calls`, the functions that a page can call. The table below has its files | `model` | 1409 |
+| `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()` and `in_background()` for work that changes the page by itself, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code | `parts` | 221 |
+| `session.py` | `find(module_name)`, which finds the app in a module, `read(app, saved)`, which makes it with its saved data, `start(module_name, saved)`, which starts it, and `Session`, what the web page calls: it sends an `Event` and gets a `Reply` | `app`, `model`, `parts` | 220 |
+| `pyodide.py` | `fetch(folder)`, which downloads Pyodide, and `VERSION` | `model` | 83 |
+| `theme.py` | `Theme`, the colours, font and sizes of the dark look, its `css(root)`, and `Silver` and `Ivory`, the same for the two light looks | `model` | 123 |
+| `local.py` | `load(app_file)`, which imports the file of a `LocalApp`, `start(app, file)`, which starts a `LocalApp` whose data is in a file, and `LocalSession`, the `Session` that writes this file, numbers its pages and keeps the calls of the last ones. Its `newer()` waits for the next page, and gives a `Newest` | `app`, `model`, `parts`, `session` | 304 |
+| `server.py` | the web servers, which only this computer can reach and other websites cannot use: `for_files(folder, port)` for an app whose Python runs in the page, and `for_app(start, folder, port)` for a `LocalApp`, whose address `/pages` is the live stream of pages | `local`, `model`, `session` | 293 |
+| `start.py` | `serve(app, port, data)`, with which a project starts a `LocalApp` from its own code, with or without a browser, and can end it, `find(app, ports, data)`, which finds the port where an app already runs, and `run(web)`, which opens a server's page in the browser and serves it. For the command it has `find_app(app_file)`, which says whether a file holds a `LocalApp`, `open_page(app_file, pyodide, port)` and `open_local(app, name, ports)` | `app`, `bundle`, `local`, `server`, `session` | 250 |
+| `bundle.py` | `build(app_file, pyodide, folder)`, which puts all files of the web page in a folder, without Pyodide for a `LocalApp`, with the app's own files in `files/` | `theme`, `web/` | 70 |
+| `install.py` | `install(app_file, pyodide, device)`, which builds an app with Xcode and installs it on the Mac or the iPhone, `prepare(app_file, pyodide, folder)`, which only makes the Xcode project, and `InstallError`. The app of a `LocalApp` holds its code and a Python environment | `bundle`, `model`, `outside`, `project`, `session` | 348 |
+| `project.py` | the files of the Xcode project: `write(folder, title, stem, local)`, the Swift program and the settings, `draw_assets(project, with_icon)`, the colours and the list of icons, and `copy_code(app_file, folder)`, the app's code | `theme`, `shell/` | 173 |
+| `outside.py` | one function for each thing that `install.py` reads from another program: `title`, `identifier`, `packages`, `paid_teams` and `iphones` | `model` | 195 |
+| `window.py` | `main()`, the Python of an installed `LocalApp`, which serves the page for its window and stops when the window's program ends | `bundle`, `local`, `model`, `server` | 55 |
+| `cli.py` | `main()`, the `dreamland` command, which reads the command line | `install`, `model`, `pyodide`, `start`, `theme` | 66 |
+
+`web/index.html` is the web page, and the build makes its look, `web/dreamland.css`, and its code, `web/dreamland.js`, from
+`web/src/` below. `shell/Shell.swift` (285 lines) is the Mac and iPhone program that shows the page of an installed app, keeps its data in a file, and lets the user save and open other files. For a `LocalApp` it starts `window.py`, which keeps the data instead.
+`app`, `model`, `parts` and `session` run in the browser, or on the computer for a `LocalApp`. The other modules run on the computer.
+`install` and `local` also use `session` there, to look at the app.
+
+Other modules import from `parts/` only what its `__init__.py` lists. These are its files:
+
+| File in `parts/` | Holds | Uses | Lines |
+| --- | --- | --- | --- |
+| `__init__.py` | the list of all that other modules use | the others | 100 |
+| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other | `model` | 96 |
+| `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base` | 146 |
+| `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 227 |
+| `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status` | `base` | 123 |
+| `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
+| `frame.py` | `Picture` and `Frame` | `base` | 77 |
+| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel` | `base`, `buttons`, `texts` | 194 |
+| `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 122 |
+| `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 201 |
+
+## The parts on screen, `web/src/` (TypeScript)
+
+- `main.tsx` (253 lines) is the entry point. It starts Python and draws the page, or the error. It
+  shows what another tab saves.
+- `store.ts` (48 lines) has `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
+  the name of the app's file. In an installed app, the page asks `Shell.swift` to load and save.
+- `python.ts` (46 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
+  returns the Python `Session`.
+- `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
+- `page.tsx` (208 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `frame.tsx`, `keys.ts`, `parts.tsx` and `types.ts`.
+- `parts.tsx` (395 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx` and `types.ts`.
+- `inputs.tsx` (294 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
+- `charts.tsx` (162 lines) has the charts, the progress bar and the progress ring. It uses `types.ts`.
+- `code.tsx` (82 lines) has `CodeView`, code with its colours, and `scrollTo`, which the tables use too. It uses `types.ts`.
+- `frame.tsx` (106 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
+- `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
+- `types.ts` (369 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
+- `look/` is the look, in seven files with 909 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
+- `main.tsx` uses `computer.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
+
+## Where languages and programs meet
+
+- A page goes from Python to React as JSON. The Python `parts/` writes it and `types.ts` has the same fields as TypeScript types, so a change of one needs a change of the other. The field `part` says which part it is. A function of the app becomes a number, its place in the list of `Calls` of that page.
+- With Python inside the page, `python.ts` loads Pyodide and the file `python.zip` that `bundle.py` made, and calls `session.start(module, saved)`. It then calls `reply()`, `send(event)` and `load(saved)` of the `Session`. An event is `{"call", "text"}` as JSON, and each answer is a `Reply` as JSON, with the data to save.
+- With Python on the computer, `computer.ts` calls the web server of `server.py`. A POST to `/reply` or `/send` gets a `LocalReply` as JSON, on the last line of the answer. The event has three more fields: `run` and `number` say on which page the user pressed, and `seen` which page the tab shows. A GET of `/pages` is a stream of server-sent events, each with the newest `LocalReply`. Status 500 holds a text for the user.
+- `index.html` tells the page in `data-app` which module the app is, and in `data-python` where Python runs: `page` or `computer`. `theme.py` writes the look's values there as CSS variables, which `dreamland.css` uses. A script in `index.html` sets `data-look` on the `<html>` element to `silver` on a light device, and removes it on a dark one. `ivory` works too, but nothing sets it yet.
+- The page in an installed app whose Python is inside the page sends `Shell.swift` a `Request`: `load`, `save` with the data, or `started` with the milliseconds. The answer to `load` is the data, or null if there is none. `Shell.swift` serves the page's files as `dreamland://app/`.
+- An installed app holds either the folder `page`, with the web page, or the folder `python`, with the code of a `LocalApp` in `app` and its Python in `env`. `install.py` puts them there, and before that it runs `env/bin/python` once, to try whether the app's imports work. The key `DreamlandFile` of the app's `Info.plist` names the file of a `LocalApp`.
+- For a `LocalApp`, `Shell.swift` starts `window.main()` with two arguments, the app's file and its data file. Python writes the port of its web server to standard output and closes it. All else that it prints goes to `log.txt`. It stops when its parent process ends.
+- A `Frame` and the app's page exchange texts with the browser's `postMessage`. The docstring of `Frame` in `parts/frame.py` says which, and dreamland does not look into them.
+- `install.py` runs other programs: uv, `xcodegen`, `xcodebuild`, `xcrun`, `sips` and `defaults`. `outside.py` reads what they write.
+- `start.py` finds a running app by the address `/app` of its web server, which names the app's file, its class and its data file.
+
+## The rest
+
+- `README.md` in `src/dreamland/`, `src/dreamland/parts/`, `src/dreamland/shell/` and `web/src/`: what each of these modules assumes about the others, and what it must never depend on.
+- `examples/todo.py`: the to-do app. `examples/todo/icon.png` is its icon.
+- `examples/downloads.py`: pretend downloads, a `LocalApp` that changes its page by itself.
+- `examples/videos.py`: pretend videos to download, a `LocalApp` that uses most parts. `examples/videos/` has the pictures.
+- `examples/progress.py`: how far some projects have come, with made-up numbers from `examples/progress/data.json`. It has a page for each project and one for all of them.
+- `examples/look.py`: look 237 of `docs/looks.html`, made of the real parts.
+- `examples/note.py`: a note that can be copied, saved as a file and replaced by a file's text.
+- `examples/gallery.py`: an example of each part, a `LocalApp`. `docs/parts.md` is made from it. `examples/gallery/` has its files.
+- `examples/book.py`: the app at the top of `docs/parts.md`.
+- `examples/quiz.py`: a quiz about code, with made-up questions from `examples/quiz/data.json`.
+- `examples/bibliography.py`: a review of doubtful references, made up, from `examples/bibliography/data.json`.
+- `examples/outline.py`: an editor of a tree of nodes that the keyboard works on, a `LocalApp`. `examples/outline/index.html` is its canvas.
+- `examples/graph.py`: element_51's canvas in a `Frame` that fills the window, a `LocalApp` that runs the nodes. `examples/graph/` has its files: `copy.sh` copies
+  the built canvas to `element_51/`, which git ignores, and `stand_in.js` replaces the canvas's
+  WebSocket inside the frame: it passes the canvas's edits, and clicks on Run, to the app and gives the canvas the theme's colours.
+- `tests/`: one file per Python module with logic of its own. `test_todo.py` runs the to-do app in
+  Chromium and WebKit, and covers `bundle.py` and the TypeScript.
+  `test_local.py` covers `LocalApp`, `local.py` and `server.py`, and `test_live.py` covers the changes that Python makes by itself. `test_download_page.py` covers the parts that `examples/videos.py` uses. `test_progress_page.py` covers the parts that `examples/progress.py` uses, and `test_pages.py` an app with several pages. `test_frame_messages.py` and `test_frame_window.py` cover the messages to a `Frame` and a `Frame` that fills the window, with the app in `framed.py`. `test_look.py` covers the parts that only `examples/look.py` uses. `test_light.py` covers the light looks, and the browsers of the other tests ask for the dark one. `test_choose.py` covers code and tables in which the user chooses something, and the two examples that use them. `test_files.py` covers the buttons that copy a text, and save and open a file. `test_pictures.py` covers pictures. `test_keys.py` covers the keyboard shortcuts, and `test_side_panel.py` the side panel, `Question`, `Search` and `examples/outline.py`. `test_parts_page.py` fails if `docs/parts.md` is not up to date, and `parts_page.py` makes that page. `sample.py` is an app whose page each test gives. `browsers.py` has what the browser tests share: the web servers, and `shared`, which holds one event loop and one browser of each kind. `conftest.py` closes these at the end.
+- `tools/`: scripts that check notebooks and images, `tools/measure.py`, which measures the size of the files, their imports and the copied code, and `tools/simulator/`, which tests the to-do app in the iPhone simulator.
+- `experiments/phone_speed/`: a throwaway web page that times how fast Python
+  starts in a browser. `index.html` is the whole page. `fetch.sh` downloads
+  Pyodide and pydantic into `pyodide/`, which git ignores.
+- `docs/logo.png`: the logo at the top of `README.md`.
+- `docs/data_errors/`: screenshots of the to-do app when it cannot read or save its data.
+- `docs/parts.md`: all parts, each with an example and its picture from `docs/gallery/`.
+- `docs/looks.html`: the built-in look on a sample app. `docs/picture.html`: the
+  example picture that the look's 3D effect follows.

@@ -1,0 +1,80 @@
+# Action SHAs and the uv version come from docs.astral.sh/uv/guides/integration/github (uv 0.13.1). Dependabot bumps the
+# SHAs; when it bumps the uv-pre-commit rev, set the uv version here to the same number.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # A test that hangs must not use up the month's free machine time.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Use the version in requires-python and mypy.ini. A library lists its
+        # oldest and newest.
+        python-version: ["3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Format
+        run: uv run --locked ruff format --check
+      - name: Lint (ruff.toml has fix = true, so read-only here)
+        run: uv run --locked ruff check --no-fix
+      - name: Types
+        run: uv run --locked mypy .
+      # Nobody can read the built file, so a change could hide in it.
+      - name: Check that dreamland.js is what the build makes
+        run: |
+          npm --prefix web ci --ignore-scripts
+          npm --prefix web run check
+      - name: Install the browsers
+        run: uv run --locked playwright install --with-deps chromium webkit
+      - name: Download Pyodide to where the tests look for it
+        run: PYTHONPATH=tests uv run --locked python -c "import browsers; browsers.pyodide.fetch(browsers.FILES)"
+      - name: Put in uv's cache what the tests of installing an app need offline
+        run: |
+          cd "$(mktemp -d)"
+          uv init --bare --name cache --python 3.13
+          uv add --no-workspace "$GITHUB_WORKSPACE"
+      - name: Build element_51's canvas, which tests/test_graph.py shows
+        env:
+          ELEMENT_51: 5b5b69badcd667403df5514911dea0ef6a6903ed
+          # The version in element_51's Cargo.lock.
+          BINDGEN: "0.2.129"
+          BINDGEN_SHA256: 82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          git clone --quiet https://github.com/Jacopo-DM/element-51.git ../204_element_51
+          git -C ../204_element_51 checkout --quiet "$ELEMENT_51"
+          name="wasm-bindgen-$BINDGEN-x86_64-unknown-linux-musl"
+          cd "$(mktemp -d)"
+          curl --fail --silent --show-error --location --output bindgen.tar.gz \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$BINDGEN/$name.tar.gz"
+          echo "$BINDGEN_SHA256  bindgen.tar.gz" | sha256sum --check
+          tar -xzf bindgen.tar.gz
+          mkdir -p "$GITHUB_WORKSPACE/../204_element_51/tools/bin"
+          cp "$name/wasm-bindgen" "$GITHUB_WORKSPACE/../204_element_51/tools/bin/"
+          cd "$GITHUB_WORKSPACE"
+          python3 ../204_element_51/tools/build_wasm.py
+          sh examples/graph/copy.sh
+      # The tests marked mac build a Mac app with Xcode, so they run only on the Mac.
+      # Without these tests the coverage is below 100%, so it is not measured here.
+      - name: Tests
+        run: uv run --locked pytest --no-cov -m "not mac"

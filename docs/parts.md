@@ -1,0 +1,735 @@
+# Parts
+
+<!-- tests/parts_page.py makes this file from examples/gallery.py. -->
+
+An app's page is made of parts, such as buttons and charts. Each part has an
+example and a picture below. To try them all, run
+`uv run dreamland run examples/gallery.py` in a copy of dreamland's repository.
+
+To add a part to your app, import it from `dreamland` and put it in the `Page`
+that your app's `page()` returns. The app's fields, such as `chapters` below,
+are the data that it keeps. This app has a progress bar and a button:
+
+```python
+from typing import override
+
+from dreamland import App, Button, Page, ProgressBar
+
+CHAPTERS = 8
+
+
+class Book(App):
+    chapters: int = 3
+
+    @override
+    def page(self) -> Page:
+        return Page(
+            "My book",
+            ProgressBar("Chapters read", done=self.chapters, total=CHAPTERS),
+            Button("Read one", self.read, enabled=self.chapters < CHAPTERS),
+        )
+
+    def read(self) -> None:
+        self.chapters += 1
+```
+
+Save it as `book.py`, in a project where dreamland is installed (see the
+[README](../README.md#installation)), and run `uv run dreamland run book.py`.
+The app opens in your browser. Each press of the button calls `read`. After
+that, dreamland calls `page()` again by itself, and the bar shows the new
+number.
+
+On a page, each part is below the one before. The parts in a tuple are next to
+each other, as in `Page("My book", (Button(...), Button(...)))`.
+
+In the examples below, `self` is the app: `self.title` is one of its fields,
+and `self.save` one of its functions.
+
+- Pages: [Page](#page), [Section](#section), [Panel](#panel), [Fold](#fold), [Question](#question), [Search](#search)
+- Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton)
+- Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [Field](#field)
+- Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
+- Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart)
+- Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
+- Files: [Picture](#picture), [Frame](#frame)
+
+## Pages
+
+### Page
+
+One screen of an app.
+
+* Parts that are in no section share a card.
+* The parts given as `top` are in the header, next to the title.
+* `sidebar` has links to the app's pages. Give each page the same one.
+* A frame given as `fill` fills the window, below a bar with the title and
+    the other parts.
+* A section given as `side` is a side panel. On a phone it is below the
+    rest.
+* `keys` is a dict from keys to functions, as in `{"Delete": self.delete,
+    "Mod+k": self.find}`. Mod is Command on a Mac, and Control elsewhere.
+    Alt is Option on a Mac, and there it needs a letter or a digit. Two
+    uses of one key on a page are an error.
+    The names of the keys are those of the browser, such as "ArrowUp", but
+    the space bar is "Space". They also work in a frame, and not while the
+    user types in a text box.
+* `over` is a question or a search box over the page.
+
+```python
+Page(
+    "Books",
+    (Number("Read", "12"), Number("Waiting", "3")),
+    Section("Now", Text("Dune, chapter 3 of 8")),
+    top=(Button("New book", self.save, kind="main"),),
+    sidebar=Sidebar(
+        "Library",
+        Link("Home"),
+        Link("Books", "Books", note="3"),
+        LinkGroup("Shelves", Link("Poems", "Texts")),
+    ),
+    side=Section("Notes", Text("Who is Paul?")),
+    keys={"Mod+s": self.save},
+)
+```
+
+<img src="gallery/Page.png" alt="Page" width="600">
+
+### Sidebar
+
+The app's name, and links to its pages. The link to the open one is lit.
+
+* The groups come after the other links.
+* On a phone, the links are tabs at the bottom.
+* On a page that has no link of its own, `lit` is the page whose link is lit
+    instead, with "" for the app's first page.
+
+The example of [Page](#page) has one.
+
+### LinkGroup
+
+Links of a sidebar, below a small heading.
+
+The example of [Page](#page) has one.
+
+### Section
+
+A card of its own on the page, with a title.
+
+* One of kind "read", such as a chart or a table, is sunk into the page.
+    One of kind "use", such as a form, stands out.
+* On a page, sections in a tuple are next to each other. Of those, a `wide`
+    one gets more space.
+* If its title changes, a text that the user is typing in it is lost.
+
+```python
+Section(
+    "Now",
+    Text("Dune, chapter 3 of 8"),
+    (Button("Read on", self.save), Button("Stop", self.save)),
+)
+```
+
+<img src="gallery/Section.png" alt="Section" width="600">
+
+### Panel
+
+A box to read inside a card, with a small title.
+
+One of kind "warning" holds something that the user should look at.
+
+```python
+Panel("Late", Text("Give it back today."), kind="warning")
+```
+
+<img src="gallery/Panel.png" alt="Panel" width="600">
+
+### Fold
+
+Parts that are out of sight until the user opens it.
+
+If its title changes, it closes.
+
+```python
+Fold("More about it", Text("It has 8 chapters."))
+```
+
+<img src="gallery/Fold.png" alt="Fold" width="600">
+
+### Question
+
+Something over the page that the user must answer first.
+
+Its parts say what it is about, and have the buttons that answer it. While
+the app's page has it, the rest of the page cannot be used. If it has
+`on_cancel`, Escape is an answer too.
+
+Give a text box in it a button. Without one, a press of any other button
+also sends the text, because the user leaves the box for it.
+
+```python
+Question(
+    "Delete Dune?",
+    Text("You cannot get it back."),
+    (
+        Button("Delete", self.close, kind="delete"),
+        Button("Keep it", self.close),
+    ),
+    on_cancel=self.close,
+)
+```
+
+<img src="gallery/Question.png" alt="Question" width="600">
+
+### Search
+
+A search box over the page.
+
+`options` is a dict from the id of each thing that can be found to its
+text. The id of the one that the user picks goes to `on_choose`. Escape,
+or a click next to the box, calls `on_cancel`.
+
+```python
+Search(
+    "Find a book",
+    {"dune": "Dune", "emma": "Emma", "ulysses": "Ulysses"},
+    on_choose=self.pick,
+    on_cancel=self.close,
+)
+```
+
+<img src="gallery/Search.png" alt="Search" width="600">
+
+## Buttons
+
+### Button
+
+Something to press.
+
+* One of kind "main" is the most important on the page. One of kind "quiet"
+    is drawn as a text, one of kind "delete" in red, and one of kind
+    "remove" as a cross.
+* `key` is a key that also presses it, as in `Page`.
+
+```python
+Button("Save", self.save, kind="main")
+```
+
+<img src="gallery/Button.png" alt="Button" width="600">
+
+### Menu
+
+A button that opens a box with more buttons.
+
+The box shows the `key` of each of them that has one.
+
+```python
+Menu(
+    "More",
+    Button("Save", self.save, key="s"),
+    Button("Delete", self.save, kind="delete"),
+)
+```
+
+<img src="gallery/Menu.png" alt="Menu" width="600">
+
+### Link
+
+A text that leads to another page of the app.
+
+`page` is the name that the page has in the app's `pages`. Without it, the
+link leads to the app's first page. `note` is a label next to the text, such
+as a count. A link shows `icon` before its text, or instead a small
+`picture`, which is a file as in `Picture`.
+
+```python
+Link("Books", "Books", note="3")
+```
+
+<img src="gallery/Link.png" alt="Link" width="600">
+
+### CopyButton
+
+A button that copies `copies`, which the user can then paste.
+
+```python
+CopyButton("Copy the title", self.title)
+```
+
+<img src="gallery/CopyButton.png" alt="CopyButton" width="600">
+
+### SaveButton
+
+A button that saves a text as a file on the user's device.
+
+`file` is the name that it suggests, and `saves` is the text.
+
+```python
+SaveButton("Save the title", "title.txt", self.title)
+```
+
+<img src="gallery/SaveButton.png" alt="SaveButton" width="600">
+
+### OpenButton
+
+A button that lets the user pick a file on their device.
+
+`on_open` gets the text in the file. If the file holds something else, such
+as a picture, the page says so.
+
+```python
+OpenButton("Open a file", self.set_title)
+```
+
+<img src="gallery/OpenButton.png" alt="OpenButton" width="600">
+
+## Forms
+
+### TextBox
+
+A box to type in.
+
+* Without `text`, it is for something new: the box is empty again after
+    the text went to `on_enter`.
+* With `text`, it is for something that the app already has. The box shows
+    `text`, and keeps what the user types over it until the app has it.
+* `on_enter` gets the text when the user presses Enter or the button, or,
+    in a box without a button, when the user leaves the box.
+* `on_type` gets it at each key, as for a search.
+* `hint` is what the empty box shows, if not its label.
+* `key` is the key that puts the cursor in the box, as in `Page`. Escape
+    then leaves the box.
+* One of kind "password" hides the text, and one of kind "lines" has
+    several lines, where Enter starts a new line.
+
+```python
+TextBox("Title", text=self.title, on_enter=self.set_title)
+```
+
+<img src="gallery/TextBox.png" alt="TextBox" width="600">
+
+### Checkbox
+
+A text that can be ticked, with a smaller note below it.
+
+One of kind "task" is struck through when it is ticked. One of kind
+"switch" looks like a switch that is on or off.
+
+```python
+Checkbox(
+    "Read it",
+    checked=self.read,
+    on_press=self.tick,
+    note="Until Friday",
+)
+```
+
+<img src="gallery/Checkbox.png" alt="Checkbox" width="600">
+
+### Dropdown
+
+A choice of one of several options.
+
+`options` are texts, or a dict from each option to the text that the user
+sees. `on_choose` gets the option.
+
+```python
+Dropdown(
+    "Cover",
+    ("Soft", "Hard"),
+    chosen=self.cover,
+    on_choose=self.set_cover,
+)
+```
+
+<img src="gallery/Dropdown.png" alt="Dropdown" width="600">
+
+### Choice
+
+A choice of one of a few options, all of which the user sees.
+
+* `options` and `on_choose` are as in `Dropdown`. Without `on_choose`, each
+    option is the name of one of the app's `pages`, which opens when the
+    user chooses it.
+* One of kind "list" has the options below each other, one of kind
+    "buttons" in a box, and one of kind "tabs" above a line. One of kind
+    "boxes" has each option in a box of its own, all of one width, in as
+    many rows as it needs. In no section, it stands on the page without a
+    card.
+* `counts` has the number that stands next to an option, such as how many
+    messages wait there.
+
+```python
+Choice(
+    "Cover",
+    ("Soft", "Hard"),
+    chosen=self.cover,
+    on_choose=self.set_cover,
+    kind="buttons",
+)
+```
+
+<img src="gallery/Choice.png" alt="Choice" width="600">
+
+### Slider
+
+A number between `low` and `high` that the user drags.
+
+`on_change` gets the number when the user lets go.
+
+```python
+Slider("Stars", self.stars, high=5, on_change=self.set_stars)
+```
+
+<img src="gallery/Slider.png" alt="Slider" width="600">
+
+### Field
+
+A part of a form, with its title above it, and what is wrong below it.
+
+```python
+Field(
+    "Title",
+    TextBox("Title", text=self.title, on_enter=self.set_title),
+    error="You already have this book.",
+)
+```
+
+<img src="gallery/Field.png" alt="Field" width="600">
+
+## Texts
+
+### Text
+
+A text to read.
+
+* A word between backticks is shown as code, but not in a text of kind
+    "code". The titles of parts, and bullets, show it too.
+
+```python
+Text("The desert planet is called Arrakis.")
+```
+
+<img src="gallery/Text.png" alt="Text" width="600">
+
+### Heading
+
+The title of the parts below it.
+
+```python
+Heading("Chapter 3")
+```
+
+<img src="gallery/Heading.png" alt="Heading" width="600">
+
+### Bullets
+
+Short texts below each other, each after a dot.
+
+```python
+Bullets("Sand", "Worms", "Spice")
+```
+
+<img src="gallery/Bullets.png" alt="Bullets" width="600">
+
+### Code
+
+Lines of code. Those of Python are coloured.
+
+* `on_line` makes each line a button, and gets the number of the line. The
+    first line is 1.
+* `marks` is a dict from the numbers of lines to "good", which makes a line
+    green, or "error", which makes it red.
+* `show` is the number of a line to scroll to.
+
+With any of these, the lines have numbers, and long code scrolls in its box.
+
+```python
+Code(
+    "pages = 412\nprint(pages / 8)",
+    on_line=self.press_line,
+    marks={2: "good"},
+)
+```
+
+<img src="gallery/Code.png" alt="Code" width="600">
+
+### Post
+
+What somebody wrote, such as one message of a chat.
+
+```python
+Post("Anna", Text("I liked the worms."), time="9:41")
+```
+
+<img src="gallery/Post.png" alt="Post" width="600">
+
+### Status
+
+A label of one or two words, such as "done" or "waiting".
+
+One of kind "info" is blue.
+
+```python
+Status("Waiting", kind="warning")
+```
+
+<img src="gallery/Status.png" alt="Status" width="600">
+
+### Empty
+
+What stands in the place of things that are not there yet.
+
+```python
+Empty("No books yet", Button("Add one", self.save))
+```
+
+<img src="gallery/Empty.png" alt="Empty" width="600">
+
+### Loading
+
+Grey bars, until the app has what belongs there.
+
+```python
+Loading("Looking for books")
+```
+
+<img src="gallery/Loading.png" alt="Loading" width="600">
+
+## Numbers
+
+### Number
+
+A large number, or a word or two, that says how something is going.
+
+On a page, it is a card, and those in a tuple are next to each other.
+
+```python
+Number("Books read", "12", icon="check")
+```
+
+<img src="gallery/Number.png" alt="Number" width="600">
+
+### ProgressBar
+
+How much of something is done: `done` of `total`.
+
+If it is not known how much is done, `done` is None, and the bar moves.
+
+```python
+ProgressBar("Chapters read", done=self.chapters, total=8)
+```
+
+<img src="gallery/ProgressBar.png" alt="ProgressBar" width="600">
+
+### ProgressRing
+
+How much of something is done: `done` of `total`, as a percentage.
+
+```python
+ProgressRing("Chapters read", done=self.chapters, total=8)
+```
+
+<img src="gallery/ProgressRing.png" alt="ProgressRing" width="600">
+
+### AreaChart
+
+How a number changed over time, the oldest value first.
+
+The chart starts at 0, so no value is below it.
+
+```python
+AreaChart("Pages a day", (10, 14, 12, 25, 31, 28, 40))
+```
+
+<img src="gallery/AreaChart.png" alt="AreaChart" width="600">
+
+### LineChart
+
+How up to three numbers changed, with their scale.
+
+* `lines` is a dict from the name of each number to its values. The first
+    one is the main one.
+* `marks` are the texts below the values, such as days. A text may be empty.
+
+```python
+LineChart(
+    "Pages a day",
+    {"Me": (10, 25, 31, 40), "Anna": (20, 18, 22, 19)},
+    marks=("Mon", "Tue", "Wed", "Thu"),
+)
+```
+
+<img src="gallery/LineChart.png" alt="LineChart" width="600">
+
+### BarChart
+
+Numbers next to each other, as bars. `bars` goes from name to number.
+
+```python
+BarChart("Pages", {"Dune": 412, "Emma": 474, "Ulysses": 730})
+```
+
+<img src="gallery/BarChart.png" alt="BarChart" width="600">
+
+## Rows
+
+### List
+
+Rows below each other. A tuple of parts shares one row.
+
+The rows may have ids, as in `List({task.id: Button(...)})`. Then a text
+that the user is typing in a row stays in it when the row moves.
+
+```python
+List((
+    (Text("Dune"), Button("Delete", self.save, kind="remove")),
+    (Text("Emma"), Button("Delete", self.save, kind="remove")),
+))
+```
+
+<img src="gallery/List.png" alt="List" width="600">
+
+### Table
+
+Rows and columns.
+
+* `columns` are the titles, or a dict from each title to what is below it:
+    "text", "number", which lines up at the right, or "wide", a text that
+    gets the space that is left. A cell is a part or a text.
+* With `on_choose`, the user can choose a row, also with the arrow keys.
+    Then `rows` is a dict from the id of each row to the row. `on_choose`
+    gets the id, and `chosen` is the id of the chosen row. A long table
+    scrolls in its box.
+
+```python
+Table(
+    "Books",
+    {"Title": "text", "State": "text", "Pages": "number"},
+    {
+        "dune": ("Dune", Status("Read", kind="good"), "412"),
+        "emma": ("Emma", Status("Waiting", kind="warning"), "474"),
+        "ulysses": ("Ulysses", Status("New"), "730"),
+    },
+    chosen=self.book,
+    on_choose=self.pick,
+)
+```
+
+<img src="gallery/Table.png" alt="Table" width="600">
+
+### Outline
+
+Rows that have rows of their own, at any depth.
+
+```python
+Outline(
+    "Chapters",
+    Twig(
+        "Part 1",
+        Twig("Arrakis", status=Status("Read", kind="good")),
+        Twig("The worm", on_press=self.save),
+    ),
+    Twig("Part 2", quiet=True),
+)
+```
+
+<img src="gallery/Outline.png" alt="Outline" width="600">
+
+### Twig
+
+One row of an outline, with the rows that belong to it.
+
+`quiet` makes it grey, `selected` gives it an outline, and `on_press` makes
+it a button.
+
+The example of [Outline](#outline) has one.
+
+### Tree
+
+Tiles that grow out of one circle, of which the user can select one.
+
+* The circle shows `title`, the large `text` and the smaller `note`. With
+    `done` and `total`, its edge shows how much of the whole is done.
+* `branches` is a dict from the id of each tile to the tile.
+* `selected` is the id of the tile that is selected when the page opens.
+
+```python
+Tree(
+    "Library",
+    {
+        "dune": Branch(
+            "Dune",
+            Text("Chapter 3"),
+            done=self.chapters,
+            total=8,
+        ),
+        "emma": Branch("Emma", Text("Read"), done=5, total=5),
+    },
+    text="62%",
+    note="8 of 13 chapters",
+    done=8,
+    total=13,
+    selected="dune",
+)
+```
+
+<img src="gallery/Tree.png" alt="Tree" width="600">
+
+### Branch
+
+One tile of a tree, with the rows that show when it is selected.
+
+`done` of `total` is how much of it is done. A `total` of 0 means that
+there is nothing to do in it yet.
+
+The example of [Tree](#tree) has one.
+
+## Files
+
+### Picture
+
+A picture.
+
+* `label` says what is on it, for those who cannot see it.
+* `file` is the path of the file in the app's own folder, as in `Frame`, or
+    a web address that starts with `https://`.
+* One of kind "small" is as large as others of its kind, as in a list.
+    What does not fit is cut off.
+
+```python
+Picture("Two cats", "cats.png")
+```
+
+<img src="gallery/Picture.png" alt="Picture" width="600">
+
+### Frame
+
+An HTML page of the app, shown inside the page.
+
+`file` is the path of the file in the app's own folder. dreamland does not
+look into the texts that the app and the page in the frame send each other:
+
+* `text` goes to the page in the frame when it has loaded, and again when
+    `text` changes.
+* `messages` is a dict from an id to a text, for small changes. Each text
+    goes to the page in the frame when its id is new or the text has
+    changed. After each `text`, all of them go there again.
+* A text that the page in the frame posts to its parent goes to
+    `on_message`. The answer is `true`, and then the page in the frame
+    must show the change itself, because it does not get the new `text`.
+    Or, if the app did not do what was asked, the answer is `false`,
+    followed by `text`.
+
+dreamland also gives the page in the frame the colours, font and sizes of
+the look, as CSS variables such as `--dreamland-accent`.
+
+```python
+Frame(
+    "Page in a frame",
+    "index.html",
+    text=self.title,
+    on_message=self.set_title,
+)
+```
+
+<img src="gallery/Frame.png" alt="Frame" width="600">

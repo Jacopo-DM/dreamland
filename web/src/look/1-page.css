@@ -1,0 +1,119 @@
+/* The built-in look, when it is dark. Its colours, font and sizes are variables, from theme.py. */
+
+:root {
+    color-scheme: dark;
+    /* Things stand out from the page, or are hollows in it. The light comes from
+       the top left. */
+    --raised:
+        -3px -3px 5px rgb(from var(--light) r g b / .032), -7px -7px 13px rgb(from var(--light) r g b / .074),
+        3px 3px 5px rgb(from var(--shadow) r g b / .26), 9px 9px 16px rgb(from var(--shadow) r g b / .46);
+    --raised-small:
+        -1px -1px 2px rgb(from var(--light) r g b / .05), -3px -3px 6px rgb(from var(--light) r g b / .055),
+        2px 2px 3px rgb(from var(--shadow) r g b / .24), 4px 4px 8px rgb(from var(--shadow) r g b / .4);
+    --sunk:
+        inset 2px 2px 3px rgb(from var(--shadow) r g b / .36), inset 4px 4px 8px rgb(from var(--shadow) r g b / .36),
+        inset -2px -2px 3px rgb(from var(--light) r g b / .06);
+    --hollow: rgb(from var(--shadow) r g b / .24);
+    --edge: rgb(from var(--light) r g b / .2);
+    --sunk-deep:
+        inset 3px 3px 5px rgb(from var(--shadow) r g b / .3), inset 7px 7px 14px rgb(from var(--shadow) r g b / .3),
+        inset -3px -3px 6px rgb(from var(--light) r g b / .045);
+    --main-glow: rgb(from var(--accent-bright) r g b / .28);
+    /* The accent, which a card replaces with its own colour. */
+    --jewel-bright: var(--accent-bright);
+    --jewel: var(--accent);
+    --control: 40px;
+    --text-size: 13px;
+    --control-text: 13px;
+    /* Between two cards. */
+    --between: 32px;
+}
+
+* { box-sizing: border-box; }
+
+html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
+
+body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
+
+/* The colour of a card, and those of the second and third line of a chart in it. */
+:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --second: var(--gold-bright); --third: var(--ruby-bright); }
+
+.card.purple { --jewel-bright: var(--accent-bright); --jewel: var(--accent); }
+
+.card.blue { --jewel-bright: var(--blue-bright); --jewel: var(--blue); }
+
+.card.emerald { --jewel-bright: var(--emerald-bright); --jewel: var(--emerald); }
+
+.card.gold { --jewel-bright: var(--gold-bright); --jewel: var(--gold); --second: var(--blue-bright); }
+
+.card.ruby { --jewel-bright: var(--ruby-bright); --jewel: var(--ruby); --third: var(--emerald-bright); }
+
+/* The space at the bottom lets the last row scroll clear of the messages. */
+main { max-width: 640px; margin: 0 auto; padding: 24px 24px 160px; }
+
+/* An installed app on the iPhone also covers the status bar and the notch. */
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+
+main:has(section, :where(td.wide)) { max-width: 860px; }
+
+main:has(iframe, .tree) { max-width: 1100px; }
+
+main:has(.row) { max-width: 1280px; }
+
+main > header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--gap); margin-bottom: 24px; padding-bottom: 12px;
+    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+}
+
+/* The title is as high as a button, so that the line is always at the same place. */
+h1 { flex: 1 1 200px; min-width: 0; margin: 0; padding: 4px 0; font-size: 28px; font-weight: normal; line-height: 32px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+
+main > header > form { flex: 0 1 260px; }
+
+/* The sidebar is as wide as its longest name, up to a limit. */
+.app { display: grid; grid-template-columns: fit-content(300px) minmax(0, 1fr); }
+
+/* Without this, the space around a narrow page would shrink it. */
+.app > main { width: 100%; }
+
+.sidebar {
+    position: sticky; top: 0; min-width: 212px; height: 100vh; padding: 24px 16px; overflow: auto; border-right: 1px solid var(--edge);
+}
+
+.sidebar .name {
+    height: 52px; margin: 0 0 12px; font-size: 18px; line-height: 40px;
+    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+}
+
+.sidebar .label {
+    margin: 28px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--edge);
+    font-weight: bold; letter-spacing: .06em; text-transform: uppercase;
+}
+
+.sidebar a {
+    position: relative; justify-self: stretch; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px 6px 16px; border-radius: 7px;
+    color: var(--text); text-decoration: none;
+}
+
+.sidebar a + a { margin-top: 4px; }
+
+.sidebar a > svg { flex: none; width: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.sidebar a > img { flex: none; width: 22px; height: 22px; margin: 0 -2px; object-fit: contain; }
+
+.sidebar a > span:not(.count) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.sidebar .count {
+    flex: none; min-width: 26px; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
+    color: var(--muted); font-size: 11px; font-weight: bold; text-align: center;
+}
+
+.sidebar a:hover { background: rgb(from var(--light) r g b / .04); }
+
+.sidebar a[aria-current] { background: rgb(from var(--light) r g b / .1); }
+
+.sidebar a[aria-current]::before {
+    content: ""; position: absolute; inset: 8px auto 8px 0; width: 3px; border-radius: 2px; background: var(--jewel-bright);
+}
+
+.sidebar a[aria-current] > svg { stroke: var(--text); }

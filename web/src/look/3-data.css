@@ -1,0 +1,221 @@
+.progress { display: flex; gap: 2px; height: 10px; }
+
+.progress i { flex: 1; background: var(--hollow); box-shadow: var(--sunk); }
+
+.progress b { display: block; height: 100%; background: linear-gradient(var(--jewel-bright), var(--jewel)); }
+
+.progress.unknown { animation: unknown 1.2s ease-in-out infinite alternate; }
+
+.progress.unknown b { width: 100% !important; opacity: .5; }
+
+@keyframes unknown { from { opacity: .35; } }
+
+/* A label of a few words, such as the title of a panel. */
+.label { margin: 0; color: var(--muted); font-size: 11px; letter-spacing: .04em; overflow-wrap: anywhere; }
+
+.table { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th { padding: 8px 12px 8px 0; color: var(--muted); font-size: 11px; font-weight: normal; text-align: left; }
+
+td { padding: 8px 12px 8px 0; border-top: 1px solid var(--edge); }
+
+:is(td, th):last-child { padding-right: 0; }
+
+:is(td, th).number { display: table-cell; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+td .text { width: max-content; max-width: 240px; white-space: normal; }
+
+td.wide { width: 100%; }
+
+/* Otherwise the wide column would squeeze the links and titles of the others. */
+tr:has(> .wide) > :not(.wide) { white-space: nowrap; }
+
+td.wide .text { width: auto; min-width: 160px; max-width: none; }
+
+td.number .text { margin-left: auto; }
+
+.table.choose { max-height: 70vh; overflow: auto; }
+
+.choose tbody tr { cursor: pointer; }
+
+.choose td:first-child { padding-left: 8px; }
+
+.choose th:first-child { padding-left: 8px; }
+
+.choose tbody tr:hover { background: rgb(from var(--light) r g b / .04); }
+
+tbody tr.chosen {
+    outline: 1px solid rgb(from var(--jewel-bright) r g b / .7); outline-offset: -1px;
+    background: rgb(from var(--jewel-bright) r g b / .11);
+}
+
+.choose tbody tr:focus-visible { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
+
+td .status { white-space: nowrap; }
+
+.outline ul ul { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--edge); }
+
+.outline li, .outline li:last-child { display: block; margin: 0; padding: 0; border: 0; }
+
+.twig, button.twig {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px;
+    border: 1px solid transparent; background: none; box-shadow: none; overflow-wrap: anywhere; text-align: left;
+}
+
+.twig.quiet, button.twig.quiet { color: var(--muted); }
+
+.twig > span:first-child { min-width: 0; }
+
+button.twig:hover { background: rgb(from var(--light) r g b / .04); }
+
+.twig.selected, button.twig.selected {
+    border-color: rgb(from var(--jewel-bright) r g b / .7); border-radius: var(--corner);
+    background: rgb(from var(--jewel-bright) r g b / .11); box-shadow: 0 0 10px rgb(from var(--jewel-bright) r g b / .16);
+}
+
+.lines, .bars { min-width: 0; margin: 0; }
+
+.lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; color: var(--muted); }
+
+.lines figcaption i { display: inline-block; width: 14px; height: 2px; margin-right: 6px; background: currentColor; vertical-align: middle; }
+
+.lines figcaption .line-0 i { color: var(--jewel-bright); }
+
+.lines figcaption .line-1 i { color: var(--second); }
+
+.lines figcaption .line-2 i { color: var(--third); }
+
+.lines svg { display: block; width: 100%; max-width: 640px; margin: 0 auto; overflow: visible; }
+
+.lines svg path { stroke: var(--edge); }
+
+.lines svg text { fill: var(--muted); font-size: 11px; }
+
+.lines polyline { fill: none; stroke: var(--jewel-bright); stroke-width: 2; stroke-linejoin: round; }
+
+.lines svg .line-0 { filter: drop-shadow(0 0 5px rgb(from var(--jewel-bright) r g b / .75)); }
+
+.lines circle { fill: var(--jewel-bright); }
+
+.lines polyline.line-1 { stroke: var(--second); }
+
+.lines polyline.line-2 { stroke: var(--third); }
+
+.lines circle.line-1 { fill: var(--second); }
+
+.lines circle.line-2 { fill: var(--third); }
+
+:is(.chart, .lines) .top { stop-color: var(--jewel-bright); stop-opacity: .5; }
+
+:is(.chart, .lines) .bottom { stop-color: var(--jewel-bright); stop-opacity: 0; }
+
+.bars { display: flex; align-items: end; gap: var(--gap); }
+
+.bars > div { display: grid; flex: 1 1 0; justify-items: center; gap: 4px; min-width: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; text-align: center; }
+
+.bars i { width: min(100%, 40px); background: linear-gradient(var(--jewel-bright), var(--jewel)); }
+
+.panel {
+    display: grid; align-content: start; gap: 4px; padding: 10px 12px; border-radius: var(--corner);
+    background: var(--hollow); box-shadow: var(--sunk);
+}
+
+.panel > * { min-width: 0; }
+
+.panel.warning > .label { color: var(--warning); }
+
+.line > .panel { flex: 1 1 170px; align-self: stretch; }
+
+.status {
+    /* Not the card's own colour, which may be that of another kind. */
+    --colour: var(--accent-bright);
+    flex: none; justify-self: start; padding: 2px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
+    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font-size: 11px;
+}
+
+.card a > .status { margin-left: 8px; }
+
+.status.quiet { --colour: var(--muted); }
+
+.status.info { --colour: var(--blue-bright); }
+
+.status.good { --colour: var(--good); }
+
+.status.warning { --colour: var(--warning); }
+
+.status.error { --colour: var(--error); }
+
+.status.main { background: linear-gradient(145deg, var(--main-light), var(--main)); box-shadow: 0 0 12px var(--main-glow); color: var(--text); }
+
+.ring { flex: none; position: relative; display: grid; place-items: center; width: 64px; height: 64px; font-size: 13px; }
+
+:is(.ring, .circle) svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+
+:is(.ring, .circle) circle { fill: none; stroke: var(--hollow); stroke-width: 6; }
+
+:is(.ring, .circle) circle.done { stroke: var(--jewel-bright); filter: drop-shadow(0 0 3px var(--glow)); }
+
+.chart { flex: 0 1 180px; min-width: 120px; margin: 0; }
+
+.chart svg { display: block; width: 100%; height: 52px; overflow: visible; }
+
+.chart polyline {
+    fill: none; stroke: var(--jewel-bright); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 4px var(--jewel-bright));
+}
+
+/* Below a certain width, the parts of a tree stand below each other, without
+   lines between them. */
+.fan { width: 100%; container-type: inline-size; }
+
+.tree { position: relative; display: grid; gap: var(--gap); }
+
+.tree > svg { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+.tree path { fill: none; stroke: var(--line); stroke-width: 1; opacity: .5; }
+
+.tree path.bright { stroke: var(--jewel-bright); opacity: 1; }
+
+.circle {
+    position: relative; justify-self: center; display: grid; place-content: center; justify-items: center; width: 108px; height: 108px; padding: 10px;
+    border: 2px solid var(--jewel); border-radius: 50%;
+    background: linear-gradient(145deg, var(--button-light), var(--button)); box-shadow: var(--raised-small), 0 0 16px var(--glow);
+    text-align: center; line-height: 1.3;
+}
+
+/* The ring takes the place of the edge. */
+.circle[role] { border: 0; }
+
+.circle b { font-size: 20px; font-weight: normal; }
+
+.tiles { display: grid; align-content: center; gap: 8px; min-width: 0; }
+
+.tile {
+    display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 8px 12px; text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.tile > i { grid-column: 1/-1; height: 4px; background: var(--hollow); box-shadow: var(--sunk); }
+
+.tile > i > b { display: block; height: 100%; background: linear-gradient(90deg, var(--jewel), var(--jewel-bright)); }
+
+.tile[aria-pressed=true] { box-shadow: var(--raised-small), 0 0 0 1px var(--jewel-bright), 0 0 14px var(--glow); }
+
+.count { color: var(--muted); }
+
+/* So that what follows it lines up. */
+.tree .status { min-width: 68px; }
+
+.tree > ul { display: grid; align-content: center; gap: 6px; min-width: 0; }
+
+.tree > ul > li, .tree > ul > li:last-child {
+    margin: 0; padding: 6px 10px; border: 0; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk);
+}
+
+@container (min-width: 700px) {
+    .tree { grid-template-columns: 108px 220px 1fr; gap: 0 44px; align-items: center; }
+    .tree > svg { display: block; }
+    .tree > :not(svg) { position: relative; }
+}

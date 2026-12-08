@@ -1,0 +1,48 @@
+/* With the page's dark colour scheme, a browser puts an opaque white box behind a
+   frame whose own page has none. "normal" leaves the frame see-through. */
+iframe { color-scheme: normal; width: 100%; height: min(70vh, 640px); border: 0; border-radius: var(--corner); }
+
+/* A page whose frame fills the window. */
+main.window {
+    display: flex; flex-direction: column; max-width: none; height: calc(100dvh - env(safe-area-inset-top)); padding: 0;
+}
+
+.window > div { flex: 1; display: flex; min-height: 0; }
+
+.window iframe { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
+
+.window aside { flex: 0 0 340px; padding: 16px; overflow: auto; }
+
+/* In the bar, a text is only as wide as the space that the rest leaves. */
+.window > header > .text { flex: 0 1 auto; }
+
+main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 var(--between); max-width: 1100px; align-items: start; }
+
+.beside > header { grid-column: 1/-1; }
+
+/* The space inside shows the shadow of the card, which would be cut off. */
+.beside > aside { position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: -16px; padding: 16px; overflow: auto; }
+
+/* Over the page. The messages stay on top of it. */
+.over {
+    position: fixed; inset: 0; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px;
+    background: rgb(from var(--shadow) r g b / .6);
+}
+
+.over > .behind { position: absolute; inset: 0; }
+
+.over > .card { width: min(480px, 100%); max-height: 76vh; overflow: auto; background: var(--page); }
+
+.over > .card > button { justify-self: end; }
+
+.over [role=listbox] { max-height: 50vh; overflow: auto; }
+
+.over [role=option] { margin: 0; padding: 8px 12px; border: 0; border-radius: var(--corner); overflow-wrap: anywhere; cursor: pointer; }
+
+.over [aria-selected=true] { background: var(--hollow); box-shadow: var(--sunk); color: var(--jewel-bright); }
+
+.window > header {
+    flex: none; max-height: 50%; margin: 0; padding: 8px 16px; overflow: auto;
+}
+
+.window h1 { flex: 1 1 auto; font-size: 18px; line-height: 1.15; }

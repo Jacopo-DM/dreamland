@@ -1,0 +1,54 @@
+/* What is different in the light looks, besides the colours from theme.py. */
+
+:root[data-look] {
+    color-scheme: light;
+    --raised:
+        -3px -3px 5px rgb(255 255 255 / .7), -7px -7px 13px rgb(255 255 255 / .8),
+        3px 3px 5px rgb(from var(--shadow) r g b / .14), 9px 9px 16px rgb(from var(--shadow) r g b / .2);
+    --raised-small:
+        -1px -1px 2px rgb(255 255 255 / .8), -3px -3px 6px rgb(255 255 255 / .7),
+        1px 1px 2px rgb(from var(--shadow) r g b / .28), 3px 3px 7px rgb(from var(--shadow) r g b / .24);
+    --sunk:
+        inset 1px 1px 2px rgb(from var(--shadow) r g b / .26), inset 3px 3px 7px rgb(from var(--shadow) r g b / .16),
+        inset -2px -2px 3px rgb(255 255 255 / .7);
+    --sunk-deep:
+        inset 2px 2px 4px rgb(from var(--shadow) r g b / .2), inset 6px 6px 13px rgb(from var(--shadow) r g b / .16),
+        inset -3px -3px 6px rgb(255 255 255 / .7);
+    --hollow: rgb(from var(--shadow) r g b / .09);
+    --main-glow: rgb(from var(--accent) r g b / .25);
+}
+
+[data-look] .card { background: rgb(255 255 255 / .22); }
+
+[data-look] .card.read { background: rgb(from var(--shadow) r g b / .07); }
+
+[data-look] .over > .card { background: var(--page); }
+
+[data-look] .over { background: rgb(from var(--light) r g b / .4); }
+
+[data-look] .menu { box-shadow: 0 0 0 1px var(--edge), 0 10px 30px rgb(from var(--shadow) r g b / .4); }
+
+[data-look] pre .keyword { color: var(--accent-bright); }
+
+/* A line casts a shadow instead of a glow. */
+[data-look] :is(.lines svg .line-0, .chart polyline) { filter: drop-shadow(0 1px 3px rgb(from var(--jewel-bright) r g b / .35)); }
+
+[data-look] :is(.chart, .lines) .top { stop-opacity: .28; }
+
+/* What is on a strong colour is white, as in the dark look. */
+[data-look] :is(button.main, .status.main, .face, .menu > button:is(:hover, :focus-visible):not(:disabled), .choice.boxes > label:has(:checked)) { color: #fff; }
+
+[data-look] .choice.boxes > label:has(:checked) > .status { --colour: #fff; }
+
+[data-look] .face { background: var(--jewel); }
+
+[data-look] .icon { stroke: #fff; }
+
+[data-look] :not(.switch) > input[type=checkbox]:checked::after { border-color: #fff; }
+
+[data-look] :is(.switch > input[type=checkbox], input[type=radio]):checked::after { background: #fff; }
+
+[data-look] .slider > input::-webkit-slider-thumb { background: #fff; }
+
+/* The page in a frame still has the dark look's colours, so it needs the dark look's page behind it. */
+[data-look] iframe { background: #21242b; }

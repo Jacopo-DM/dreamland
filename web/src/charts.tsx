@@ -1,0 +1,162 @@
+// The charts, and what shows how much is done.
+
+import { useId } from "react";
+
+import { type AreaChart, type BarChart, type LineChart, type ProgressBar, type ProgressRing } from "./types";
+
+const SIZE = { width: 400, left: 34, right: 10, top: 12 };
+
+// A round number of at least `most`, which three steps divide well.
+function roundUp(most: number): number {
+    if (most === 0) return 3;
+    const unit = 10 ** Math.floor(Math.log10(most / 3));
+    const step = [1, 2, 5, 10].find((each) => 3 * each * unit >= most) ?? 10;
+    return 3 * step * unit;
+}
+
+function short(value: number): string {
+    return new Intl.NumberFormat("en", { notation: "compact", maximumSignificantDigits: 3 }).format(value);
+}
+
+export function LineChartView({ part: { label, lines, marks } }: { part: LineChart }) {
+    const fill = useId();
+    const height = 150;
+    const { width, left, right, top } = SIZE;
+    const high = roundUp(Math.max(0, ...lines.flatMap(([, values]) => values)));
+    const inside = width - left - right;
+    const x = (index: number) => left + (marks.length < 2 ? inside / 2 : index * inside / (marks.length - 1));
+    const y = (value: number) => top + height - height * value / high;
+    const points = (values: number[]) => values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
+    const [main] = lines;
+    const told = lines.map(([name, values]) => `${name} ${values.join(", ")}`).join("; ");
+    return (
+        <figure className="lines">
+            <figcaption>
+                {lines.map(([name], index) => <span key={name} className={`line-${index}`}><i />{name}</span>)}
+            </figcaption>
+            <svg viewBox={`0 0 ${width} ${height + 40}`} role="img" aria-label={`${label}: ${told}`}>
+                <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+                    <stop className="top" offset="0" />
+                    <stop className="bottom" offset="1" />
+                </linearGradient>
+                {[0, 1, 2, 3].map((step) => (
+                    <g key={step}>
+                        <path d={`M${left} ${y(high * step / 3)}H${width - right}`} />
+                        <text x={left - 8} y={y(high * step / 3) + 4} textAnchor="end">{short(high * step / 3)}</text>
+                    </g>
+                ))}
+                {marks.map((mark, index) => (
+                    <text
+                        key={index} x={x(index)} y={height + 34}
+                        textAnchor={marks.length > 1 && index === marks.length - 1 ? "end" : index === 0 ? "start" : "middle"}
+                    >
+                        {mark}
+                    </text>
+                ))}
+                {main !== undefined && marks.length > 1 && (
+                    <polygon points={`${x(0)},${y(0)} ${points(main[1])} ${x(marks.length - 1)},${y(0)}`} fill={`url(#${fill})`} />
+                )}
+                {lines.map(([name, values], index) => values.length === 1
+                    ? <circle key={name} className={`line-${index}`} cx={x(0)} cy={y(values[0] ?? 0)} r="3" />
+                    : <polyline key={name} className={`line-${index}`} points={points(values)} />)}
+            </svg>
+        </figure>
+    );
+}
+
+export function BarChartView({ part: { label, bars } }: { part: BarChart }) {
+    const most = Math.max(0, ...bars.map(([, value]) => value)) || 1;
+    return (
+        <figure className="bars" role="img" aria-label={`${label}: ${bars.map(([name, value]) => `${name} ${value}`).join(", ")}`}>
+            {bars.map(([name, value]) => (
+                <div key={name}>
+                    <span>{short(value)}</span>
+                    <i style={{ height: `${80 * value / most}px` }} />
+                    <span>{name}</span>
+                </div>
+            ))}
+        </figure>
+    );
+}
+
+const MOST_SEGMENTS = 24;
+
+export function ProgressBarView({ part: { label, done, total } }: { part: ProgressBar }) {
+    // Each segment stands for the same whole number.
+    let count = Math.min(total, MOST_SEGMENTS);
+    while (total % count !== 0) count -= 1;
+    const filled = (done ?? 0) * count / total;
+    return (
+        <div
+            className={done === null ? "progress unknown" : "progress"}
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={done ?? undefined}
+        >
+            {Array.from({ length: count }, (_, index) => (
+                <i key={index}><b style={{ width: `${100 * Math.min(Math.max(filled - index, 0), 1)}%` }} /></i>
+            ))}
+        </div>
+    );
+}
+
+export function shareOf(done: number, total: number): number {
+    return total === 0 ? 0 : done / total;
+}
+
+export function Ring({ size, radius, share }: { size: number; radius: number; share: number }) {
+    const middle = size / 2;
+    const round = 2 * Math.PI * radius;
+    return (
+        <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+            <circle cx={middle} cy={middle} r={radius} />
+            <circle className="done" cx={middle} cy={middle} r={radius} strokeDasharray={`${share * round} ${round}`} />
+        </svg>
+    );
+}
+
+export function ProgressRingView({ part: { label, done, total } }: { part: ProgressRing }) {
+    const share = shareOf(done, total);
+    return (
+        <div
+            className="ring"
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={done}
+        >
+            <Ring size={64} radius={26} share={share} />
+            {/* 100% only when all of it is done. */}
+            <span>{share === 1 ? 100 : Math.min(Math.round(100 * share), 99)}%</span>
+        </div>
+    );
+}
+
+const CHART = { width: 180, height: 44, space: 4 };
+
+export function AreaChartView({ part: { label, values } }: { part: AreaChart }) {
+    const fill = useId();
+    const { width, height, space } = CHART;
+    const top = Math.max(0, ...values) || 1;
+    // One value is a flat line.
+    const shown = values.length === 1 ? [...values, ...values] : values;
+    const line = shown
+        .map((value, index) => `${index * width / (shown.length - 1)},${height - (height - space) * value / top}`)
+        .join(" ");
+    return (
+        <figure className="chart" role="img" aria-label={`${label}: ${values.join(", ")}`}>
+            <svg viewBox={`0 ${-space} ${width} ${height + 2 * space}`} preserveAspectRatio="none">
+                <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
+                    <stop className="top" offset="0" />
+                    <stop className="bottom" offset="1" />
+                </linearGradient>
+                <polygon points={`0,${height} ${line} ${width},${height}`} fill={`url(#${fill})`} />
+                <polyline points={line} />
+            </svg>
+            <figcaption className="label">{label}</figcaption>
+        </figure>
+    );
+}

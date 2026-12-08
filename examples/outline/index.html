@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- The canvas of outline.py. It gets the nodes as JSON, draws them, and posts
+the id of a node that the user clicks. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Canvas</title>
+<style>
+    body { margin: 0; color: var(--dreamland-text); font: 13px/1.5 var(--dreamland-font); }
+    #nodes { position: relative; }
+    svg { position: absolute; overflow: visible; }
+    path { fill: none; stroke: var(--dreamland-line); }
+    button {
+        position: absolute; width: 160px; height: 40px; padding: 0 12px; overflow: hidden; border: 1px solid var(--dreamland-line);
+        border-radius: var(--dreamland-corner); background: var(--dreamland-button); color: inherit; font: inherit; text-align: left;
+        text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+    }
+    button:focus-visible { outline: none; }
+    [aria-pressed=true] { border-color: var(--dreamland-accent-bright); box-shadow: 0 0 14px var(--dreamland-accent); }
+</style>
+<div id="nodes" role="group" aria-label="Nodes"></div>
+<script>
+    const area = document.getElementById("nodes");
+    const STEP = { x: 200, y: 56 };
+    const MARGIN = 24;
+
+    function select(id) {
+        for (const card of area.querySelectorAll("button")) {
+            const selected = card.dataset.node === id;
+            card.setAttribute("aria-pressed", selected);
+            if (selected) card.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+    }
+
+    function draw({ nodes, selected }) {
+        const places = new Map();
+        let lines = "";
+        const cards = nodes.map(({ id, title, parent, depth }, index) => {
+            const place = { x: MARGIN + depth * STEP.x, y: MARGIN + index * STEP.y };
+            places.set(id, place);
+            const from = places.get(parent);
+            if (from !== undefined) {
+                lines += `<path d="M${from.x + 20} ${from.y + 40} V${place.y + 20} H${place.x}"/>`;
+            }
+            const card = document.createElement("button");
+            card.type = "button";
+            card.dataset.node = id;
+            card.textContent = title;
+            card.style.left = `${place.x}px`;
+            card.style.top = `${place.y}px`;
+            card.onclick = () => {
+                select(id);
+                window.parent.postMessage(id, location.origin);
+            };
+            return card;
+        });
+        area.innerHTML = `<svg>${lines}</svg>`;
+        area.append(...cards);
+        area.style.height = `${2 * MARGIN + nodes.length * STEP.y}px`;
+        select(selected);
+    }
+
+    addEventListener("message", (event) => {
+        if (event.source !== window.parent || event.origin !== location.origin) return;
+        // True means that the app has the node that was clicked.
+        if (typeof event.data === "string") draw(JSON.parse(event.data));
+    });
+</script>

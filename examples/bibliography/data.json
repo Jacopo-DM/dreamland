@@ -1,0 +1,143 @@
+[
+    {
+        "key": "berg2019",
+        "status": "conflict",
+        "detail": "The year differs from the record of the DOI.",
+        "passes": false,
+        "reference": {
+            "title": "Learning to walk on uneven ground",
+            "authors": "Berg, Ada and Lund, Otto",
+            "year": "2018",
+            "venue": "Journal of Made-up Robots",
+            "volume": "",
+            "number": "2",
+            "pages": "11-29",
+            "doi": "10.5555/walk.2019"
+        },
+        "records": [
+            {
+                "source": "current DOI",
+                "score": 0.92,
+                "reference": {
+                    "title": "Learning to walk on uneven ground",
+                    "authors": "Berg, Ada and Lund, Otto",
+                    "year": "2019",
+                    "venue": "Journal of Made-up Robots",
+                    "volume": "4",
+                    "number": "2",
+                    "pages": "11-29",
+                    "doi": "10.5555/walk.2019"
+                }
+            },
+            {
+                "source": "OpenAlex",
+                "score": 0.61,
+                "reference": {
+                    "title": "Learning to walk on flat ground",
+                    "authors": "Berg, Ada",
+                    "year": "2018",
+                    "venue": "Made-up Preprints",
+                    "volume": "",
+                    "number": "",
+                    "pages": "",
+                    "doi": "10.5555/flat.2018"
+                }
+            }
+        ]
+    },
+    {
+        "key": "holm2021",
+        "status": "no_doi",
+        "detail": "The entry has no DOI.",
+        "passes": false,
+        "reference": {
+            "title": "Snakes that swim, a survey",
+            "authors": "Holm, E.",
+            "year": "2021",
+            "venue": "Invented Reviews",
+            "volume": "",
+            "number": "",
+            "pages": "",
+            "doi": ""
+        },
+        "records": [
+            {
+                "source": "Crossref",
+                "score": 0.88,
+                "reference": {
+                    "title": "Snakes that swim: a survey",
+                    "authors": "Holm, Eva",
+                    "year": "2021",
+                    "venue": "Invented Reviews",
+                    "volume": "12",
+                    "number": "",
+                    "pages": "1-40",
+                    "doi": "10.5555/swim.2021"
+                }
+            }
+        ]
+    },
+    {
+        "key": "ek2016",
+        "status": "conflict",
+        "detail": "The title differs from the record of the DOI.",
+        "passes": true,
+        "reference": {
+            "title": "How many legs does a robot needs?",
+            "authors": "Ek, Nils and Dahl, Ida",
+            "year": "2016",
+            "venue": "Proceedings of the Pretend Conference",
+            "volume": "",
+            "number": "",
+            "pages": "101-108",
+            "doi": "10.5555/legs.2016"
+        },
+        "records": [
+            {
+                "source": "current DOI",
+                "score": 0.97,
+                "reference": {
+                    "title": "How many legs does a robot need?",
+                    "authors": "Ek, Nils and Dahl, Ida",
+                    "year": "2016",
+                    "venue": "Proceedings of the Pretend Conference",
+                    "volume": "",
+                    "number": "",
+                    "pages": "101-108",
+                    "doi": "10.5555/legs.2016"
+                }
+            },
+            {
+                "source": "DataCite",
+                "score": 0.97,
+                "reference": {
+                    "title": "How many legs does a robot need?",
+                    "authors": "Ek, Nils and Dahl, Ida",
+                    "year": "2016",
+                    "venue": "Proceedings of the Pretend Conference",
+                    "volume": "",
+                    "number": "",
+                    "pages": "101-108",
+                    "doi": "10.5555/legs.copy"
+                }
+            }
+        ]
+    },
+    {
+        "key": "notes2012",
+        "status": "no_doi",
+        "detail": "The entry has no DOI.",
+        "passes": false,
+        "reference": {
+            "title": "Unpublished notes on balance",
+            "authors": "Lie, Per",
+            "year": "2012",
+            "venue": "",
+            "volume": "",
+            "number": "",
+            "pages": "",
+            "doi": ""
+        },
+        "records": []
+    }
+]

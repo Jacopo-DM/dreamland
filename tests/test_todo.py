@@ -1,0 +1,318 @@
+"""Tests of the to-do app in real browsers."""
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from shutil import copyfile
+
+import pytest
+from browsers import TIMEOUT, blank_page, in_each_browser, serve, shared
+from playwright.async_api import Locator, Page, ViewportSize, expect
+
+APP = Path(__file__).parents[1] / "examples" / "todo.py"
+PHONE: ViewportSize = {"width": 390, "height": 844}
+
+
+@pytest.fixture(scope="module")
+def url() -> Iterator[str]:
+    with serve(APP) as port:
+        yield f"http://localhost:{port}"
+
+
+@in_each_browser
+def test_start(browser: str, url: str) -> None:
+    """The app starts and shows its title."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await page.goto(url)
+            heading = page.get_by_role("heading", name="To do")
+            await expect(heading).to_be_visible(timeout=TIMEOUT)
+
+    shared.run(check())
+
+
+async def start(page: Page, url: str) -> None:
+    await page.goto(url)
+    await page.get_by_role("textbox").wait_for(timeout=TIMEOUT)
+
+
+async def add(page: Page, *tasks: str) -> None:
+    for task in tasks:
+        await page.get_by_role("textbox").fill(task)
+        await page.get_by_role("textbox").press("Enter")
+
+
+def rows(page: Page) -> Locator:
+    return page.locator("li label")
+
+
+@in_each_browser
+def test_add(browser: str, url: str) -> None:
+    """Enter and Add each add a task, and the next one can be typed at once."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            box = page.get_by_role("textbox", name="New task")
+            await box.fill("Buy milk")
+            await box.press("Enter")
+            await page.keyboard.type("Read a book")
+            await page.get_by_role("button", name="Add").click()
+            await expect(rows(page)).to_have_text(["Buy milk", "Read a book"])
+            await expect(box).to_have_value("")
+            await expect(box).to_be_focused()
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_quick_presses(browser: str, url: str) -> None:
+    """Presses in quick succession all arrive."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await page.get_by_role("textbox").evaluate("""box => {
+                for (let i = 0; i < 20; i++) {
+                    box.value = `${i}`;
+                    box.form.requestSubmit();
+                }
+            }""")
+            await expect(rows(page)).to_have_count(20)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_keep(browser: str, tmp_path: Path) -> None:
+    """An app finds its tasks again, and not those of another app."""
+    other = tmp_path / "other.py"
+    copyfile(APP, other)
+
+    async def check() -> None:
+        async with blank_page(browser) as first:
+            with serve(APP) as port:
+                url = f"http://localhost:{port}"
+                await start(first, url)
+                await add(first, "Buy milk")
+            await first.close()
+            page = await first.context.new_page()
+            with serve(other, port):
+                await start(page, url)
+                await expect(rows(page)).to_have_count(0)
+            with serve(APP, port):
+                await start(page, url)
+                await expect(rows(page)).to_have_text(["Buy milk"])
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_tick(browser: str, url: str) -> None:
+    """A ticked task moves to the bottom, until it is unticked."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            # The same text twice, so that the wrong one could be ticked.
+            await add(page, "one", "same", "same")
+            await page.get_by_role("checkbox").nth(1).click()
+            await expect(rows(page)).to_have_text(["one", "same", "same"])
+            boxes = page.get_by_role("checkbox")
+            await expect(boxes.nth(1)).not_to_be_checked()
+            await expect(boxes.nth(2)).to_be_checked()
+            await boxes.nth(0).click()
+            await expect(rows(page)).to_have_text(["same", "one", "same"])
+            await page.reload()
+            await expect(rows(page)).to_have_text(
+                ["same", "one", "same"], timeout=TIMEOUT
+            )
+            struck = page.get_by_text("one")
+            await expect(struck).to_have_css(
+                "text-decoration-line", "line-through"
+            )
+            await boxes.nth(1).click()
+            await expect(rows(page)).to_have_text(["one", "same", "same"])
+            await expect(boxes.nth(0)).not_to_be_checked()
+
+    shared.run(check())
+
+
+@in_each_browser
+@pytest.mark.parametrize("text", ["", "   "])
+def test_empty_task(browser: str, text: str, url: str) -> None:
+    """An empty task gives an error, until Dismiss."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await page.clock.install()
+            await add(page, text)
+            alert = page.get_by_role("alert")
+            await expect(alert).to_contain_text("Type a task first.")
+            await expect(page.get_by_role("textbox")).to_have_value(text)
+            await add(page, "Buy milk")
+            await expect(rows(page)).to_have_text(["Buy milk"])
+            await page.clock.fast_forward(60_000)
+            await expect(alert).to_be_visible()
+            await alert.get_by_role("button", name="Dismiss").click()
+            await expect(alert).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_delete(browser: str, url: str) -> None:
+    """A deleted task comes back with Undo, as long as its message is there."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await page.clock.install()
+            await add(page, "one", "two", "three")
+            delete = page.get_by_role("button", name="Delete")
+            message = page.get_by_role("status")
+
+            await delete.nth(1).click()
+            await expect(rows(page)).to_have_text(["one", "three"])
+            await page.clock.fast_forward(60_000)
+            # An error does not replace the message.
+            await add(page, "")
+            await message.get_by_role("button", name="Undo").click()
+            await expect(rows(page)).to_have_text(["one", "two", "three"])
+            await expect(message).to_have_count(0)
+
+            await delete.nth(1).click()
+            await message.get_by_role("button", name="Dismiss").click()
+            await expect(message).to_have_count(0)
+            await expect(rows(page)).to_have_text(["one", "three"])
+
+            await delete.nth(1).click()
+            await delete.nth(0).click()
+            await expect(message).to_have_count(1)
+            await expect(message).to_contain_text("one")
+
+            await page.reload()
+            await page.get_by_role("textbox").wait_for(timeout=TIMEOUT)
+            await expect(message).to_have_count(0)
+            await expect(rows(page)).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_two_tabs(browser: str, url: str) -> None:
+    """A change in one tab shows in the other, and Undo still works."""
+
+    async def check() -> None:
+        async with blank_page(browser) as first:
+            await start(first, url)
+            second = await first.context.new_page()
+            await start(second, url)
+            await add(first, "one")
+            await expect(rows(second)).to_have_text(["one"])
+            await add(second, "two")
+            await expect(rows(first)).to_have_text(["one", "two"])
+            await first.get_by_role("button", name="Delete").first.click()
+            await expect(rows(second)).to_have_text(["two"])
+            await add(second, "three")
+            await expect(rows(first)).to_have_text(["two", "three"])
+            await first.get_by_role("button", name="Undo").click()
+            for page in (first, second):
+                await expect(rows(page)).to_have_text(["one", "two", "three"])
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_missed_change(browser: str, url: str) -> None:
+    """A tab that missed a change does not save its old tasks over it."""
+
+    async def check() -> None:
+        async with blank_page(browser) as first:
+            await start(first, url)
+            second = await first.context.new_page()
+            await second.add_init_script(
+                "addEventListener('storage', e => e.stopImmediatePropagation())"
+            )
+            await start(second, url)
+            await add(first, "one")
+            await expect(rows(first)).to_have_text(["one"])
+            await add(second, "two")
+            await expect(rows(second)).to_have_text(["one"])
+            box = second.get_by_role("textbox")
+            await expect(box).to_have_value("two")
+            await box.press("Enter")
+            for page in (first, second):
+                await expect(rows(page)).to_have_text(["one", "two"])
+
+    shared.run(check())
+
+
+def test_app_names_no_style() -> None:
+    """The app leaves all colours and fonts to the theme."""
+    styles = r"#[0-9a-f]{3}|rgb|hsl|colou?r|font|style|css|px\b"
+    assert re.search(styles, APP.read_text(), re.IGNORECASE) is None
+
+
+@in_each_browser
+def test_phone(browser: str, url: str) -> None:
+    """On an iPhone, all can be tapped and nothing sticks out."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await page.set_viewport_size(PHONE)
+            await start(page, url)
+            await add(page, "one", "long" * 50)
+            await page.get_by_role("button", name="Delete").first.click()
+            await add(page, "")
+            small = await page.locator(
+                "button, input:not([type]), label"
+            ).evaluate_all("""all => all.filter(each => {
+                    const { width, height } = each.getBoundingClientRect();
+                    return width < 44 || height < 44;
+                }).map(each => each.outerHTML)""")
+            assert small == []
+            assert await page.locator("button").count() > 0
+            wide = await page.evaluate("document.body.scrollWidth")
+            assert wide == PHONE["width"]
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_damaged_data(browser: str, url: str) -> None:
+    """Data that the app cannot read gives an error and is left alone."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "Buy milk")
+            await page.evaluate("localStorage['dreamland:todo'] = '{\"task'")
+            await page.reload()
+            alert = page.get_by_role("alert")
+            await expect(alert).to_contain_text("damaged", timeout=TIMEOUT)
+            await expect(alert).not_to_contain_text("Traceback")
+            await expect(page.get_by_role("textbox")).to_have_count(0)
+            data = await page.evaluate("localStorage['dreamland:todo']")
+            assert data == '{"task'
+
+    shared.run(check())
+
+
+@in_each_browser
+@pytest.mark.parametrize(
+    "file", ["pyodide.asm.wasm", "pydantic_core-*", "python.zip"]
+)
+def test_failed_start(browser: str, file: str, url: str) -> None:
+    """A file that does not load gives an error, not an endless wait."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await page.route(f"**/{file}", lambda route: route.abort())
+            await page.goto(url)
+            alert = page.get_by_role("alert")
+            await expect(alert).to_be_visible(timeout=TIMEOUT)
+
+    shared.run(check())

@@ -1,0 +1,179 @@
+/* The space between two cards. */
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--between); }
+
+.row { display: flex; flex-wrap: wrap; gap: var(--between); }
+
+.row > .card { flex: 1 1 300px; min-width: 0; }
+
+.row > .card.wide { flex: 1.6 1 440px; }
+
+.row > .card.number { flex: 1 1 210px; }
+
+.card {
+    position: relative; display: grid; align-content: start; gap: var(--gap); padding: var(--padding); border-radius: var(--card-corner);
+    background: rgb(from var(--light) r g b / .016);
+    box-shadow: 0 0 14px rgb(from var(--jewel-bright) r g b / .17), var(--raised);
+}
+
+.card.read {
+    background: rgb(from var(--shadow) r g b / .3);
+    box-shadow: 0 0 14px rgb(from var(--jewel-bright) r g b / .17), var(--sunk-deep);
+}
+
+.card.small { box-shadow: var(--raised); }
+
+.card.small.read { box-shadow: var(--sunk-deep); }
+
+.card.small::before { content: none; }
+
+/* The outline, which fades from light to dark. */
+.card::before {
+    content: ""; position: absolute; inset: 0; border: 2px solid transparent; border-radius: inherit; pointer-events: none;
+    background: border-box linear-gradient(to bottom right,
+        color-mix(in srgb, var(--jewel-bright) 72%, white), var(--jewel-bright) 22%,
+        color-mix(in srgb, var(--jewel-bright) 58%, var(--jewel)) 52%, var(--jewel) 75%, var(--jewel-bright));
+    mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box no-clip;
+}
+
+.card:empty { display: none; }
+
+/* A number, which is a card or a part of one. */
+.number { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); }
+
+.number > div { display: grid; flex: 1; gap: 4px; min-width: 0; }
+
+.number .progress { margin-top: 6px; }
+
+.number .value { margin: 0; font-size: 29px; line-height: 1.2; overflow-wrap: anywhere; }
+
+.icon {
+    flex: none; width: 50px; height: 50px; padding: 14px; border-radius: var(--corner);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--jewel) 93%, white), color-mix(in srgb, var(--jewel) 90%, black));
+    box-shadow: var(--raised-small), 0 0 16px rgb(from var(--jewel-bright) r g b / .16);
+    fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+:is(.card, .inside) > :is(button, select) { justify-self: start; }
+
+/* Without this, a long word would make a card wider than the page. */
+:is(.card, .inside) > * { min-width: 0; }
+
+h2, h3 { margin: 0; font-weight: normal; overflow-wrap: anywhere; }
+
+h2 {
+    padding-bottom: 8px; font-size: 18px; line-height: 1.3;
+    background: linear-gradient(90deg, var(--jewel-bright), transparent) bottom/100% 1px no-repeat;
+}
+
+h3 { font-size: 15px; }
+
+.text { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.text.quiet, small { color: var(--muted); }
+
+.text.code { font-family: ui-monospace, monospace; }
+
+/* Not the code in a block of its own. */
+code:not(pre code) {
+    padding: 1px 4px; border-radius: 3px; background: var(--button); font: 0.9em ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: normal; overflow-wrap: anywhere;
+}
+
+.text.error { color: var(--error); }
+
+.text.good { color: var(--good); }
+
+.text.warning { color: var(--warning); }
+
+.text.quote { padding-left: 14px; border-left: 3px solid var(--jewel-bright); color: var(--muted); }
+
+.bullets { display: grid; gap: 4px; padding-left: 20px; list-style: disc; }
+
+.bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+
+pre {
+    margin: 0; padding: 16px; overflow: auto; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk-deep);
+    font: 12px/1.6 ui-monospace, monospace;
+}
+
+pre .comment { color: var(--muted); }
+
+pre .keyword { color: color-mix(in srgb, var(--accent-bright) 65%, white); }
+
+pre .string { color: var(--good); }
+
+pre .number { display: inline; color: var(--warning); }
+
+.lines-of-code { max-height: 70vh; padding: 8px 0; }
+
+.lines-of-code .line {
+    display: flex; gap: 12px; width: max-content; min-width: 100%; min-height: 0; padding: 0 12px 0 0; border: 0; border-radius: 0;
+    background: none; box-shadow: none; font: inherit; text-align: left; white-space: pre;
+}
+
+.lines-of-code .at { flex: 0 0 40px; color: var(--muted); text-align: right; user-select: none; }
+
+.lines-of-code button.line:hover { background: rgb(from var(--light) r g b / .06); }
+
+.lines-of-code .line:focus-visible { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
+
+.lines-of-code .line.good { background: rgb(from var(--good) r g b / .2); box-shadow: inset 3px 0 var(--good); }
+
+.lines-of-code .line.error { background: rgb(from var(--error) r g b / .2); box-shadow: inset 3px 0 var(--error); }
+
+.post { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; }
+
+.post > div { display: grid; gap: 4px; min-width: 0; }
+
+.post > div > p:first-child { margin: 0; overflow-wrap: anywhere; }
+
+.post > div > p:first-child > span { color: var(--muted); }
+
+.face {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--corner); overflow: hidden;
+    background: color-mix(in srgb, var(--jewel) 60%, var(--page)); box-shadow: var(--raised-small);
+}
+
+.empty { display: grid; justify-items: center; gap: var(--gap); padding: 12px 0; text-align: center; }
+
+.empty > p { margin: 0; }
+
+.picture { display: block; max-width: 100%; border-radius: var(--corner); color: var(--muted); }
+
+.picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: 11px; }
+
+.loading { display: grid; gap: 9px; }
+
+.loading i { height: 12px; border-radius: var(--corner); background: rgb(from var(--light) r g b / .1); }
+
+.loading i:nth-child(1) { width: 90%; }
+
+.loading i:nth-child(2) { width: 70%; }
+
+.loading i:nth-child(3) { width: 80%; }
+
+small { display: block; font-size: inherit; }
+
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+
+.line:has(> [open]) { align-items: start; }
+
+/* The heading has a line of its own. */
+h2 + ul > li:first-child { border-top: 0; }
+
+/* In a row, a text takes the space that is left, and a quiet one only its own. */
+:is(.line, li) > :is(.text, h3, details) { flex: 1 1 120px; }
+
+:is(.line, li) > .text.quiet { flex: 0 1 auto; }
+
+:is(.line, li) > .text.error { flex: 1 0 100%; }
+
+:is(.line, li) > .table { flex: 1 1 100%; min-width: 0; }
+
+:is(.line, li) > form { flex: 1 1 160px; min-width: 0; }
+
+:is(.line, li) > .progress { flex: 0 1 160px; }
+
+details > summary { min-height: var(--control); padding: 8px 0; cursor: pointer; }
+
+.inside { display: grid; gap: var(--gap); padding-top: 4px; }

@@ -1,0 +1,146 @@
+"""What the user presses, or follows to another page."""
+
+from collections.abc import Callable
+from typing import Literal
+
+from dreamland.parts.base import File, Key, OnPress, OnText, Part
+
+
+class Button(Part):
+    """Something to press.
+
+    * One of kind "main" is the most important on the page. One of kind "quiet"
+        is drawn as a text, one of kind "delete" in red, and one of kind
+        "remove" as a cross.
+    * `key` is a key that also presses it, as in `Page`.
+    """
+
+    part: Literal["button"] = "button"
+    text: str
+    on_press: OnPress
+    kind: Literal["normal", "main", "quiet", "delete", "remove"]
+    enabled: bool
+    key: Key | None
+
+    def __init__(
+        self,
+        text: str,
+        on_press: Callable[[], None],
+        *,
+        kind: Literal["normal", "main", "quiet", "delete", "remove"] = "normal",
+        enabled: bool = True,
+        key: str | None = None,
+    ) -> None:
+        super().__init__(
+            text=text, on_press=on_press, kind=kind, enabled=enabled, key=key
+        )
+
+
+class CopyButton(Part):
+    """A button that copies `copies`, which the user can then paste."""
+
+    part: Literal["copy_button"] = "copy_button"
+    text: str
+    copies: str
+
+    def __init__(self, text: str, copies: str) -> None:
+        super().__init__(text=text, copies=copies)
+
+
+class SaveButton(Part):
+    """A button that saves a text as a file on the user's device.
+
+    `file` is the name that it suggests, and `saves` is the text.
+    """
+
+    part: Literal["save_button"] = "save_button"
+    text: str
+    file: str
+    saves: str
+
+    def __init__(self, text: str, file: str, saves: str) -> None:
+        super().__init__(text=text, file=file, saves=saves)
+
+
+class OpenButton(Part):
+    """A button that lets the user pick a file on their device.
+
+    `on_open` gets the text in the file. If the file holds something else, such
+    as a picture, the page says so.
+    """
+
+    part: Literal["open_button"] = "open_button"
+    text: str
+    on_open: OnText
+
+    def __init__(self, text: str, on_open: Callable[[str], None]) -> None:
+        super().__init__(text=text, on_open=on_open)
+
+
+class Menu(Part):
+    """A button that opens a box with more buttons.
+
+    The box shows the `key` of each of them that has one.
+    """
+
+    part: Literal["menu"] = "menu"
+    text: str
+    buttons: tuple[Button, ...]
+
+    def __init__(self, text: str, *buttons: Button) -> None:
+        super().__init__(text=text, buttons=buttons)
+
+
+type Icon = Literal[
+    "book",
+    "box",
+    "chat",
+    "check",
+    "circuit",
+    "clock",
+    "code",
+    "dna",
+    "folder",
+    "grid",
+    "image",
+    "keyboard",
+    "network",
+    "palette",
+    "pen",
+    "plan",
+    "robot",
+    "tag",
+    "terminal",
+    "tree",
+    "trend",
+]
+
+
+class Link(Part):
+    """A text that leads to another page of the app.
+
+    `page` is the name that the page has in the app's `pages`. Without it, the
+    link leads to the app's first page. `note` is a label next to the text, such
+    as a count. A link shows `icon` before its text, or instead a small
+    `picture`, which is a file as in `Picture`.
+    """
+
+    part: Literal["link"] = "link"
+    text: str
+    page: str
+    note: str
+    icon: Icon | None
+    picture: File | None
+
+    def __init__(
+        self,
+        text: str,
+        page: str = "",
+        *,
+        note: str = "",
+        icon: Icon | None = None,
+        picture: str | None = None,
+    ) -> None:
+        super().__init__(
+            text=text, page=page, note=note, icon=icon, picture=picture
+        )

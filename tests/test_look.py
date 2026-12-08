@@ -1,0 +1,550 @@
+"""Tests of the parts that look 237 is made of."""
+
+import re
+from pathlib import Path
+
+import pytest
+from browsers import in_each_browser, open_tab, serve_app, shared
+from playwright.async_api import Page as Tab
+from playwright.async_api import ViewportSize, expect
+from pydantic import ValidationError
+from sample import Sample, run
+
+from dreamland import (
+    BarChart,
+    Bullets,
+    Button,
+    Checkbox,
+    Choice,
+    Code,
+    Fold,
+    Heading,
+    LineChart,
+    Link,
+    LinkGroup,
+    LocalApp,
+    Menu,
+    Number,
+    Page,
+    Panel,
+    Part,
+    Section,
+    Sidebar,
+    Slider,
+    Status,
+    Table,
+    Text,
+    TextBox,
+    UserError,
+    session,
+)
+
+EXAMPLE = Path(__file__).parents[1] / "examples" / "look.py"
+TABLET: ViewportSize = {"width": 800, "height": 900}
+DESK: ViewportSize = {"width": 1400, "height": 1000}
+MOST = 10
+# The limit of the sidebar's width.
+WIDEST = 300
+PHONE: ViewportSize = {"width": 390, "height": 844}
+
+
+@in_each_browser
+def test_cards(browser: str, tmp_path: Path) -> None:
+    """Cards take turns with the colours, whatever is in them."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            (Number("Left", "3", icon="check"), Number("Right", "x")),
+            Text("in no section"),
+            (
+                Section("A", Number("Inside", "7"), wide=True),
+                Section("B", kind="read"),
+            ),
+            *(Section(f"C{number}") for number in range(3)),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        looks = [
+            "number read small card blue",
+            "number read small card emerald",
+            "card purple",
+            "card use blue wide",
+            "card read gold small",
+            "card use emerald",
+            "card use ruby",
+            "card use purple",
+        ]
+        await expect(tab.locator(".card")).to_have_class(looks)
+        right = tab.get_by_role("group", name="Right")
+        await expect(right.locator("svg")).to_have_count(0)
+        # Each card has another colour.
+        colours = await tab.locator("h2").evaluate_all(
+            "all => all.map(h => getComputedStyle(h.parentElement)"
+            ".getPropertyValue('--jewel'))"
+        )
+        assert len(set(colours)) == len(colours)
+        tops = await tab.locator(".row .card").evaluate_all(
+            "all => all.map(card => card.getBoundingClientRect().top)"
+        )
+        assert tops[0] == tops[1] < tops[2] == tops[3]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_new_card(browser: str, tmp_path: Path) -> None:
+    """What the user typed stays when a card comes above it."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        new = [Section(text) for text in app.heard]
+        row = (
+            Section("A", TextBox("In A", on_enter=app.hear, button="Go")),
+            Section("B"),
+        )
+        box = Section("C", TextBox("In C", on_enter=app.hear, button="Go"))
+        return [
+            *new,
+            tuple(new),
+            row,
+            box,
+            Button("Add", lambda: app.hear("x")),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        boxes = [tab.get_by_role("textbox", name=f"In {at}") for at in "AC"]
+        for box in boxes:
+            await box.fill("typed")
+        await tab.get_by_role("button", name="Add").click()
+        new = tab.get_by_role("heading", name="x")
+        await expect(new).to_have_count(2)
+        for box in boxes:
+            await expect(box).to_have_value("typed")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_controls(browser: str, tmp_path: Path) -> None:
+    """The app hears what the user chooses, and can refuse it."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def slide(value: float) -> None:
+            app.hear(str(value))
+            if value == MOST:
+                message = "Too much."
+                raise UserError(message)
+            app.text = str(value)
+
+        chosen = app.heard[-1] if app.heard[-1:] in (["a"], ["b"]) else "a"
+        value = float(app.text) if app.text != "old" else 2.0
+        return [
+            Text(f"heard {len(app.heard)}"),
+            Choice(
+                "Tabs", "ab", chosen=chosen, on_choose=app.hear, kind="tabs"
+            ),
+            Choice(
+                "List",
+                {"a": "Ay", "b": "Bee"},
+                chosen=chosen,
+                on_choose=app.hear,
+            ),
+            Slider("Rate", value, high=10, step=0.5, on_change=slide),
+            Slider("Stuck", 1, low=1, high=1, on_change=slide),
+            Checkbox(
+                "Auto",
+                checked=False,
+                on_press=lambda: app.hear("auto"),
+                kind="switch",
+            ),
+            Button("Off", lambda: app.hear("off"), enabled=False, key="o"),
+            Button("On", lambda: app.hear("on"), key="Mod+j"),
+            Menu(
+                "More",
+                Button("Copy", lambda: app.hear("copy"), key="Shift+Mod+c"),
+                Button("Throw", lambda: app.hear("throw"), kind="delete"),
+            ),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        tabs = tab.get_by_role("radiogroup", name="Tabs")
+        await tabs.get_by_role("radio", name="b").click()
+        bee = tab.get_by_role("radio", name="Bee")
+        await expect(bee).to_be_checked()
+        # It says nothing to the app when it cannot be pressed.
+        await tab.keyboard.press("o")
+        await tab.keyboard.press("ControlOrMeta+j")
+        await tab.get_by_role("switch", name="Auto").click()
+        rate = tab.get_by_role("slider", name="Rate")
+        await rate.focus()
+        await rate.press("ArrowRight")
+        await expect(tab.locator("output").first).to_have_text("2.5")
+        await rate.press("End")
+        await expect(tab.get_by_role("alert")).to_contain_text("Too much.")
+        await expect(rate).to_have_value("2.5")
+        copy = tab.get_by_role("button", name="Copy")
+        await expect(copy).to_be_hidden()
+        await tab.get_by_role("button", name="More").click()
+        await expect(copy).to_have_text(re.compile(r"Shift\+(Cmd|Ctrl)\+C"))
+        await tab.keyboard.press("Escape")
+        await expect(copy).to_be_hidden()
+        await tab.get_by_role("button", name="More").click()
+        await tab.get_by_role("button", name="Throw").click()
+        await expect(copy).to_be_hidden()
+        await tab.keyboard.press("Shift+ControlOrMeta+c")
+        await expect(tab.get_by_text("heard 7")).to_be_visible()
+        assert app.heard == ["b", "on", "auto", "2.5", "10.0", "throw", "copy"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_boxes(browser: str, tmp_path: Path) -> None:
+    """A choice of boxes stands in no card, and its boxes have one width."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        options = [f"{'long' * i}{i}" for i in range(7)] + ["constructor"]
+        return [
+            Choice(
+                "Boxes",
+                options,
+                chosen=app.heard[-1] if app.heard else "0",
+                on_choose=app.hear,
+                kind="boxes",
+                counts={"0": 12},
+            ),
+            Section("Card", Text("text")),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        boxes = tab.get_by_role("radiogroup", name="Boxes")
+        await expect(tab.locator(".card", has=boxes)).to_have_count(0)
+        # The boxes are not a card, so they take no colour.
+        await expect(tab.locator("section.card")).to_contain_class("purple")
+        labels = boxes.locator("label")
+        await expect(labels.first).to_have_text("012")
+        await expect(boxes.locator(".status")).to_have_count(1)
+        sizes = [await each.bounding_box() for each in await labels.all()]
+        assert len({round(size["width"]) for size in sizes if size}) == 1
+        assert len({size["y"] for size in sizes if size}) > 1
+        await labels.nth(1).click()
+        await expect(labels.nth(1).locator("input")).to_be_checked()
+        assert app.heard == ["long1"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_backticks(browser: str, tmp_path: Path) -> None:
+    """Words between backticks are code, but not those in a code text."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            Section(
+                "Title `a`",
+                Text("Run `b c` or `d`, not ` alone"),
+                Text("`e`", kind="code"),
+                Bullets("One `f`"),
+                Heading("Head `g`"),
+                Fold("Fold `h`", Text("inside")),
+                Panel("Panel `i`", Text("``")),
+            )
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect(tab.locator("main code")).to_have_text([
+            "a",
+            "b c",
+            "d",
+            "f",
+            "g",
+            "h",
+            "i",
+        ])
+        await expect(tab.locator("h2")).to_have_text("Title a")
+        panel = tab.get_by_role("group", name="Panel i", exact=True)
+        await expect(panel).to_be_visible()
+        await expect(tab.locator("p.text").first).to_have_text(
+            "Run b c or d, not ` alone"
+        )
+        await expect(tab.locator("p.text.code")).to_have_text("`e`")
+        await expect(tab.locator("main code").first).to_have_css(
+            "font-family", re.compile(r"monospace")
+        )
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_read(browser: str, tmp_path: Path) -> None:
+    """Charts, tables and code show what they are given."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            LineChart("Two", {"A": [0, 5], "B": [12, 1]}, marks=["x", "y"]),
+            LineChart("One", {"A": [1]}, marks=["x"]),
+            LineChart("None", {}, marks=[]),
+            BarChart("Bars", {"a": 1500, "b": 0}),
+            BarChart("No bars", {}),
+            Table(
+                "Runs",
+                {"Task": "text", "Tokens": "number"},
+                [("Read", "12"), (Text("Draw", kind="quiet"), "3")],
+            ),
+            Table(
+                "Wide",
+                {"State": "text", "Task": "wide", "Cost": "number"},
+                [("done", "Read", "12"), ("started", "Draw " * 30, "")],
+            ),
+            Table("Nothing", ["Task"], []),
+            Code("f(\"# no\", 'x\\'y', 0x1f)  # yes\ndef rest"),
+            Code("if x", language="other"),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        chart = tab.get_by_role("img", name="Two: A 0, 5; B 12, 1")
+        # 12 fits below 15, which three steps of 5 divide.
+        await expect(chart.locator("text")).to_have_text([
+            "0",
+            "5",
+            "10",
+            "15",
+            "x",
+            "y",
+        ])
+        lines = chart.locator("polyline")
+        await expect(lines.nth(0)).to_have_attribute("points", "34,162 390,112")
+        await expect(lines.nth(1)).to_have_attribute("points", "34,42 390,152")
+        chart = tab.get_by_role("img", name="One: A 1")
+        await expect(chart.locator("circle")).to_have_count(1)
+        chart = tab.get_by_role("img", name=re.compile(r"^None"))
+        await expect(chart.locator("polyline")).to_have_count(0)
+        bars = tab.get_by_role("img", name="Bars: a 1500, b 0", exact=True)
+        await expect(bars).to_have_text("1.5Ka0b")
+        cells = tab.get_by_role("table", name="Runs").get_by_role("cell")
+        await expect(cells).to_have_text(["Read", "12", "Draw", "3"])
+        await expect(cells.nth(1)).to_have_css("text-align", "right")
+        cells = tab.get_by_role("table", name="Wide").get_by_role("cell")
+        first, task, _cost, _other, long, _none = [
+            await each.bounding_box() for each in await cells.all()
+        ]
+        assert first
+        assert task
+        assert long
+        assert (task["x"], task["width"]) == (long["x"], long["width"])
+        assert task["width"] > 2 * first["width"]
+        code = tab.locator("pre").first
+        await expect(code).to_have_text(
+            "f(\"# no\", 'x\\'y', 0x1f)  # yes\ndef rest"
+        )
+        await expect(code.locator(".string")).to_have_text([
+            '"# no"',
+            "'x\\'y'",
+        ])
+        await expect(code.locator(".number")).to_have_text(["0x1f"])
+        await expect(code.locator(".comment")).to_have_text(["# yes"])
+        await expect(code.locator(".keyword")).to_have_text(["def"])
+        await expect(tab.locator("pre").last.locator("span")).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
+def test_mistakes() -> None:
+    """What a part cannot show is refused."""
+    with pytest.raises(ValueError, match="choice 'A' has no option 'c'"):
+        Choice("A", "ab", chosen="c", on_choose=print)
+    with pytest.raises(ValueError, match="'A' counts an option that it lacks"):
+        Choice("A", "ab", chosen="a", on_choose=print, counts={"c": 1})
+    for value, step in ((11, 1), (5, 0)):
+        with pytest.raises(ValueError, match=f"'A' cannot show {value}"):
+            Slider("A", value, high=10, step=step, on_change=print)
+    with pytest.raises(ValueError, match="more than 3 lines"):
+        LineChart("A", dict.fromkeys("abcd", (1,)), marks="x")
+    with pytest.raises(ValueError, match="one mark for each value"):
+        LineChart("A", {"a": [1, 2]}, marks="x")
+    with pytest.raises(ValidationError):
+        LineChart("A", {"a": [-1]}, marks="x")
+    with pytest.raises(ValidationError):
+        BarChart("A", {"a": float("nan")})
+    with pytest.raises(ValueError, match="needs 2 cells in a row"):
+        Table("A", "ab", [("only one",)])
+
+
+@in_each_browser
+def test_example(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The example has the sidebar, the header and a form that work."""
+    monkeypatch.syspath_prepend(EXAMPLE.parent)
+    app = session.find("look")
+    assert issubclass(app, LocalApp)
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            await tab.set_viewport_size(DESK)
+            lit = tab.locator("nav [aria-current=page]")
+            await expect(lit).to_have_text("Today2")
+            await tab.get_by_role("link", name="Canvas").click()
+            await expect(lit).to_have_text("Canvas")
+            title = tab.get_by_role("heading", level=1)
+            await expect(title).to_have_text("Canvas")
+            await tab.get_by_role("link", name="Today").click()
+            await expect(title).to_have_text("Today")
+            await tab.keyboard.press("/")
+            await tab.keyboard.type("anna")
+            rows = tab.get_by_role("checkbox")
+            await expect(rows).to_have_count(1)
+            port = tab.get_by_role("group", name="Port")
+            await expect(port).to_contain_text("A port is a number")
+            await port.get_by_role("textbox").fill("80")
+            await port.get_by_role("textbox").press("Enter")
+            await expect(port).not_to_contain_text("A port is a number")
+            twig = tab.get_by_role("button", name="Monthly chart")
+            await twig.click()
+            await expect(twig).to_have_attribute("aria-pressed", "true")
+            await tab.get_by_role("button", name="Export", exact=True).click()
+            good = tab.locator(".message.good")
+            await expect(good).to_contain_text("Exported.")
+            for size in (PHONE, TABLET):
+                await tab.set_viewport_size(size)
+                width = await tab.evaluate(
+                    "document.documentElement.scrollWidth"
+                )
+                assert width == size["width"]
+            await tab.get_by_role("button", name="Delete").first.click()
+            keep = tab.get_by_role("button", name="Keep them")
+            await expect(keep).to_be_visible()
+            await expect(tab.locator("nav")).to_have_attribute("inert", "")
+
+    with serve_app(app(), tmp_path) as url:
+        shared.run(check())
+
+
+@pytest.mark.parametrize("name", ["downloads.py", "todo.py"])
+@in_each_browser
+def test_icon_in_the_browser_tab(
+    browser: str, tmp_path: Path, name: str
+) -> None:
+    """The icon is the app's own, if it has one, and the browser can draw it."""
+    app = Sample()
+    app._build = lambda _: []  # ruff: ignore[private-member-access]  # no field
+    file = EXAMPLE.with_name(name)
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            icon = tab.locator("link[rel=icon]")
+            own = await icon.get_attribute("href") == "files/icon.png"
+            assert own == (name == "todo.py")
+            drawn = await icon.evaluate(
+                "async link => { const image = new Image();"
+                " image.src = link.href; await image.decode();"
+                " return image.naturalWidth === image.naturalHeight; }"
+            )
+            assert drawn
+
+    with serve_app(app, tmp_path, file) as url:
+        shared.run(check())
+
+
+@in_each_browser
+def test_blue_status(browser: str, tmp_path: Path) -> None:
+    """A label can be blue."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Status("approved", kind="info"), Status("proposed")]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        blue = "rgb(112, 155, 255)"
+        label = tab.get_by_text("approved")
+        await expect(label).to_have_css("color", blue)
+        await expect(label).to_have_css("border-left-color", blue)
+        other = tab.get_by_text("proposed")
+        await expect(other).not_to_have_css("color", blue)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_sidebar(browser: str, tmp_path: Path) -> None:
+    """The links are as wide as the sidebar, and can have a picture."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            Link("Open", "one", picture="logo.png"),
+            Link("Other", "one", icon="folder"),
+        ]
+
+    def pages(_: Sample) -> dict[str, Page]:
+        links = [
+            Link("one", "one", note="1", icon="folder"),
+            Link("other", "", icon="folder", picture="a b/logo.png"),
+        ]
+        groups = (LinkGroup("A", *links), LinkGroup("B", links[1]))
+        return {
+            "one": Page("One", sidebar=Sidebar("Sample", *groups)),
+            "two": Page("Two", sidebar=Sidebar("Sample", *groups, lit="one")),
+        }
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        await tab.evaluate("location.hash = 'two'")
+        lit = tab.locator("nav [aria-current=page]")
+        await expect(lit).to_have_text("one1")
+        await tab.evaluate("location.hash = ''")
+        link = tab.get_by_role("link", name="Open")
+        await expect(link.locator("img")).to_have_css("width", "22px")
+        other = tab.get_by_role("link", name="Other")
+        await expect(other.locator("svg")).to_have_css("width", "18px")
+        await link.click()
+        links = tab.locator("nav a")
+        await expect(links).to_have_text(["one1", "other", "other"])
+        sizes = [await each.bounding_box() for each in await links.all()]
+        assert len({size["width"] for size in sizes if size}) == 1
+        await expect(tab.locator("nav svg")).to_have_count(1)
+        picture = tab.locator("nav img").first
+        await expect(picture).to_have_attribute("src", "files/a%20b/logo.png")
+        await expect(picture).to_have_css("width", "22px")
+        bars = await links.evaluate_all(
+            "links => links.map(a => getComputedStyle(a, '::before').content)"
+        )
+        assert bars == ['""', "none", "none"]
+
+    run(browser, tmp_path, build, check, pages)
+
+
+@in_each_browser
+def test_long_name_in_the_sidebar(browser: str, tmp_path: Path) -> None:
+    """The sidebar grows for a long name with a count, up to a limit."""
+    # With Linux's narrow font, a shorter name needs no wider sidebar.
+    long = "weekend_shopping_list"
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Link(page, page) for page in ("Short", long, long * 9)]
+
+    def pages(_: Sample) -> dict[str, Page]:
+        def show(name: str) -> Page:
+            group = LinkGroup("Projects", Link(name, name, note="12"))
+            return Page("Named", sidebar=Sidebar("Sample", group))
+
+        return {name: show(name) for name in ("Short", long, long * 9)}
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        sizes: list[tuple[int, int]] = []
+        for name in ("Short", long, long * 9):
+            await tab.get_by_role("link", name=name, exact=True).click()
+            link = tab.locator("nav a")
+            await expect(link).to_contain_text(name)
+            assert await link.evaluate("a => a.scrollWidth === a.clientWidth")
+            width, height = await link.evaluate(
+                "a => [a.closest('nav').offsetWidth, a.offsetHeight]"
+            )
+            sizes.append((width, height))
+            await tab.go_back()
+        short, whole, endless = sizes
+        # The long name is on one line, as the short one is.
+        assert whole[1] == short[1]
+        assert short[0] < whole[0] < endless[0]
+        assert endless[0] == WIDEST
+
+    run(browser, tmp_path, build, check, pages)

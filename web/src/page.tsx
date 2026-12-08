@@ -1,0 +1,208 @@
+// The page, with its sidebar, its cards and what is over it.
+
+import { type KeyboardEvent as ReactKeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
+
+import { FrameView } from "./frame";
+import { useKeys } from "./keys";
+import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
+import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
+
+export function PageView({ page, send }: { page: Page; send: Send }) {
+    const { title, parts, top, sidebar, fill, side, over } = page;
+    const overView = useRef<HTMLDivElement>(null);
+    const overName = over === null ? null : over.part === "search" ? `search ${over.label}` : `question ${over.title}`;
+
+    useKeys(page, send);
+
+    // What is over the page takes the focus, and then gives it back.
+    useLayoutEffect(() => {
+        if (overName === null) return;
+        const before = document.activeElement;
+        const inside = overView.current;
+        const box = inside?.querySelector<HTMLInputElement>("input, textarea");
+        (box ?? inside?.querySelector("button"))?.focus();
+        box?.select();
+        return () => (before as HTMLElement | null)?.focus();
+    }, [overName]);
+
+    const sideView = side !== null && (
+        <aside><SectionView key={nameOf(side)} part={side} send={send} look="blue" /></aside>
+    );
+    return (
+        <div className={sidebar === null ? undefined : "app"}>
+            {sidebar !== null && <SidebarView sidebar={sidebar} inert={over !== null} />}
+            {fill === null
+                ? (
+                    <main className={side === null ? undefined : "beside"} inert={over !== null}>
+                        <header>
+                            <h1>{title}</h1>
+                            <PartViews parts={top} send={send} />
+                        </header>
+                        <div className="cards"><CardViews parts={parts} send={send} /></div>
+                        {sideView}
+                    </main>
+                )
+                : (
+                    <main className="window" inert={over !== null}>
+                        <header>
+                            <h1>{title}</h1>
+                            <PartViews parts={[...parts, ...top]} send={send} />
+                        </header>
+                        <div>
+                            <FrameView part={fill} send={send} />
+                            {sideView}
+                        </div>
+                    </main>
+                )}
+            {over !== null && (
+                <div className="over" ref={overView} key={overName}>
+                    {over.part === "search"
+                        ? <SearchView part={over} send={send} />
+                        : (
+                            <div className="card" role="dialog" aria-modal="true" aria-label={over.title}>
+                                <h2>{coded(over.title)}</h2>
+                                <PartViews parts={over.parts} send={send} />
+                            </div>
+                        )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sidebar: Sidebar; inert: boolean }) {
+    const view = ({ text, page, note, icon, picture }: Link, index: number) => {
+        const href = page === "" ? "" : address(page);
+        return (
+            <a
+                key={index} href={href === "" ? "#" : href}
+                aria-current={(lit === null ? location.hash === href : page === lit) ? "page" : undefined}
+            >
+                <LinkPicture icon={icon} picture={picture} />
+                <span>{text}</span>
+                {note !== "" && <span className="count">{note}</span>}
+            </a>
+        );
+    };
+    return (
+        <nav className="sidebar" inert={inert}>
+            <p className="name">{title}</p>
+            {links.map(view)}
+            {groups.map((group, index) => (
+                <div key={index} role="group" aria-label={group.title}>
+                    <p className="label">{group.title}</p>
+                    {group.links.map(view)}
+                </div>
+            ))}
+        </nav>
+    );
+}
+
+function SearchView({ part, send }: { part: Search; send: Send }) {
+    const [typed, setTyped] = useState("");
+    const [place, setPlace] = useState(0);
+    const id = useId();
+    const words = typed.toLowerCase().split(/\s+/);
+    const found = part.options.filter(([, text]) => words.every((word) => text.toLowerCase().includes(word)));
+    const marked = Math.min(place, found.length - 1);
+
+    function press(event: ReactKeyboardEvent) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        const chosen = found[marked];
+        if (event.nativeEvent.isComposing) return;
+        if (step !== undefined) setPlace(Math.max(0, Math.min(marked + step, found.length - 1)));
+        else if (event.key === "Enter" && chosen !== undefined) void send(part.on_choose, chosen[0]);
+        else return;
+        event.preventDefault();
+    }
+
+    useLayoutEffect(() => {
+        document.getElementById(`${id}-${marked}`)?.scrollIntoView({ block: "nearest" });
+    }, [marked]);
+
+    return (
+        <>
+            <div className="behind" onClick={() => send(part.on_cancel)} />
+            <div className="card" role="dialog" aria-modal="true" aria-label={part.label}>
+                <input
+                    type="text" role="combobox" aria-label={part.label} placeholder={part.label} autoComplete="off"
+                    aria-expanded="true" aria-controls={id} aria-activedescendant={found.length > 0 ? `${id}-${marked}` : undefined}
+                    value={typed} onKeyDown={press}
+                    onChange={(event) => {
+                        setTyped(event.target.value);
+                        setPlace(0);
+                    }}
+                />
+                <ul id={id} role="listbox" aria-label="Found">
+                    {found.map(([option, text], index) => (
+                        <li
+                            key={option} id={`${id}-${index}`} role="option" aria-selected={index === marked}
+                            onClick={() => send(part.on_choose, option)}
+                        >
+                            {text}
+                        </li>
+                    ))}
+                </ul>
+                {found.length === 0 && <p className="text quiet">Nothing found</p>}
+            </div>
+        </>
+    );
+}
+
+type Card = Section | Number_;
+
+const isCard = (part: Part): part is Card => part.part === "section" || part.part === "number";
+
+// The colours of the cards, and of the numbers, in turn.
+const JEWELS = ["purple", "blue", "gold", "emerald", "ruby"];
+const NUMBER_JEWELS = ["blue", "emerald", "gold", "ruby", "purple"];
+
+const isBare = (part: Part): part is Choice => part.part === "choice" && part.kind === "boxes";
+
+// Parts that are in no section share a card with those next to them, except
+// for a choice that has boxes of its own. Cards in a line are next to each other.
+function CardViews({ parts, send }: { parts: Part[]; send: Send }) {
+    const rows: ({ cards: Card[]; inLine: boolean } | { bare: Choice } | Part[])[] = [];
+    for (const part of parts) {
+        const last = rows.at(-1);
+        if (isCard(part)) rows.push({ cards: [part], inLine: false });
+        else if (isBare(part)) rows.push({ bare: part });
+        else if (part.part === "line" && part.parts.length > 0 && part.parts.every(isCard)) rows.push({ cards: part.parts, inLine: true });
+        else if (Array.isArray(last)) last.push(part);
+        else rows.push([part]);
+    }
+    const nextKey = counter();
+    let cards = 0;
+    let numbers = 0;
+    const nextJewel = () => JEWELS[cards++ % JEWELS.length];
+    const view = (card: Card, look = "") => card.part === "section"
+        ? (
+            <SectionView
+                key={nextKey(nameOf(card))} part={card} send={send} look={`${nextJewel()}${card.wide ? " wide" : look}`}
+            />
+        )
+        : (
+            <NumberView
+                key={nextKey(nameOf(card))} part={card} send={send}
+                look={`card ${NUMBER_JEWELS[numbers++ % NUMBER_JEWELS.length]}`}
+            />
+        );
+    return rows.flatMap((row) => {
+        if (Array.isArray(row)) {
+            return <div key={nextKey("card")} className={`card ${nextJewel()}`}><PartViews parts={row} send={send} /></div>;
+        }
+        if ("bare" in row) return <PartView key={nextKey(nameOf(row.bare))} part={row.bare} send={send} />;
+        if (!row.inLine) return row.cards.map((card) => view(card));
+        const key = nextKey(`row ${row.cards.map(nameOf).join()}`);
+        return <div key={key} className="row">{row.cards.map((card) => view(card, " small"))}</div>;
+    });
+}
+
+export function MessageView({ message, send }: { message: Message; send: Send }) {
+    return (
+        <div className={`message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}>
+            <p>{message.text}</p>
+            <PartViews parts={message.buttons} send={send} />
+        </div>
+    );
+}

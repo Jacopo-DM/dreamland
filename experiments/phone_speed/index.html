@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone speed</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 20px; max-width: 480px; background: #1f242d; color: #e8ebf0; font: 16px/1.5 Verdana, sans-serif; }
+h1 { margin: 0 0 12px; font-size: 22px; }
+p { margin: 0 0 12px; }
+button, input { min-height: 44px; padding: 0 14px; border: 1px solid #596273; border-radius: 4px; background: #2b313c; color: inherit; font: inherit; }
+button:disabled { opacity: .5; }
+form { display: flex; gap: 8px; }
+input { flex: 1; min-width: 0; }
+#verdict { font-size: 22px; font-weight: bold; }
+#error { margin-bottom: 12px; padding: 12px; border: 1px solid #ff8080; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+small { color: #aab2c0; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Phone speed</h1>
+<p id="status">Loading Python</p>
+<div id="error" role="alert" hidden><p id="error-text"></p><button id="dismiss" type="button">Dismiss</button></div>
+<p id="verdict" hidden></p>
+<p id="summary" hidden></p>
+<ol id="times"></ol>
+<form id="form">
+<input id="text" aria-label="New task" value="Buy milk">
+<button id="add" disabled>Add</button>
+</form>
+<ul id="tasks"></ul>
+<p><button id="reset" type="button">Start over</button></p>
+<small id="browser"></small>
+
+<script type="text/x-python" id="app">
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Task(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    text: str = Field(min_length=1)
+    done: bool = False
+
+
+def add(text: str) -> str:
+    return Task(text=text).model_dump_json()
+
+
+add
+</script>
+
+<script type="module">
+const KEY = "phone-speed";
+const COUNTED = 10;
+const LIMIT_MS = 5000;
+const $ = (id) => document.getElementById(id);
+
+// One entry per start: its time in ms, or null if it never got as far as
+// adding the task. The first start downloads Python and does not count.
+let starts = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+const save = () => localStorage.setItem(KEY, JSON.stringify(starts));
+
+// A failed download must not make the next start, which downloads again, count.
+if (starts.length === 1 && starts[0] === null) starts = [];
+
+const complete = starts.length > COUNTED;
+if (!complete) {
+    // Saved before Python loads, so that a crash leaves a null behind.
+    starts.push(null);
+    save();
+}
+const current = starts.length - 1;
+
+function showError(error) {
+    $("error-text").textContent = String(error);
+    $("error").hidden = false;
+}
+
+const seconds = (ms) => `${(ms / 1000).toFixed(2)} s`;
+
+// `pending` is true while this start is still loading.
+function show(pending) {
+    const counted = starts.slice(1);
+    const finished = pending ? counted.slice(0, -1) : counted;
+    $("times").replaceChildren(...finished.map((ms) => {
+        const item = document.createElement("li");
+        item.textContent = ms === null ? "failed" : seconds(ms);
+        return item;
+    }));
+    if (finished.length < COUNTED) return;
+    const worked = finished.filter((ms) => ms !== null).sort((a, b) => a - b);
+    const failed = COUNTED - worked.length;
+    const passed = failed === 0 && worked.at(-1) <= LIMIT_MS;
+    $("verdict").textContent = passed ? "PASS" : "FAIL";
+    $("verdict").hidden = false;
+    let summary = `${failed} of ${COUNTED} starts failed.`;
+    if (worked.length > 0) {
+        const middle = worked.length / 2;
+        const median = (worked[Math.ceil(middle) - 1] + worked[Math.floor(middle)]) / 2;
+        summary = `Slowest ${seconds(worked.at(-1))}, median ${seconds(median)}. ${summary}`;
+    }
+    $("summary").textContent = summary;
+    $("summary").hidden = false;
+}
+
+$("dismiss").addEventListener("click", () => { $("error").hidden = true; });
+$("reset").addEventListener("click", () => {
+    if (!confirm("Delete all the times and start over?")) return;
+    localStorage.removeItem(KEY);
+    location.reload();
+});
+$("browser").textContent = navigator.userAgent;
+
+async function start() {
+    const label = current === 0 ? "The first start, which does not count" : `Start ${current} of ${COUNTED}`;
+    $("status").textContent = `${label}: loading Python`;
+    show(true);
+
+    const { loadPyodide } = await import("./pyodide/pyodide.mjs");
+    const pyodide = await loadPyodide();
+    // loadPackage reports a failed download only through this callback.
+    const problems = [];
+    await pyodide.loadPackage("pydantic", { messageCallback: () => {}, errorCallback: (text) => problems.push(text) });
+    if (problems.length > 0) throw new Error(problems.join("\n"));
+    const pyAdd = pyodide.runPython($("app").textContent);
+
+    const addTask = () => {
+        const task = JSON.parse(pyAdd($("text").value));
+        const item = document.createElement("li");
+        item.textContent = task.text;
+        $("tasks").append(item);
+    };
+    $("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        try {
+            addTask();
+        } catch (error) {
+            showError(error);
+        }
+    });
+    $("add").disabled = false;
+    addTask();
+
+    // performance.now() counts from the moment the browser began to load the page.
+    starts[current] = performance.now();
+    save();
+    const next = current < COUNTED ? " Now quit Safari and open this page again." : " That was the last one.";
+    $("status").textContent = `${label}: ${seconds(starts[current])}.${next}`;
+    show(false);
+}
+
+if (complete) {
+    $("status").textContent = "The test is complete.";
+    show(false);
+} else {
+    const fail = (error) => {
+        $("status").textContent = "This start failed.";
+        showError(error);
+        show(false);
+    };
+    // loadPyodide never settles if Python's main file does not load: the error
+    // only shows up here.
+    addEventListener("unhandledrejection", (event) => fail(event.reason));
+    start().catch(fail);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+    body { margin: 0; padding: 20px; color: var(--dreamland-text); font: 13px var(--dreamland-font); }
+    button { font: inherit; }
+</style>
+<p id="out"></p>
+<button>Say hello</button>
+<script>
+    addEventListener("message", ({ data }) => {
+        if (typeof data === "string") out.textContent = data;
+    });
+    document.querySelector("button").onclick = () => parent.postMessage("Hello", location.origin);
+</script>

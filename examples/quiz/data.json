@@ -1,0 +1,41 @@
+{
+    "files": {
+        "shop/basket.py": "\"\"\"The shopping basket of a made-up shop.\"\"\"\n\nfrom shop.prices import price_of, with_tax\n\nFREE_DELIVERY = 50\n\n\nclass Basket:\n    \"\"\"What a customer wants to buy.\"\"\"\n\n    def __init__(self) -> None:\n        self.items: list[str] = []\n\n    def add(self, name: str) -> None:\n        \"\"\"Put one thing in the basket.\n\n        The same thing can be in it twice.\n        \"\"\"\n        self.items.append(name)\n\n    def subtotal(self) -> float:\n        # Without tax and delivery.\n        return sum(price_of(name) for name in self.items)\n\n    def delivery(self) -> float:\n        if self.subtotal() >= FREE_DELIVERY:\n            return 0.0\n        return 4.5\n\n    def total(self) -> float:\n        \"\"\"Say what the customer pays.\"\"\"\n        taxed = with_tax(self.subtotal())\n        return round(taxed + self.delivery(), 2)\n\n\ndef checkout(basket: Basket) -> str:\n    \"\"\"Write the receipt.\"\"\"\n    if not basket.items:\n        return \"Your basket is empty.\"\n    lines = [f\"- {name}\" for name in basket.items]\n    lines.append(f\"Total: {basket.total()}\")\n    return \"\\n\".join(lines)",
+        "shop/prices.py": "\"\"\"Prices of a made-up shop.\"\"\"\n\nTAX = 0.25\nPRICES = {\"tea\": 6.0, \"cup\": 12.5, \"pot\": 40.0}\n\n\ndef price_of(name: str) -> float:\n    return PRICES[name]\n\n\ndef with_tax(amount: float) -> float:\n    return amount * (1 + TAX)"
+    },
+    "questions": [
+        {
+            "file": "shop/basket.py",
+            "lines": [
+                41
+            ],
+            "prompt": "checkout calls Basket.total. Click the line where that happens.",
+            "reveal": "checkout calls total to write the last line of the receipt."
+        },
+        {
+            "file": "shop/basket.py",
+            "lines": [
+                32
+            ],
+            "prompt": "total calls with_tax. Click the line where that happens.",
+            "reveal": "total adds the tax to the subtotal, and the delivery comes after it."
+        },
+        {
+            "file": "shop/basket.py",
+            "lines": [
+                26,
+                32
+            ],
+            "prompt": "subtotal is called twice. Click either line.",
+            "reveal": "delivery and total both call subtotal."
+        },
+        {
+            "file": "shop/prices.py",
+            "lines": [
+                7
+            ],
+            "prompt": "subtotal calls price_of. Click the line where price_of starts.",
+            "reveal": "price_of is in another file, shop/prices.py."
+        }
+    ]
+}

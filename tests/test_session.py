@@ -1,0 +1,156 @@
+"""Tests of starting an app."""
+
+import re
+from functools import partial
+from pathlib import Path
+from typing import override
+
+import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+from dreamland import App, Button, Page, TextBox, UserError, session
+
+ONE = """
+from dreamland import App, Page
+
+
+class {name}(App):
+    def page(self):
+        return Page("Hello")
+"""
+
+
+@pytest.fixture
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.syspath_prepend(tmp_path)
+    return tmp_path
+
+
+def test_start(folder: Path) -> None:
+    """The app's page arrives as JSON."""
+    (folder / "app_one.py").write_text(ONE.format(name="One"))
+    expected = session.Reply(
+        page=Page("Hello"), pages={}, messages=(), data="{}", accepted=True
+    ).model_dump_json()
+    assert session.start("app_one", None).reply() == expected
+
+
+def test_no_app(folder: Path) -> None:
+    """A module without an app is refused, also if it imports App."""
+    (folder / "app_none.py").write_text("from dreamland import App")
+    with pytest.raises(session.AppError, match="but defines 0"):
+        session.start("app_none", None)
+
+
+def test_two_apps(folder: Path) -> None:
+    """A module with two apps is refused."""
+    code = ONE.format(name="One") + ONE.format(name="Two")
+    (folder / "app_two.py").write_text(code)
+    with pytest.raises(session.AppError, match="but defines 2"):
+        session.start("app_two", None)
+
+
+class Echo(App):
+    last: str = "nothing"
+
+    @override
+    def page(self) -> Page:
+        box = TextBox("Say", button="Send", on_enter=self.say)
+        return Page(self.last, box)
+
+    def say(self, text: str) -> None:
+        if text == "rude":
+            raise UserError(text)
+        self.last = text
+
+
+# The app refuses "rude", and Hypothesis may take that text from this file.
+@given(st.text().filter(lambda text: text != "rude"))
+def test_send(text: str) -> None:
+    """A call reaches the app's method, and the reply is the new page."""
+    app = Echo()
+    echo = session.Session(app)
+    echo.reply()
+    event = session.Event(call=0, text=text).model_dump_json()
+    assert echo.send(event) == echo.reply()
+    assert app.last == text
+
+
+def test_user_error() -> None:
+    """An error of the user is shown until it is dismissed."""
+    app = Echo()
+    echo = session.Session(app)
+    before = echo.reply()
+    shown = echo.send(session.Event(call=0, text="rude").model_dump_json())
+    assert '"accepted":false' in shown
+    assert '"text":"rude"' in shown
+    assert '"kind":"error"' in shown
+    dismiss = re.search(r'"Dismiss","on_press":(\d+)', shown)
+    assert dismiss is not None
+    event = session.Event(call=int(dismiss[1]), text="")
+    assert echo.send(event.model_dump_json()) == before
+    assert app.last == "nothing"
+
+
+def test_show_error() -> None:
+    """An app can show an error with buttons of its own."""
+    app = Echo()
+    app.show(
+        "Broken", Button("Copy", partial(app.show, "Copied")), kind="error"
+    )
+    shown = session.Session(app).reply()
+    assert '"text":"Broken"' in shown
+    assert '"text":"Copy"' in shown
+    assert '"kind":"error"' in shown
+
+
+def test_load() -> None:
+    """Data from another tab replaces the app's own, in the same app."""
+    app = Echo(last="old")
+    app.show("Hello")
+    echo = session.Session(app)
+    reply = echo.load('{"last":"new"}')
+    assert app.last == "new"
+    assert '"title":"new"' in reply
+    assert '"Hello"' in reply
+    echo.load(None)
+    assert app.last == "nothing"
+    with pytest.raises(session.DataError, match="damaged"):
+        echo.load("{")
+
+
+@given(st.text())
+@example('{"call": 0, "text": ""}')
+def test_event_boundary(raw: str) -> None:
+    """Any text is an event or raises ValidationError, nothing else."""
+    try:
+        event = session.Event.model_validate_json(raw)
+    except ValidationError:
+        return
+    assert event.call >= 0
+
+
+@pytest.fixture(scope="module")
+def echo_module() -> str:
+    return Echo.__module__
+
+
+@given(saved=st.text())
+@example(saved='{"last": "hello"}')
+def test_saved_boundary(echo_module: str, saved: str) -> None:
+    """Any saved text is read or raises DataError, nothing else."""
+    try:
+        echo = session.start(echo_module, saved)
+    except session.DataError:
+        return
+    assert "data" in echo.reply()
+
+
+@given(last=st.text())
+def test_saved_round_trip(echo_module: str, last: str) -> None:
+    """An app that starts with its saved data is as it was."""
+    saved = Echo(last=last).model_dump_json()
+    reply = session.start(echo_module, saved).reply()
+    assert reply == session.Session(Echo(last=last)).reply()

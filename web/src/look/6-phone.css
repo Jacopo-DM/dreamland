@@ -1,0 +1,76 @@
+.messages {
+    position: fixed; inset: auto 0 0; display: grid; gap: var(--gap); max-width: 640px; margin: 0 auto;
+    padding: 0 24px max(24px, env(safe-area-inset-bottom)); pointer-events: none;
+}
+
+.message {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px var(--gap);
+    padding: 8px 8px 8px 14px; border: 1px solid var(--edge); border-radius: var(--corner);
+    background: var(--button); box-shadow: var(--raised); pointer-events: auto;
+}
+
+.message.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--button)); }
+
+.message.warning { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--button)); }
+
+.message.error { border-color: var(--error); background: var(--error-fill); }
+
+/* A text on its way to the clipboard. The size keeps an iPhone from zooming. */
+.copied { position: fixed; top: 0; opacity: 0; font-size: 16px; }
+
+.message p {
+    flex: 1 1 100px; min-width: 0; max-height: 40vh; margin: 0; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+
+.error p { color: var(--error); }
+
+/* On a phone, anything to tap is at least 44px high and wide, and a text box has
+   letters of 16px, because Safari zooms in on smaller ones. */
+@media (max-width: 700px) {
+    :root { --control: 44px; --text-size: 15px; --control-text: 16px; --between: 20px; }
+    html { background-attachment: scroll; }
+    main { padding: 20px 16px 200px; }
+    main.beside { display: block; }
+    .beside > aside { position: static; max-height: none; margin: var(--between) 0 0; padding: 0; overflow: visible; }
+    .window > div { flex-direction: column; }
+    .window aside { flex: 0 1 auto; max-height: 45%; }
+    main > header { margin-bottom: 20px; padding-bottom: 8px; }
+    /* Only the title has the line. */
+    main:not(.window) > header:has(> :not(h1)) { padding: 0; background: none; }
+    main:not(.window) > header:has(> :not(h1)) > h1 {
+        flex-basis: 100%; padding-bottom: 8px;
+        background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    }
+    main > header > form { flex: 1 1 100%; }
+    .app { --bar: calc(var(--control) + 8px + env(safe-area-inset-bottom)); display: block; }
+    .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }
+    /* A bar of tabs. The cards would be drawn over it without the z-index. */
+    .sidebar {
+        position: fixed; z-index: 1; inset: auto 0 0; display: flex; gap: 4px; height: auto; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+        border-right: 0; background: var(--button); box-shadow: 0 -1px var(--edge), 0 -6px 14px rgb(from var(--shadow) r g b / .4);
+    }
+    .over, .messages { z-index: 2; }
+    body:has(.sidebar) .messages { padding-bottom: calc(var(--control) + 24px + env(safe-area-inset-bottom)); }
+    .sidebar > div { display: flex; flex: 1 0 auto; gap: 4px; }
+    .sidebar :is(.name, .label) { display: none; }
+    .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 14px; white-space: nowrap; }
+    .sidebar a + a { margin-top: 0; }
+    .sidebar a[aria-current]::before { content: none; }
+    .sidebar a > span:not(.count) { flex: none; }
+    .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
+    .sidebar a[aria-current]::after {
+        content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
+        box-shadow: 0 0 7px var(--jewel-bright);
+    }
+    .choice > label, .choice:is(.list, .boxes) > label { min-width: var(--control); min-height: var(--control); justify-content: center; }
+    .choice.list > label { justify-content: start; }
+    .choice.boxes > label { justify-content: space-between; }
+    button.twig, .twig { min-height: var(--control); }
+    .lines-of-code button.line { align-items: center; min-height: var(--control); }
+    .choose td { height: var(--control); }
+    .row > .card { flex-basis: 100%; }
+    .row > .card.number { flex-basis: 140px; }
+    .row > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
+    a { padding: 10px 0; }
+    .messages { padding-inline: 16px; }
+}

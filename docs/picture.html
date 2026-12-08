@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The 3D effect of the picture</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:linear-gradient(133deg,#3b3a3f,#2a292f 52%,#19181d);overflow:hidden}
+body{background:none}
+#s{position:absolute;left:50%;top:50%;width:1376px;height:768px;margin:-384px 0 0 -688px;font-family:Inter,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#s>*{position:absolute}
+#s>svg{inset:0;pointer-events:none}
+button{border:0;padding:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #c9a2ee;outline-offset:3px}
+/* Raised: the fill is the page itself. Only the two shadows make the shape. Each is
+   moved almost as far as it is blurred, so it is strongest right at the edge. */
+.up{--l:.075;--d:.54;box-shadow:-4px -4px 5px rgba(255,255,255,calc(var(--l)*.4)),-8px -8px 13px rgba(255,255,255,calc(var(--l)*.95)),3px 3px 5px rgba(4,3,9,calc(var(--d)*.5)),9px 9px 14px rgba(4,3,9,calc(var(--d)*.88)),inset -1px -1px 0 rgba(255,255,255,.008)}
+.lit{background:rgba(255,255,255,.03)}
+.small,.disc{--d:.46}
+/* Sunken: the same light from the top left, now inside. */
+.sunk{background:rgba(0,0,0,.1);box-shadow:inset 3px 3px 4px rgba(4,3,9,.3),inset 6px 6px 11px rgba(4,3,9,.36),inset -4px -4px 5px rgba(255,255,255,.06)}
+/* Outlined: a fading ring and its glow. */
+.line{box-shadow:-1px -1px 5px rgba(150,80,215,.22),-3px -4px 18px rgba(140,85,210,.18),1px 3px 6px rgba(45,8,100,.5),4px 7px 16px rgba(25,8,55,.42)}
+.btn:active,.tab:active{box-shadow:inset 3px 3px 4px rgba(4,3,9,.3),inset 6px 6px 11px rgba(4,3,9,.36),inset -4px -4px 5px rgba(255,255,255,.06)}
+.full{background:linear-gradient(90deg,#302f35,#27262c)}
+.bar{background:#b577e8;box-shadow:0 0 5px rgba(150,60,235,.7),0 1px 12px rgba(130,50,220,.6);transition:left .2s,width .2s}
+.thumb{background:linear-gradient(90deg,rgba(150,80,220,0),rgba(150,80,225,.3) 24%,rgba(160,85,240,.75) 48%,#b060ff 72%,#a65cf5);box-shadow:9px 0 12px -6px rgba(140,60,240,.45)}
+.slim{background:linear-gradient(90deg,rgba(255,255,255,.025),rgba(0,0,0,.12) 70%)}
+.tx{fill:#97969b}.ic{fill:none;stroke:#97969b;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.tx.cur{fill:#fff}.ic.cur{stroke:#c184ee;filter:drop-shadow(0 0 4px #9a40e0)}
+.glow{filter:drop-shadow(0 0 4px rgba(160,70,235,.85))}
+</style></head>
+<body><main id="s">
+<div class="line" style="left:99.2px;top:131px;width:269.6px;height:59.69999999999999px;border-radius:29.8px"></div>
+<div class="sunk" style="left:315.2px;top:138.5px;width:46.0px;height:46.0px;border-radius:23px"></div>
+<div class="line" style="left:1005.6px;top:131px;width:269.6px;height:59.69999999999999px;border-radius:29.8px"></div>
+<div class="sunk" style="left:1221.6px;top:138.5px;width:46.0px;height:46.0px;border-radius:23px"></div>
+<div class="up" style="left:416.5px;top:133.5px;width:542.0px;height:56.0px;border-radius:28px"></div>
+<button class="tab sunk on" style="left:421px;top:138px;width:139px;height:48px;border-radius:24px" data-n="0" aria-label="Home"></button>
+<button class="tab" style="left:544px;top:138px;width:154px;height:48px;border-radius:24px" data-n="1" aria-label="Insights"></button>
+<button class="tab" style="left:676px;top:138px;width:152px;height:48px;border-radius:24px" data-n="2" aria-label="Activity"></button>
+<button class="tab" style="left:811px;top:138px;width:143px;height:48px;border-radius:24px" data-n="3" aria-label="Profile"></button>
+<div class="bar" style="left:455px;top:186px;width:76px;height:3.5px;border-radius:2px"></div>
+<div class="line" style="left:99.1px;top:224.7px;width:269.70000000000005px;height:356.7px;border-radius:34px"></div>
+<div class="line" style="left:415.1px;top:224.7px;width:544.3px;height:356.7px;border-radius:34px"></div>
+<div class="line" style="left:1005.2px;top:224.7px;width:270.39999999999986px;height:356.7px;border-radius:34px"></div>
+<div class="up disc" style="left:181px;top:252.5px;width:105px;height:105.0px;border-radius:53px"></div>
+<div class="sunk" style="left:186px;top:257.5px;width:95px;height:95.0px;border-radius:48px"></div>
+<div class="up" style="left:123.5px;top:437.5px;width:220.5px;height:67.5px;border-radius:20px"></div>
+<div class="up slim" style="left:130px;top:525.5px;width:209px;height:22.0px;border-radius:11px"></div>
+<div class="thumb" style="left:196px;top:525.5px;width:64px;height:22.0px;border-radius:11px"></div>
+<div class="up" style="left:444px;top:302.5px;width:325.5px;height:167.0px;border-radius:20px"></div>
+<div class="up" style="left:787px;top:302.5px;width:143.5px;height:167.0px;border-radius:20px"></div>
+<button class="line btn" style="left:443.5px;top:500.8px;width:151.10000000000002px;height:51.400000000000034px;border-radius:25.7px" aria-label="Settings"></button>
+<button class="up btn" style="left:613.5px;top:502px;width:148.5px;height:49.5px;border-radius:25px" aria-label="Analytics"></button>
+<button class="up btn" style="left:782px;top:502px;width:148px;height:49.5px;border-radius:25px" aria-label="Reports"></button>
+<div class="up small" style="left:1032.5px;top:307px;width:42.0px;height:42px;border-radius:21px"></div>
+<div class="up small" style="left:1032.5px;top:390px;width:42.0px;height:42px;border-radius:21px"></div>
+<div class="up small" style="left:1032.5px;top:497.5px;width:42.0px;height:42.0px;border-radius:21px"></div>
+<button class="up btn" style="left:101px;top:626.5px;width:62px;height:61.5px;border-radius:31px" aria-label="Round button"></button>
+<button class="up btn" style="left:306px;top:626.5px;width:62px;height:61.5px;border-radius:31px" aria-label="Round button"></button>
+<button class="line btn" style="left:202.5px;top:625.7px;width:63.10000000000002px;height:62.09999999999991px;border-radius:14px" aria-label="Square button"></button>
+<div class="sunk" style="left:416px;top:627px;width:542.5px;height:59.5px;border-radius:30px"></div>
+<div class="line full" style="left:415.1px;top:626.8px;width:267.29999999999995px;height:60.0px;border-radius:30px"></div>
+<div class="up lit" style="left:1008px;top:628px;width:265.5px;height:57.5px;border-radius:29px"></div>
+<svg viewBox="0 0 1376 768" width="1376" height="768" aria-hidden="true"><defs>
+<linearGradient id="f" x1="0" y1="349" x2="0" y2="466" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a44fd8" stop-opacity=".95"/><stop offset=".25" stop-color="#9150d0" stop-opacity=".6"/><stop offset=".55" stop-color="#8450c4" stop-opacity=".25"/><stop offset="1" stop-color="#7a48c0" stop-opacity="0"/></linearGradient>
+<linearGradient id="h" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#4c4b50"/><stop offset="1" stop-color="#3a393f"/></linearGradient>
+<clipPath id="c"><rect x="444" y="302.5" width="325.5" height="167" rx="20"/></clipPath><clipPath id="d"><circle cx="233.5" cy="305" r="47"/></clipPath>
+<linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d49fd4"/><stop offset=".24" stop-color="#c48fd2"/><stop offset=".52" stop-color="#866ac2"/><stop offset=".75" stop-color="#926bc8"/><stop offset="1" stop-color="#a76cd2"/></linearGradient><filter id="g" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<rect x="100.9" y="132.7" width="266.20000000000005" height="56.29999999999999" rx="28.1" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="1007.3000000000001" y="132.7" width="266.20000000000005" height="56.29999999999999" rx="28.1" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="100.8" y="226.39999999999998" width="266.30000000000007" height="353.3" rx="32.3" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="416.8" y="226.39999999999998" width="540.9" height="353.3" rx="32.3" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="1006.9000000000001" y="226.39999999999998" width="266.9999999999999" height="353.3" rx="32.3" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="445.2" y="502.5" width="147.70000000000002" height="48.000000000000036" rx="24.0" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="204.2" y="627.4000000000001" width="59.700000000000024" height="58.69999999999991" rx="12.3" fill="none" stroke="url(#r)" stroke-width="3.4"/><rect x="416.8" y="628.5" width="263.9" height="56.6" rx="28.3" fill="none" stroke="url(#r)" stroke-width="3.4"/><g clip-path="url(#d)"><circle cx="233" cy="350.5" r="33.5" fill="url(#h)"/></g><circle cx="232.7" cy="292" r="19.5" fill="url(#h)"/>
+<g clip-path="url(#c)"><path d="M444,442 C458,427 482,394.5 513,394.5 C543,394.5 548,418 569,418 C598,418 607,349.5 638,349.5 C668,349.5 670,400 698,400 C722,400 734,371.5 770,371.5 V470 H444Z" fill="url(#f)"/><path d="M444,442 C458,427 482,394.5 513,394.5 C543,394.5 548,418 569,418 C598,418 607,349.5 638,349.5 C668,349.5 670,400 698,400 C722,400 734,371.5 770,371.5" fill="none" stroke="#a03ff0" stroke-width="8" opacity=".75" filter="url(#g)"/><path d="M444,442 C458,427 482,394.5 513,394.5 C543,394.5 548,418 569,418 C598,418 607,349.5 638,349.5 C668,349.5 670,400 698,400 C722,400 734,371.5 770,371.5" fill="none" stroke="#c583ee" stroke-width="3.6"/></g>
+<path d="M832 385.5H879" stroke="#47464c"/><path d="M1053.5 358V379M1053.5 440V487" stroke="#424147" stroke-width="1.4"/>
+<g fill="#858489"><circle cx="910.5" cy="268" r="2.8"/><circle cx="918.5" cy="268" r="2.8"/><circle cx="926.5" cy="268" r="2.8"/></g>
+<g fill="#858489"><rect x="22" y="20" width="4.3" height="6.5" rx="1.2"/><rect x="28" y="17" width="4.3" height="9.5" rx="1.2"/><rect x="34.2" y="13.5" width="4.3" height="13" rx="1.2"/><rect x="40.3" y="10" width="4.3" height="16.5" rx="1.2"/></g>
+<g fill="none" stroke="#a3a2a7" stroke-width="2.6"><path d="M1251 16.5Q1260.5 8 1270 16.5M1254.5 20.5Q1260.5 15 1266.500 20.500" stroke-linecap="butt"/></g><path d="M1257.500 23.300Q1260.500 20.800 1263.500 23.300L1260.500 26.500Z" fill="#a3a2a7"/>
+<g fill="none" stroke="#98979c" stroke-width="1.500"><circle cx="1293" cy="14.500" r="3.200"/><circle cx="1301.300" cy="14.500" r="3.200"/><circle cx="1293" cy="22.800" r="3.200"/><circle cx="1301.300" cy="22.800" r="3.200"/><rect x="1323" y="11" width="27.500" height="15" rx="4"/></g><rect x="1325.300" y="13.300" width="22" height="10.400" rx="2" fill="#98979c"/><path d="M1352.300 16V21" stroke="#98979c" stroke-width="1.600"/>
+<g class="ic t0"><path d="M455.500 161.500L465 152.500L474.500 161.500M458 159.500V170.500H472V159.500M462.500 170.500V165Q462.500 163 465 163Q467.500 163 467.500 165V170.500"/></g>
+<g class="ic t1"><path d="M587.500 153.200A8.800 8.800 0 1 0 596.200 162H587.500ZM590.500 152V159H597.500A7.200 7.200 0 0 0 590.500 152Z"/></g>
+<g class="ic t2"><path d="M710 162H714.500L718 154L722.500 170L726 160.500L727.500 162H731.500"/></g>
+<g class="ic t3"><circle cx="853" cy="157" r="4.300"/><path d="M845.500 170.500V169Q845.500 164.500 850 164.500H856Q860.500 164.500 860.500 169V170.500"/></g>
+<g class="glow" fill="none" stroke="#a866d8" stroke-width="1.600" stroke-linejoin="round"><path d="M485.6,527.3 485.3,528.7 486.5,531.0 485.4,532.6 482.8,532.4 481.6,533.2 480.8,535.7 478.9,536.1 477.2,534.1 475.8,533.8 473.5,535.0 471.9,533.9 472.1,531.3 471.3,530.1 468.8,529.3 468.4,527.4 470.4,525.7 470.7,524.3 469.5,522.0 470.6,520.4 473.2,520.6 474.4,519.8 475.2,517.3 477.1,516.9 478.8,518.9 480.2,519.2 482.5,518.0 484.1,519.1 483.9,521.7 484.7,522.9 487.2,523.7 487.6,525.6Z"/><circle cx="478" cy="526.500" r="3.600"/></g>
+<g class="glow" fill="#b768ee"><path d="M645 517.500A9.800 9.800 0 1 0 654.800 527.300H645Z"/><path d="M647.500 515.800V524.800H656.500A9 9 0 0 0 647.500 515.800Z"/></g>
+<g class="glow" fill="none" stroke="#b768ee" stroke-width="1.600" stroke-linejoin="round"><path d="M808.500 517.500H819L824 522.500V535.500H808.500ZM812.500 532V526.500M816 532V524M819.800 532V527.500"/></g>
+<text class="" x="620" y="100" textLength="136" lengthAdjust="spacingAndGlyphs" font-size="27" font-weight="350" fill="#cfcfd2">OVERVIEW</text><text class="" x="651" y="25" textLength="74" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#9b9a9f">10:09 AM</text><text class="tx t0" x="485" y="168" textLength="45" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="">Home</text><text class="tx t1" x="607" y="168" textLength="61" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="">Insights</text><text class="tx t2" x="740" y="168" textLength="58" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="">Activity</text><text class="tx t3" x="872" y="168" textLength="50" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="">Profile</text><text class="" x="445" y="277" textLength="118" lengthAdjust="spacingAndGlyphs" font-size="24" font-weight="350" fill="#cfcfd2">Dashboard</text><text class="" x="1033" y="277" textLength="164" lengthAdjust="spacingAndGlyphs" font-size="24" font-weight="350" fill="#cfcfd2">Recent Activity</text><text class="" x="712" y="336" textLength="35" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#cfcfd2">48%</text><text class="" x="828" y="350" textLength="62" lengthAdjust="spacingAndGlyphs" font-size="33" font-weight="350" fill="#dcdcde">48%</text><text class="" x="821" y="424" textLength="76" lengthAdjust="spacingAndGlyphs" font-size="33" font-weight="350" fill="#dcdcde">21.4k</text><text class="" x="821" y="370" textLength="76" lengthAdjust="spacingAndGlyphs" font-size="15" font-weight="350" fill="#96959b">Active data</text><text class="" x="819" y="444" textLength="79" lengthAdjust="spacingAndGlyphs" font-size="15" font-weight="350" fill="#96959b">Report data</text><text class="" x="498" y="533" textLength="65" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Settings</text><text class="" x="666" y="533" textLength="71" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Analytics</text><text class="" x="836" y="533" textLength="61" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Reports</text><text class="" x="196" y="395" textLength="75" lengthAdjust="spacingAndGlyphs" font-size="24" font-weight="350" fill="#dadadd">Alex R.</text><text class="" x="199" y="420" textLength="69" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#eab85f">4.9 Stars</text><text class="" x="153" y="467" textLength="18" lengthAdjust="spacingAndGlyphs" font-size="18" font-weight="350" fill="#dadadd">17</text><text class="" x="225.5" y="467" textLength="15.5" lengthAdjust="spacingAndGlyphs" font-size="18" font-weight="350" fill="#dadadd">11</text><text class="" x="296" y="467" textLength="18.5" lengthAdjust="spacingAndGlyphs" font-size="18" font-weight="350" fill="#dadadd">16</text><text class="" x="142" y="486.5" textLength="40" lengthAdjust="spacingAndGlyphs" font-size="14" font-weight="350" fill="#96959b">Avatar</text><text class="" x="217" y="486.5" textLength="33" lengthAdjust="spacingAndGlyphs" font-size="14" font-weight="350" fill="#96959b">Stats</text><text class="" x="281" y="486.5" textLength="48" lengthAdjust="spacingAndGlyphs" font-size="14" font-weight="350" fill="#96959b">Follows</text><text class="" x="1088" y="325" textLength="88" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Recent lied</text><text class="" x="1088" y="408" textLength="89" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Recent two</text><text class="" x="1088" y="515" textLength="97" lengthAdjust="spacingAndGlyphs" font-size="17" font-weight="350" fill="#dadadd">Recent Alert</text><text class="" x="1088" y="344" textLength="138" lengthAdjust="spacingAndGlyphs" font-size="14.5" font-weight="350" fill="#96959b">Feonee from 28h ago</text><text class="" x="1088" y="427" textLength="138" lengthAdjust="spacingAndGlyphs" font-size="14.5" font-weight="350" fill="#96959b">Carmiled our inierting</text><text class="" x="1088" y="444" textLength="80" lengthAdjust="spacingAndGlyphs" font-size="14.5" font-weight="350" fill="#96959b">and process</text><text class="" x="1088" y="534" textLength="133" lengthAdjust="spacingAndGlyphs" font-size="14.5" font-weight="350" fill="#96959b">Look in 18 artms ago</text><text class="" x="1088" y="469" textLength="39" lengthAdjust="spacingAndGlyphs" font-size="14.5" font-weight="350" fill="#9a5fd0">Today</text></svg>
+</main>
+<script>
+const s=document.getElementById("s"),fit=()=>{s.style.transform="scale("+Math.min(innerWidth/1376,innerHeight/768)+")"};
+addEventListener("resize",fit);fit();
+const tabs=[...document.querySelectorAll(".tab")],bar=document.querySelector(".bar"),B=[[455,76],[578,90],[710,88],[845,77]];
+function pick(n){tabs.forEach((t,i)=>{t.classList.toggle("sunk",i===n);t.classList.toggle("on",i===n);t.setAttribute("aria-pressed",i===n)});
+for(let i=0;i<4;i++)document.querySelectorAll(".t"+i).forEach(e=>e.classList.toggle("cur",i===n));bar.style.left=B[n][0]+"px";bar.style.width=B[n][1]+"px"}
+tabs.forEach((t,i)=>t.onclick=()=>pick(i));pick(0);
+</script></body></html>

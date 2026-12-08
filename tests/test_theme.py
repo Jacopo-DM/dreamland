@@ -1,0 +1,16 @@
+"""Tests of the theme."""
+
+import re
+
+from dreamland.bundle import PACKAGE
+from dreamland.theme import Theme
+
+
+def test_css() -> None:
+    """The theme sets every variable that the look uses, and no other."""
+    look = (PACKAGE / "web" / "dreamland.css").read_text()
+    own = set(re.findall(r"(--[a-z-]+):", look))
+    used = set(re.findall(r"var\((--[a-z-]+)\)", look))
+    theme = Theme().css()
+    assert set(re.findall(r"(--[a-z-]+):", theme)) == used - own
+    assert "--error:#ffa9b4;" in theme

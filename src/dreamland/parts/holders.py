@@ -1,0 +1,194 @@
+"""The parts that hold other parts."""
+
+from collections.abc import Callable, Iterable, Mapping
+from typing import Literal
+
+from pydantic import SerializeAsAny
+
+from dreamland.parts.base import OnText, Part, Row, lines
+from dreamland.parts.buttons import Icon
+from dreamland.parts.texts import Text
+
+
+class Post(Part):
+    """What somebody wrote, such as one message of a chat."""
+
+    part: Literal["post"] = "post"
+    name: str
+    time: str
+    parts: tuple[SerializeAsAny[Part], ...]
+
+    def __init__(self, name: str, *rows: Row, time: str = "") -> None:
+        super().__init__(name=name, time=time, parts=lines(rows))
+
+
+class Empty(Part):
+    """What stands in the place of things that are not there yet."""
+
+    part: Literal["empty"] = "empty"
+    title: str
+    parts: tuple[SerializeAsAny[Part], ...]
+
+    def __init__(self, title: str, *rows: Row) -> None:
+        super().__init__(title=title, parts=lines(rows))
+
+
+class Table(Part):
+    """Rows and columns.
+
+    * `columns` are the titles, or a dict from each title to what is below it:
+        "text", "number", which lines up at the right, or "wide", a text that
+        gets the space that is left. A cell is a part or a text.
+    * With `on_choose`, the user can choose a row, also with the arrow keys.
+        Then `rows` is a dict from the id of each row to the row. `on_choose`
+        gets the id, and `chosen` is the id of the chosen row. A long table
+        scrolls in its box.
+    """
+
+    part: Literal["table"] = "table"
+    label: str
+    columns: tuple[tuple[str, Literal["text", "number", "wide"]], ...]
+    rows: tuple[tuple[SerializeAsAny[Part], ...], ...]
+    ids: tuple[str, ...] | None
+    chosen: str | None
+    on_choose: OnText | None
+
+    def __init__(
+        self,
+        label: str,
+        columns: Iterable[str]
+        | Mapping[str, Literal["text", "number", "wide"]],
+        rows: Iterable[tuple[Part | str, ...]]
+        | Mapping[str, tuple[Part | str, ...]],
+        *,
+        chosen: str | None = None,
+        on_choose: Callable[[str], None] | None = None,
+    ) -> None:
+        ids = None
+        if isinstance(rows, Mapping):
+            ids = tuple(rows)
+            rows = rows.values()
+        if on_choose is not None and ids is None:
+            message = f"The table {label!r} needs an id for each row"
+            raise ValueError(message)
+        if chosen is not None and chosen not in (ids or ()):
+            message = f"The table {label!r} has no row {chosen!r}"
+            raise ValueError(message)
+        titles = (
+            tuple(columns.items())
+            if isinstance(columns, Mapping)
+            else tuple((title, "text") for title in columns)
+        )
+        cells = tuple(
+            tuple(Text(cell) if isinstance(cell, str) else cell for cell in row)
+            for row in rows
+        )
+        if any(len(row) != len(titles) for row in cells):
+            message = f"The table {label!r} needs {len(titles)} cells in a row"
+            raise ValueError(message)
+        super().__init__(
+            label=label,
+            columns=titles,
+            rows=cells,
+            ids=ids,
+            chosen=chosen,
+            on_choose=on_choose,
+        )
+
+
+class List(Part):
+    """Rows below each other. A tuple of parts shares one row.
+
+    The rows may have ids, as in `List({task.id: Button(...)})`. Then a text
+    that the user is typing in a row stays in it when the row moves.
+    """
+
+    part: Literal["list"] = "list"
+    rows: tuple[tuple[SerializeAsAny[Part], ...], ...]
+    ids: tuple[str, ...] | None
+
+    def __init__(self, rows: Iterable[Row] | Mapping[str, Row]) -> None:
+        ids = None
+        if isinstance(rows, Mapping):
+            ids = tuple(rows)
+            rows = rows.values()
+        tuples = (row if isinstance(row, tuple) else (row,) for row in rows)
+        super().__init__(rows=tuple(tuples), ids=ids)
+
+
+class Fold(Part):
+    """Parts that are out of sight until the user opens it.
+
+    If its title changes, it closes.
+    """
+
+    part: Literal["fold"] = "fold"
+    title: str
+    parts: tuple[SerializeAsAny[Part], ...]
+
+    def __init__(self, title: str, *rows: Row) -> None:
+        super().__init__(title=title, parts=lines(rows))
+
+
+class Section(Part):
+    """A card of its own on the page, with a title.
+
+    * One of kind "read", such as a chart or a table, is sunk into the page.
+        One of kind "use", such as a form, stands out.
+    * On a page, sections in a tuple are next to each other. Of those, a `wide`
+        one gets more space.
+    * If its title changes, a text that the user is typing in it is lost.
+    """
+
+    part: Literal["section"] = "section"
+    title: str
+    parts: tuple[SerializeAsAny[Part], ...]
+    kind: Literal["use", "read"]
+    wide: bool
+
+    def __init__(
+        self,
+        title: str,
+        *rows: Row,
+        kind: Literal["use", "read"] = "use",
+        wide: bool = False,
+    ) -> None:
+        super().__init__(title=title, parts=lines(rows), kind=kind, wide=wide)
+
+
+class Number(Part):
+    """A large number, or a word or two, that says how something is going.
+
+    On a page, it is a card, and those in a tuple are next to each other.
+    """
+
+    part: Literal["number"] = "number"
+    label: str
+    text: str
+    parts: tuple[SerializeAsAny[Part], ...]
+    icon: Icon | None
+
+    def __init__(
+        self, label: str, text: str, *rows: Row, icon: Icon | None = None
+    ) -> None:
+        super().__init__(label=label, text=text, parts=lines(rows), icon=icon)
+
+
+class Panel(Part):
+    """A box to read inside a card, with a small title.
+
+    One of kind "warning" holds something that the user should look at.
+    """
+
+    part: Literal["panel"] = "panel"
+    title: str
+    parts: tuple[SerializeAsAny[Part], ...]
+    kind: Literal["normal", "warning"]
+
+    def __init__(
+        self,
+        title: str,
+        *rows: Row,
+        kind: Literal["normal", "warning"] = "normal",
+    ) -> None:
+        super().__init__(title=title, parts=lines(rows), kind=kind)

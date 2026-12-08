@@ -1,0 +1,398 @@
+{
+    "now": "Mon 2026-12-08 14:20",
+    "machine": "Mac",
+    "folders": [
+        {
+            "name": "reading_list",
+            "last": "14:12",
+            "chats": 3,
+            "tokens": "1.9M",
+            "next": "G1T4 show the books that are being read",
+            "started": [
+                "G1T3 on g1t3-search, last commit today"
+            ],
+            "waiting": [
+                "G2: choose the cover pictures",
+                "Open question: how should the page show lent books?"
+            ],
+            "loose": [
+                "branch g1t2-fields is merged but not deleted",
+                "2 files changed, not committed"
+            ],
+            "goals": [
+                {
+                    "id": "G1",
+                    "title": "book list",
+                    "kind": "new behaviour",
+                    "verdict": "On track: 2 of 21 tasks done in 4 days.",
+                    "history": [
+                        0,
+                        0,
+                        0,
+                        1,
+                        1,
+                        2
+                    ],
+                    "done": 2,
+                    "total": 21,
+                    "subgoals": [
+                        {
+                            "id": "G1S1",
+                            "title": "shelf",
+                            "tasks": [
+                                {
+                                    "id": "G1T1",
+                                    "title": "keep each book with its title and author",
+                                    "status": "done",
+                                    "chats": 2,
+                                    "tokens": "412k"
+                                },
+                                {
+                                    "id": "G1T2",
+                                    "title": "check each field of a book",
+                                    "status": "done",
+                                    "chats": 1,
+                                    "tokens": "188k"
+                                },
+                                {
+                                    "id": "G1T3",
+                                    "title": "find a book by any word of its title",
+                                    "status": "started",
+                                    "chats": 1,
+                                    "tokens": "96k"
+                                },
+                                {
+                                    "id": "G1T4",
+                                    "title": "show the books that are being read",
+                                    "status": "next",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T5",
+                                    "title": "pick the next book, or say why there is none",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T6",
+                                    "title": "print the list on paper",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S2",
+                            "title": "adding books",
+                            "tasks": [
+                                {
+                                    "id": "G1T7",
+                                    "title": "add a book by hand",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T8",
+                                    "title": "add a book by its ISBN",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T9",
+                                    "title": "add the books of a whole file",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T10",
+                                    "title": "merge two copies of one book",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S3",
+                            "title": "reading",
+                            "tasks": [
+                                {
+                                    "id": "G1T11",
+                                    "title": "keep the page where the reader stopped",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T12",
+                                    "title": "count the pages of each day",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T13",
+                                    "title": "show the books of a year",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S4",
+                            "title": "lending",
+                            "tasks": [
+                                {
+                                    "id": "G1T14",
+                                    "title": "write down who has a book",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T15",
+                                    "title": "remind the reader after a month",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T16",
+                                    "title": "mark a book as returned",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T17",
+                                    "title": "list all books that are lent",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T18",
+                                    "title": "keep a wish list",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T19",
+                                    "title": "share the wish list",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S5",
+                            "title": "import",
+                            "tasks": [
+                                {
+                                    "id": "G1T20",
+                                    "title": "read the old list",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                },
+                                {
+                                    "id": "G1T21",
+                                    "title": "check the old list for mistakes",
+                                    "status": "ready",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "G2",
+                    "title": "covers",
+                    "kind": "new behaviour",
+                    "verdict": "Waits for the pictures.",
+                    "history": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "done": 0,
+                    "total": 0,
+                    "subgoals": [
+                        {
+                            "id": "G2S1",
+                            "title": "find a cover",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S2",
+                            "title": "cost per cover",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S3",
+                            "title": "a picture of your own",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S4",
+                            "title": "colours",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S5",
+                            "title": "history",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S6",
+                            "title": "books without a cover",
+                            "tasks": []
+                        },
+                        {
+                            "id": "G2S7",
+                            "title": "retire the text list",
+                            "tasks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "toy_town",
+            "last": "11:05",
+            "chats": 2,
+            "tokens": "640k",
+            "next": "G1T5 load the scenes in parallel",
+            "started": [],
+            "waiting": [
+                "G1T4: approve the cache size"
+            ],
+            "loose": [],
+            "goals": [
+                {
+                    "id": "G1",
+                    "title": "speed-up",
+                    "kind": "improvement",
+                    "verdict": "Stalled since 2026-11-29: G1T4 waits on you.",
+                    "measure": "41.2 s \u00b1 0.8 at the start, 33.5 s now",
+                    "history": [
+                        1,
+                        2,
+                        3,
+                        3,
+                        3,
+                        3
+                    ],
+                    "done": 3,
+                    "total": 5,
+                    "subgoals": [
+                        {
+                            "id": "G1S1",
+                            "title": "profile the build",
+                            "tasks": [
+                                {
+                                    "id": "G1T1",
+                                    "title": "time each stage of the build",
+                                    "status": "done",
+                                    "chats": 1,
+                                    "tokens": "120k"
+                                },
+                                {
+                                    "id": "G1T2",
+                                    "title": "record the baseline, 10 runs",
+                                    "status": "done",
+                                    "chats": 1,
+                                    "tokens": "64k"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S2",
+                            "title": "cache the parser",
+                            "tasks": [
+                                {
+                                    "id": "G1T3",
+                                    "title": "cache parsed scenes on disk",
+                                    "status": "done",
+                                    "chats": 3,
+                                    "tokens": "510k"
+                                },
+                                {
+                                    "id": "G1T4",
+                                    "title": "cap the cache size",
+                                    "status": "waiting",
+                                    "chats": 1,
+                                    "tokens": "90k"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "G1S3",
+                            "title": "parallel load",
+                            "tasks": [
+                                {
+                                    "id": "G1T5",
+                                    "title": "load the scenes in parallel",
+                                    "status": "next",
+                                    "chats": 0,
+                                    "tokens": ""
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "recipe_book",
+            "last": "09:40",
+            "chats": 1,
+            "tokens": "240k",
+            "old": "The plan of this project is in an old format, so the page cannot read it.",
+            "goals": []
+        }
+    ],
+    "quiet": [
+        {
+            "name": "budget_app",
+            "last": "2026-12-01",
+            "done": 14,
+            "open": 3,
+            "verdict": "Stalled since 2026-11-30."
+        },
+        {
+            "name": "chess_clock",
+            "last": "2026-11-27",
+            "done": 22,
+            "open": 6,
+            "verdict": "On track."
+        },
+        {
+            "name": "garden_diary",
+            "last": "2026-11-25",
+            "done": 9,
+            "open": 11,
+            "verdict": "Stalled since 2026-11-20."
+        },
+        {
+            "name": "weather_map",
+            "last": "2026-12-06",
+            "done": 31,
+            "open": 4,
+            "verdict": "On track."
+        }
+    ]
+}
