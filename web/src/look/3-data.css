@@ -44,6 +44,9 @@ td.number .text { margin-left: auto; }
 
 .choose th:first-child { padding-left: 8px; }
 
+/* Otherwise the outline of the chosen row would go through a number. */
+.choose :is(td, th):last-child { padding-right: 8px; }
+
 .choose tbody tr:hover { background: rgb(from var(--light) r g b / .04); }
 
 tbody tr.chosen {

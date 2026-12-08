@@ -574,7 +574,9 @@ How the parts follow the look:
   WebKit, about half of the tries left the page blank. So the page also downloads that file
   itself, to notice a failure. `experiments/phone_speed` still relies on the event.
 - A contrast check that reads a part's background colour misses buttons filled
-  with a colour fade and the marks on ticked controls, so look at screenshots
+  with a colour fade, so `tests/contrast.py` reads what is behind a text from two screenshots, with and without the text.
+  It measures only text that is on the screen and not disabled, and not the text in a frame, a canvas or CSS `content`.
+  The marks on ticked controls are not text either, so look at screenshots
   too. One look had a gold tick on gold.
 - In CSS, a plain colour is allowed only in the last layer of `background`. So in
   `docs/looks.html`, the card and button fills `--pg` and `--bf` must be fades,

@@ -117,6 +117,9 @@ main > header > form { flex: 0 1 260px; }
     color: var(--muted); font-size: 11px; font-weight: bold; text-align: center;
 }
 
+/* Two tints on top of each other would leave the number too little contrast. */
+.sidebar a[aria-current] .count { background: none; }
+
 .sidebar a:hover { background: rgb(from var(--light) r g b / .04); }
 
 .sidebar a[aria-current] { background: rgb(from var(--light) r g b / .1); }

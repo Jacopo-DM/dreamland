@@ -28,6 +28,9 @@
 
 [data-look] .menu { box-shadow: 0 0 0 1px var(--edge), 0 10px 30px rgb(from var(--shadow) r g b / .4); }
 
+/* In a hollow of its own inside the panel's, it would be too dark to read. */
+[data-look] .panel .status:not(.main) { background: none; box-shadow: none; }
+
 [data-look] pre .keyword { color: var(--accent-bright); }
 
 /* A line casts a shadow instead of a glow. */

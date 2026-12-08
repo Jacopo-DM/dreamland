@@ -1,16 +1,20 @@
 """Tests of the light looks."""
 
+from math import ceil
 from pathlib import Path
 from typing import override
 
 import pytest
-from browsers import in_each_browser, open_tab, shared
+from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
+from contrast import contrast, measure
 from framed import Framed, serve_framed
+from kinds import Kinds
+from parts_page import GALLERY
 from playwright.async_api import FloatRect, Locator, Route, ViewportSize, expect
 from playwright.async_api import Page as Tab
 from sample import Sample, run
 
-from dreamland import Button, Page, Part, Text
+from dreamland import Button, LocalApp, Page, Part, Text, session
 from dreamland.theme import Ivory, Silver, Theme
 
 DARK = "#21242b"
@@ -213,3 +217,121 @@ def test_colours(look: Theme) -> None:
     assert set(type(look).model_fields) == set(Theme.model_fields)
     for name, value in Theme():
         assert value.startswith("#") or getattr(look, name) == value
+
+
+# What WCAG asks of text that is not large.
+READABLE = 4.5
+LOADED = "() => [...document.images].every((each) => each.complete)"
+# High enough to show a whole page, without scrolling.
+TALL = 2600
+
+
+async def expect_readable(tab: Tab, place: str, *texts: str) -> None:
+    found = await measure(tab, place)
+    assert found.keys() >= set(texts)
+    assert {
+        text: value for text, value in found.items() if value < READABLE
+    } == {}
+
+
+in_each_look = pytest.mark.parametrize("look", ["Dark", "Silver", "Ivory"])
+
+
+@in_each_look
+@pytest.mark.parametrize("size", SIZES, ids=["wide", "phone"])
+def test_contrast_gallery(
+    look: str,
+    size: ViewportSize,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All text of every part stands out from what is behind it."""
+    monkeypatch.syspath_prepend(GALLERY.parent)
+    app = session.find(GALLERY.stem)()
+    assert isinstance(app, LocalApp)
+
+    async def check() -> None:
+        async with open_tab("chromium", url) as tab:
+            await tab.set_viewport_size({
+                "width": size["width"],
+                "height": TALL,
+            })
+            await choose(tab, look)
+            for name in app.pages():
+                await tab.goto(f"{url}#{name}")
+                title = tab.get_by_role("heading", level=1)
+                await expect(title).to_have_text(name)
+                # A picture moves what is below it when it arrives.
+                await tab.wait_for_function(LOADED)
+                await expect_readable(tab, "body", name)
+            await tab.goto(f"{url}#Buttons")
+            await tab.get_by_role("button", name="More").click()
+            for name in ("Save", "Delete"):
+                menu = tab.locator(":popover-open")
+                await menu.get_by_role("button", name=name).hover()
+                await expect_readable(tab, ":popover-open", "Save", "Delete")
+            await tab.keyboard.press("Escape")
+            await tab.goto(f"{url}#Pages")
+            for index, text in enumerate(("Delete Dune?", "Emma")):
+                await (
+                    tab.get_by_role("button", name="Show it").nth(index).click()
+                )
+                await expect(
+                    tab.locator(".over").get_by_text(text)
+                ).to_be_visible()
+                await expect_readable(tab, ".over", text)
+                await tab.keyboard.press("Escape")
+                await expect(tab.locator(".over")).to_have_count(0)
+
+    with serve_app(app, tmp_path, GALLERY) as url:
+        shared.run(check())
+
+
+@in_each_look
+def test_contrast_kinds(look: str, tmp_path: Path) -> None:
+    """So does every kind of text, in a card of each colour."""
+
+    async def check() -> None:
+        async with open_tab("chromium", url) as tab:
+            main = await box(tab.locator("main"))
+            height = ceil(main["height"])
+            await tab.set_viewport_size({"width": 1280, "height": height})
+            await choose(tab, look)
+            await expect_readable(tab, "body", "quiet text", "error status")
+            await tab.set_viewport_size({"width": 1280, "height": 900})
+            for kind in ("normal", "good", "warning", "error"):
+                await tab.get_by_role("button", name=f"Show {kind}").click()
+                message = tab.locator(".message").get_by_text(kind)
+                await expect(message).to_be_visible()
+                await expect_readable(tab, ".message", kind)
+
+    with serve_app(Kinds(), tmp_path) as url:
+        shared.run(check())
+
+
+def test_contrast_measure() -> None:
+    """The measure finds text that is hard or impossible to see."""
+    assert contrast((0, 0, 0), (255, 255, 255)) == pytest.approx(21)
+    html = """<body style="background: #fff">
+        <p style="color: #000">clear</p>
+        <p style="color: #000; opacity: .5">faint</p>
+        <p style="color: #fff">invisible</p>
+        <p style="color: #fff; background: linear-gradient(#000, #000)">
+            on black
+        </p>"""
+
+    async def check() -> None:
+        async with blank_page("chromium") as tab:
+            await tab.set_content(html)
+            found = {
+                text.strip(): round(value, 1)
+                for text, value in (await measure(tab)).items()
+            }
+            assert found == {
+                "clear": 21,
+                "faint": 3.9,
+                "invisible": 1,
+                "on black": 21,
+            }
+
+    shared.run(check())
