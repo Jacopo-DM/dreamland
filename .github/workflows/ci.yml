@@ -77,4 +77,4 @@ jobs:
       # The tests marked mac build a Mac app with Xcode, so they run only on the Mac.
       # Without these tests the coverage is below 100%, so it is not measured here.
       - name: Tests
-        run: uv run --locked pytest --no-cov -m "not mac"
+        run: uv run --locked pytest -n 4 --no-cov -m "not mac"

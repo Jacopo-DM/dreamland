@@ -34,6 +34,7 @@ EMPTY = (5, 5)
 # for a card.
 DRAWN = """([cards, offsets, empty]) => {
     const canvas = document.querySelector("#canvas");
+    if (canvas === null) return false;
     const scale = canvas.width / canvas.getBoundingClientRect().width;
     const context = canvas.getContext("2d");
     const read = (x, y) =>
@@ -473,8 +474,13 @@ def test_run(browser: str, url: str) -> None:
 
 
 @in_each_browser
-def test_edit_ends_run(browser: str, url: str) -> None:
+def test_edit_ends_run(
+    browser: str, url: str, editor: LocalApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """After an edit, no results of the old graph come in."""
+    pause = f"{type(editor).__module__}.PAUSE"
+    # On a busy computer, the edit may take longer than the usual pause.
+    monkeypatch.setattr(pause, 3)
 
     async def check() -> None:
         async with blank_page(browser) as page:
@@ -489,8 +495,9 @@ def test_edit_ends_run(browser: str, url: str) -> None:
             await field.fill("2.5")
             await field.press("Enter")
             await expect(run).to_have_text("Run")
-            await page.wait_for_timeout(1000)
+            await page.wait_for_timeout(4000)
             assert await frame.evaluate(RESULTS) == ["part n1=1", "end"]
+            monkeypatch.setattr(pause, 0.5)
 
             # A node that fails says so.
             await field.fill("1e308")

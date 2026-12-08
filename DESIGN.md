@@ -301,6 +301,10 @@ The code is split, so that one feature can be changed with only a few files in v
 
 The stylesheet is split too, and `npm --prefix web run build` joins its files. The price is that this command must run after each change of the look.
 
+### Running the tests
+
+While you work on a change, run `uv run pytest -n 4 --no-cov -k "not webkit"`, which uses four processes (pytest-xdist) and, of the two browsers, only Chromium. Before a merge, run everything with `uv run pytest -n 4`, which also uses WebKit and checks the coverage. The user chose this on 2026-12-08, to make the tests faster, and allowed pytest-xdist for it. Each process opens its own browsers, so on a busy Mac a test must not count on an answer within a second.
+
 ### Name
 
 The library is called dreamland, after a nickname for Area 51, to go with
@@ -552,7 +556,6 @@ How the parts follow the look:
 - `test_typing[webkit]` in `tests/test_keys.py` failed once in a full run on 2026-12-07, at `tab.goto(url)` in `tests/browsers.py`, so its page never loaded. The cause is not known: the full run before it passed, and so did the 26 tests of that file right after it.
 - `test_box[chromium]` in `tests/test_keys.py` failed once in a full run on 2026-12-07, also at `tab.goto(url)`, with `ERR_CONNECTION_RESET`. The cause is not known, and it passed four times after that.
 - `test_example_downloads[webkit]` in `tests/test_download_page.py` failed twice on GitHub on 2026-12-07, waiting for the button Retry. The likely cause, which a click timed by hand reproduced on the Mac: after Resume, a button Pause appears and moves Cancel, and a click on Cancel at that moment is lost. The test now waits for Pause before it clicks Cancel. In the example itself, a person's click can still be lost this way.
-- `test_edit_ends_run[webkit]` in `tests/test_graph.py` failed once in a full run on 2026-12-07, while the Mac was very busy, and once on 2026-12-08, while two full runs went on at the same time. It passed right after both. The cause is not known. The test edits a node while the graph runs and expects only the first result, so a slow edit could let a second one through.
 - `test_example_presets[webkit]` in `tests/test_download_page.py` failed in two full runs on 2026-12-08, while the Mac was busy: after a click on "Rename it", the preset kept its old name. The cause is not known. It passed 8 of 8 runs right after the first failure, and 12 of 12 after the second.
 - Two more WebKit tests failed on the Mac on 2026-12-08, each once in a full run while the Mac was busy. `test_example_choices[webkit]` in `tests/test_download_page.py` waited 30 seconds for `--no-playlist` after typing in the search box. Alone, it failed in 1 of 5 rounds, and in none of 12 later ones. `test_frame_background[webkit]` in `tests/test_frame.py` showed "TypeError: Importing a module script failed." and passed 8 of 8 rounds alone. The causes are not known.
 - No test presses a real Option key. The tests of shortcuts with Alt imitate what a Mac reports for it.
