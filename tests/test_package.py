@@ -1,0 +1,98 @@
+"""Tests of the built package, installed in an empty folder."""
+
+import signal
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).parents[1]
+APP = """
+from dreamland import LocalApp, Page
+
+
+class Hello(LocalApp):
+    def page(self):
+        return Page("Hello")
+"""
+
+
+def _run(*words: str | Path, cwd: Path) -> str:
+    done = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
+        words, cwd=cwd, check=True, capture_output=True, text=True
+    )
+    return done.stdout
+
+
+def _uv(*words: str | Path, cwd: Path) -> str:
+    # A test downloads nothing.
+    return _run("uv", "--quiet", "--offline", *words, cwd=cwd)
+
+
+@pytest.fixture(scope="module")
+def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Build the package and install it in a new uv project.
+
+    Returns
+    -------
+    Path
+        The project's folder, which holds only what uv made.
+    """
+    built = tmp_path_factory.mktemp("built")
+    # uv builds the wheel from the source archive, so this tests both.
+    _uv("build", "--out-dir", built, cwd=ROOT)
+    (wheel,) = built.glob("*.whl")
+    folder = tmp_path_factory.mktemp("empty")
+    _uv("init", "--bare", "--name", "pytest-empty", cwd=folder)
+    _uv("add", wheel, cwd=folder)
+    return folder
+
+
+def test_files(project: Path) -> None:
+    """The installed copy has every file of the package, outside this repo."""
+    code = "import dreamland; print(dreamland.__file__)"
+    start = Path(_uv("run", "python", "-c", code, cwd=project).strip())
+    assert start.is_relative_to(project / ".venv")
+    tracked = _run("git", "ls-files", "src", cwd=ROOT)
+    wanted = {Path(line).relative_to("src") for line in tracked.splitlines()}
+    assert Path("dreamland/web/dreamland.js") in wanted
+    found = {
+        path.relative_to(start.parents[1])
+        for path in start.parent.rglob("*")
+        if path.is_file() and "__pycache__" not in path.parts
+    }
+    assert found == wanted
+
+
+def test_command(project: Path) -> None:
+    """The command is installed, and prints the colours."""
+    colours = _uv("run", "dreamland", "colours", cwd=project)
+    assert colours.startswith(":root {\n    --dreamland-page-light: #")
+
+
+def test_app(project: Path, tmp_path: Path) -> None:
+    """An app starts from the installed copy, and serves its page."""
+    (project / "pytest_hello.py").write_text(APP)
+    # A home of its own for the app's data, and a browser that opens nothing.
+    env = {"HOME": str(tmp_path), "BROWSER": "/usr/bin/true", "PATH": ""}
+    with subprocess.Popen(  # ruff: ignore[subprocess-without-shell-equals-true]
+        [project / ".venv/bin/dreamland", "run", "pytest_hello.py"],
+        cwd=project,
+        env=env,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as app:
+        assert app.stdout is not None
+        url, note = app.stdout.readline().split(maxsplit=1)
+        try:
+            assert note == "(press Control+C to stop)\n"
+            with urllib.request.urlopen(url) as page:  # ruff: ignore[suspicious-url-open-usage]
+                assert b'src="dreamland.js"' in page.read()
+            with urllib.request.urlopen(f"{url}/dreamland.js") as script:  # ruff: ignore[suspicious-url-open-usage]
+                assert script.read()
+        finally:
+            app.send_signal(signal.SIGINT)
+            # While its output is still open, because the app ends with a line.
+            app.wait()
+    assert app.returncode == 0
