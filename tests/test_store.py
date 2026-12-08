@@ -1,7 +1,19 @@
-"""Tests of an app's data when an installed app shows the page."""
+"""Tests of what is kept when an installed app shows the page."""
 
-from browsers import TIMEOUT, blank_page, in_each_browser, serve, shared
+import json
+from pathlib import Path
+
+from browsers import (
+    TIMEOUT,
+    blank_page,
+    in_each_browser,
+    serve,
+    serve_app,
+    shared,
+)
 from playwright.async_api import Page, expect
+from sample import Sample
+from test_light import choose, expect_chosen
 from test_todo import APP, add, rows
 
 from dreamland.model import Model
@@ -75,6 +87,48 @@ def test_installed(browser: str) -> None:
                 await check(page, f"http://localhost:{port}")
 
     shared.run(run())
+
+
+# Stands in for the Swift program, which keeps the look outside the page.
+LOOK_STAND_IN = """
+window.dreamlandLook = JSON.parse(sessionStorage.shell ?? "{}");
+Object.defineProperty(window, "webkit", { value: { messageHandlers: {
+    dreamlandLook: {
+        async postMessage(look) {
+            sessionStorage.shell = JSON.stringify(look);
+        },
+    },
+} } });
+"""
+
+
+@in_each_browser
+def test_installed_look(browser: str, tmp_path: Path) -> None:
+    """An installed app keeps the look, not the browser."""
+
+    async def check(url: str) -> None:
+        async with blank_page(browser) as page:
+            root = page.locator("html")
+            await page.add_init_script(LOOK_STAND_IN)
+            await page.goto(url)
+            await choose(page, "Ivory")
+            await expect(root).to_have_attribute("data-look", "ivory")
+            await page.reload()
+            await expect(root).to_have_attribute("data-look", "ivory")
+            await expect_chosen(page, "Ivory")
+            await choose(page, "Same as the device")
+            await expect(root).not_to_have_attribute("data-look", "ivory")
+            await page.emulate_media(color_scheme="light")
+            await expect(root).to_have_attribute("data-look", "ivory")
+            await page.reload()
+            await expect(root).to_have_attribute("data-look", "ivory")
+            await expect_chosen(page, "Same as the device")
+            kept = await page.evaluate("sessionStorage.shell")
+            assert json.loads(kept) == {"look": "device", "light": "ivory"}
+            assert await page.evaluate("localStorage.length") == 0
+
+    with serve_app(Sample(), tmp_path) as url:
+        shared.run(check(url))
 
 
 @in_each_browser

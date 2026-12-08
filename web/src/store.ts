@@ -1,4 +1,4 @@
-// Where an app's data is kept.
+// Where an app's data is kept, and the look that the user chose.
 
 export interface Store {
     read(): string | undefined;
@@ -13,9 +13,43 @@ type Request =
     | { op: "save"; data: string }
     | { op: "started"; milliseconds: number };
 
+/** What the user chose with the switch, and the light look that they chose last: `Look` in Shell.swift. */
+interface Look {
+    look?: string;
+    light?: string;
+}
+
 declare global {
     interface Window {
-        webkit?: { messageHandlers?: { dreamland?: { postMessage(request: Request): Promise<string | null> } } };
+        webkit?: {
+            messageHandlers?: {
+                dreamland?: { postMessage(request: Request): Promise<string | null> };
+                dreamlandLook?: { postMessage(look: Look): Promise<null> };
+            };
+        };
+        /** An installed app sets this before the page loads, because it keeps the look itself. */
+        dreamlandLook?: Look;
+    }
+}
+
+// Every app has the same address, so each keeps its look under its own name.
+// The script in index.html reads the look too, and draws it.
+const lookKey = (name: keyof Look) => `dreamland-${name}:${document.documentElement.dataset.app}`;
+
+export function readLook(): string {
+    const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
+    return look ?? "device";
+}
+
+export function writeLook(look: string) {
+    const chosen: Look = look === "silver" || look === "ivory" ? { look, light: look } : { look };
+    if (window.dreamlandLook === undefined) {
+        for (const name of ["look", "light"] as const) {
+            if (chosen[name] !== undefined) localStorage.setItem(lookKey(name), chosen[name]);
+        }
+    } else {
+        window.dreamlandLook = { ...window.dreamlandLook, ...chosen };
+        void window.webkit?.messageHandlers?.dreamlandLook?.postMessage(window.dreamlandLook);
     }
 }
 

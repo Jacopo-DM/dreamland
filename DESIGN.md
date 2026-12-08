@@ -255,7 +255,7 @@ A question or a search that an app opens shows in all browser tabs that have the
 
 ### light-theme
 
-Every app has the dark look and two light ones: Silver, a cool grey, and Ivory, a warm cream. The switch is one button at the top right of each app. It opens a menu with four positions: Same as the device (the light or dark appearance of macOS or iOS), Silver, Ivory and Dark. It starts at Same as the device, and the app remembers its position.
+Every app has the dark look and two light ones: Silver, a cool grey, and Ivory, a warm cream. The switch is one button at the top right of each app. It opens a menu with four positions: Same as the device (the light or dark appearance of macOS or iOS), Silver, Ivory and Dark. It starts at Same as the device, and the app remembers its position. An installed app keeps it in `UserDefaults`, because iOS may erase the page's own storage, and because on the Mac a `LocalApp` has a new port at each start, for which the page's storage is empty.
 
 At Same as the device, a device that is set to light shows the light look that the user chose last in that app, or Silver if they never chose one. So the app remembers that look too.
 
@@ -485,6 +485,7 @@ How the parts follow the look:
 
 - GitHub runs the tests on a Linux machine, without those that need a Mac and so without the coverage rule. This was chosen on 2026-12-07, because a Mac machine uses the free time about ten times as fast.
 - On Linux, WebKit saves a file `my note.json` as `my_note.json`, and the font is narrower than on the Mac. `tests/test_files.py` and `tests/test_look.py` allow for this.
+- GitHub's Linux also lacks the font Verdana, so text wraps differently there. The contrast tests in `tests/test_light.py` may then fail only on Linux, as it did for the note in a tree's circle. To see it on a Mac, set `--font` to Arial.
 - `ruff format` also formats the Python code in `docs/parts.md`. There the examples are indented less than in `examples/gallery.py`, so Ruff may join lines that it splits in `gallery.py`, and `test_parts_page.py` fails. A comma after the last argument of that call, in `gallery.py`, keeps the lines apart in both.
 - No automatic test covers the window of a `LocalApp`'s Mac app. After a change there, try it by hand: run `uv run dreamland install examples/downloads.py mac`, turn off any program that quits apps without windows (see the entry on it below), start a pretend download and close the window.
   A click on the Dock icon must show the window again, with the download further on. After Command+Q, and after Force Quit, `pgrep -fl Downloads.app` must print nothing. The to-do app must still quit when its window is closed.

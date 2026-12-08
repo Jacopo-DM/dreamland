@@ -5,7 +5,7 @@ import shutil
 from itertools import product
 from pathlib import Path
 
-from dreamland.theme import Theme
+from dreamland.theme import Ivory, Silver, Theme
 
 SHELL = Path(__file__).parent / "shell"
 # The icons of a Mac app: their sizes, each for two screen types.
@@ -53,7 +53,6 @@ def _spec(title: str, stem: str, *, local: bool) -> object:
         "CFBundleDisplayName": title,
         "CFBundleShortVersionString": "$(MARKETING_VERSION)",
         "UILaunchScreen": {"UIColorName": "Page"},
-        "UIUserInterfaceStyle": "Dark",
         "LSApplicationCategoryType": "public.app-category.productivity",
     }
     if local:
@@ -102,20 +101,17 @@ def draw_assets(project: Path, *, with_icon: bool) -> dict[int, Path]:
     """
     folder = project / "Assets.xcassets"
     about = {"author": "xcode", "version": 1}
-    colour = Theme().page.removeprefix("#")
-    parts = {
-        name: f"0x{colour[start : start + 2]}"
-        for name, start in (("red", 0), ("green", 2), ("blue", 4))
+    dark = {
+        **_shade(Theme().page),
+        "appearances": [{"appearance": "luminosity", "value": "dark"}],
     }
-    shade = {"color-space": "srgb", "components": {**parts, "alpha": "1"}}
-    colours = folder / "Page.colorset"
-    colours.mkdir(parents=True)
-    (colours / "Contents.json").write_text(
-        json.dumps({
-            "info": about,
-            "colors": [{"idiom": "universal", "color": shade}],
-        })
-    )
+    # A device that is set to dark shows the dark one, whatever the name.
+    for name, light in (("Page", Silver()), ("Ivory", Ivory())):
+        colours = folder / f"{name}.colorset"
+        colours.mkdir(parents=True)
+        (colours / "Contents.json").write_text(
+            json.dumps({"info": about, "colors": [_shade(light.page), dark]})
+        )
     (folder / "Contents.json").write_text(json.dumps({"info": about}))
 
     icons = folder / "AppIcon.appiconset"
@@ -144,6 +140,22 @@ def draw_assets(project: Path, *, with_icon: bool) -> dict[int, Path]:
         json.dumps({"info": about, "images": images})
     )
     return places
+
+
+def _shade(colour: str) -> dict[str, object]:
+    # A colour such as "#21242b", in the form that Xcode reads.
+    digits = colour.removeprefix("#")
+    parts = {
+        name: f"0x{digits[start : start + 2]}"
+        for name, start in (("red", 0), ("green", 2), ("blue", 4))
+    }
+    return {
+        "idiom": "universal",
+        "color": {
+            "color-space": "srgb",
+            "components": {**parts, "alpha": "1"},
+        },
+    }
 
 
 def copy_code(app_file: Path, folder: Path) -> None:

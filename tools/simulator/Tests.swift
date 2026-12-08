@@ -24,6 +24,42 @@ final class Tests: XCTestCase {
 
     private func task(_ text: String) -> XCUIElement { app.webViews.switches[text] }
 
+    /// Whether the page is light at its left edge, below the clock.
+    private func isLight() -> Bool {
+        let picture = app.screenshot().image.cgImage!
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(picture.cropping(to: CGRect(x: 6, y: picture.height / 2, width: 1, height: 1))!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel[0] > 128
+    }
+
+    private func choose(_ look: String) {
+        app.webViews.buttons["Light or dark"].tap()
+        app.webViews.buttons[look].tap()
+        sleep(1)
+    }
+
+    func testLook() {
+        XCUIDevice.shared.appearance = .dark
+        start()
+        XCTAssertFalse(isLight(), "The app does not follow a dark device")
+        XCUIDevice.shared.appearance = .light
+        sleep(2)
+        XCTAssert(isLight(), "The app does not follow a light device")
+        choose("Dark")
+        XCTAssertFalse(isLight(), "The switch does not work")
+        start()
+        XCTAssertFalse(isLight(), "The switch was not kept")
+        choose("Ivory")
+        XCUIDevice.shared.appearance = .dark
+        start()
+        XCTAssert(isLight(), "The switch was not kept")
+        choose("Same as the device")
+        XCTAssertFalse(isLight(), "The app does not follow the device again")
+    }
+
     func testTasks() {
         start()
         XCTAssertEqual(app.webViews.switches.count, 0, "The first list is not empty")

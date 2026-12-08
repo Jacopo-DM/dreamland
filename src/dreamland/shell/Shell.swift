@@ -18,7 +18,7 @@ struct Shell: App {
     var body: some Scene {
         #if os(macOS)
         Window(Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "", id: "main") {
-            PageView().frame(minWidth: 320, minHeight: 320).preferredColorScheme(.dark)
+            PageView().frame(minWidth: 320, minHeight: 320)
         }
         .defaultSize(width: 720, height: 800)
         #else
@@ -91,22 +91,21 @@ struct PageView: Representable {
 
     private func make(_ coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(coordinator, contentWorld: .page, name: Look.name)
         if Self.hasPage {
             configuration.setURLSchemeHandler(coordinator, forURLScheme: "dreamland")
             configuration.userContentController.addScriptMessageHandler(coordinator, contentWorld: .page, name: "dreamland")
         }
-        let view = WKWebView(frame: .zero, configuration: configuration)
+        let view = LookView(frame: .zero, configuration: configuration)
         view.navigationDelegate = coordinator
         view.uiDelegate = coordinator
         // Until the page is drawn, the window would be white.
         #if os(macOS)
-        view.underPageBackgroundColor = NSColor(named: "Page")
         view.setValue(false, forKey: "drawsBackground")
         #else
         view.isOpaque = false
-        view.backgroundColor = UIColor(named: "Page")
-        view.underPageBackgroundColor = UIColor(named: "Page")
         #endif
+        view.show()
         if Self.hasPage {
             view.load(URLRequest(url: URL(string: "dreamland://app/index.html")!))
             return view
@@ -136,6 +135,83 @@ struct PageView: Representable {
     #else
     func makeUIView(context: Context) -> WKWebView { make(context.coordinator) }
     func updateUIView(_ view: WKWebView, context: Context) {}
+    #endif
+}
+
+/// What the user chose with the switch: `Look` in store.ts. The page's own storage may be erased,
+/// and that of an app with Python on the computer is new at each start.
+struct Look: Codable {
+    /// Of the messages from the page, and of the variable that the page reads.
+    static let name = "dreamlandLook"
+
+    enum Choice: String, Codable { case device, silver, ivory, dark }
+    let look: Choice?
+    /// The light look that the user chose last.
+    let light: Choice?
+
+    static var kept: Look {
+        let find = { (key: String) in UserDefaults.standard.string(forKey: key).flatMap(Choice.init) }
+        return Look(look: find("look"), light: find("light"))
+    }
+
+    func keep() {
+        UserDefaults.standard.set(look?.rawValue, forKey: "look")
+        UserDefaults.standard.set(light?.rawValue, forKey: "light")
+    }
+}
+
+/// The page, whose window has the look that the user chose.
+final class LookView: WKWebView {
+    func show() {
+        let kept = Look.kept
+        // A struct of two words is always valid JSON.
+        let json = String(decoding: try! JSONEncoder().encode(kept), as: UTF8.self)
+        let scripts = configuration.userContentController
+        scripts.removeAllUserScripts()
+        // The page reads it before it draws itself.
+        scripts.addUserScript(WKUserScript(source: "window.\(Look.name) = \(json)", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if os(macOS)
+        NSApp.appearance = switch kept.look {
+        case .dark: NSAppearance(named: .darkAqua)
+        case .silver, .ivory: NSAppearance(named: .aqua)
+        case .device, nil: nil
+        }
+        #else
+        overrideUserInterfaceStyle = switch kept.look {
+        case .dark: .dark
+        case .silver, .ivory: .light
+        case .device, nil: .unspecified
+        }
+        // The colour of the clock at the top.
+        window?.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+        #endif
+        paint()
+    }
+
+    // In the dark, both colours are the same one.
+    private func paint() {
+        let kept = Look.kept
+        let name = kept.look == .ivory || kept.look != .silver && kept.light == .ivory ? "Ivory" : "Page"
+        #if os(macOS)
+        // WebKit keeps the colour that this is now, light or dark.
+        effectiveAppearance.performAsCurrentDrawingAppearance { underPageBackgroundColor = NSColor(named: name) }
+        #else
+        backgroundColor = UIColor(named: name)
+        underPageBackgroundColor = backgroundColor?.resolvedColor(with: traitCollection)
+        #endif
+    }
+
+    #if os(macOS)
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        paint()
+    }
+    #else
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        show()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LookView, _) in view.paint() }
+    }
     #endif
 }
 
@@ -253,18 +329,31 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
     ) {
         // A frame inside the page, or a website that a link opened, is not the app and must not read its data.
         let origin = message.frameInfo.securityOrigin
-        guard message.frameInfo.isMainFrame, origin.protocol == "dreamland", origin.host == "app" else { return reply(nil, "Only the app itself can ask for this.") }
+        let isLook = message.name == Look.name
+        let isPage = origin.protocol == "dreamland" && origin.host == "app"
+        // The page of an app with Python on the computer may only change the look.
+        let isLocal = isLook && origin.protocol == "http" && origin.host == "127.0.0.1"
+        guard message.frameInfo.isMainFrame, isPage || isLocal else { return reply(nil, "Only the app itself can ask for this.") }
         do {
-            reply(try answer(message.body), nil)
+            if isLook {
+                try read(Look.self, message.body).keep()
+                (message.webView as? LookView)?.show()
+                reply(nil, nil)
+            } else {
+                reply(try answer(read(Request.self, message.body)), nil)
+            }
         } catch {
             reply(nil, error.localizedDescription)
         }
     }
 
-    private func answer(_ body: Any) throws -> String? {
+    private func read<Message: Decodable>(_ type: Message.Type, _ body: Any) throws -> Message {
         // Anything else would end the program, because Swift cannot catch that error.
         guard JSONSerialization.isValidJSONObject(body) else { throw CocoaError(.coderInvalidValue) }
-        let request = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: body))
+        return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: body))
+    }
+
+    private func answer(_ request: Request) throws -> String? {
         switch request.op {
         case .load:
             // Only a missing file means that there is no data yet.

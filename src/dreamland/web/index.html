@@ -11,8 +11,10 @@
 {
     const { dataset } = document.documentElement;
     const light = matchMedia("(prefers-color-scheme: light)");
-    // switch.tsx keeps the choice under these names.
-    const kept = (name) => localStorage.getItem("dreamland-" + name + ":" + dataset.app);
+    // store.ts keeps the choice there. An installed app sets window.dreamlandLook.
+    const kept = (name) => window.dreamlandLook
+        ? window.dreamlandLook[name]
+        : localStorage.getItem("dreamland-" + name + ":" + dataset.app);
     const follow = () => {
         let look = kept("look") ?? "device";
         if (look === "device") look = light.matches ? kept("light") ?? "silver" : "dark";
