@@ -67,12 +67,12 @@ class Newest(Model):
 
 
 class LocalSession(Session):
-    """One app that is running, with the file that holds its data.
+    """One app that is running, with the file that holds its data, if any.
 
     Its methods may be called from any thread.
     """
 
-    def __init__(self, app: LocalApp, file: Path) -> None:
+    def __init__(self, app: LocalApp, file: Path | None) -> None:
         super().__init__(app)
         host = host_of(app)
         # Enter it while a tab shows the app.
@@ -94,7 +94,7 @@ class LocalSession(Session):
         # The app's own threads may already change it.
         with self._changed:
             # What the file holds, or what it last could not take.
-            self._tried = app.model_dump_json()
+            self._tried = "" if file is None else app.model_dump_json()
             host.attach(self._note, self._fail)
 
     @property
@@ -217,6 +217,8 @@ class LocalSession(Session):
         self._changed.notify_all()
 
     def _save(self) -> None:
+        if self._file is None:
+            return
         problem: PydanticSerializationError | None = None
         try:
             data = self._app.model_dump_json()
@@ -229,19 +231,9 @@ class LocalSession(Session):
         try:
             if problem is not None:
                 raise problem
-            self._write(data)
+            _write(self._file, data)
         except (OSError, PydanticSerializationError) as error:
             self._fail(f"Cannot save the data: {error}")
-
-    def _write(self, data: str) -> None:
-        self._file.parent.mkdir(parents=True, exist_ok=True)
-        # All at once, so that a crash does not leave half of it.
-        new = self._file.with_name(f"{self._file.name}.new")
-        # Another file there may be one that other users can read.
-        new.unlink(missing_ok=True)
-        new.touch(mode=0o600, exist_ok=False)
-        new.write_text(data, encoding="utf-8")
-        new.replace(self._file)
 
 
 def load(app_file: Path) -> type[LocalApp]:
@@ -303,3 +295,14 @@ def _text(file: Path) -> str | None:
     except UnicodeDecodeError as error:
         message = "The saved data is damaged"
         raise DataError(message) from error
+
+
+def _write(file: Path, data: str) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    # All at once, so that a crash does not leave half of it.
+    new = file.with_name(f"{file.name}.new")
+    # Another file there may be one that other users can read.
+    new.unlink(missing_ok=True)
+    new.touch(mode=0o600, exist_ok=False)
+    new.write_text(data, encoding="utf-8")
+    new.replace(file)

@@ -1,5 +1,8 @@
 """Build apps with one look for the Mac, the iPhone and the web."""
 
+from importlib import import_module
+from typing import TYPE_CHECKING
+
 from dreamland.app import App, LocalApp, Record, UserError
 from dreamland.parts import (
     AreaChart,
@@ -48,6 +51,39 @@ from dreamland.parts import (
     Twig,
 )
 
+if TYPE_CHECKING:
+    from dreamland.server import PortError as PortError
+    from dreamland.start import serve as serve
+else:
+
+    def __getattr__(name: str) -> object:
+        """Load what starts an app only when it is used, so never inside a page.
+
+        Parameters
+        ----------
+        name : str
+            What to load.
+
+        Returns
+        -------
+        object
+            What has this name.
+
+        Raises
+        ------
+        AttributeError
+            If nothing has it.
+        """
+        if name == "serve":
+            return import_module("dreamland.start").serve
+        if name == "PortError":
+            return import_module("dreamland.server").PortError
+        message = f"module {__name__!r} has no attribute {name!r}"
+        raise AttributeError(message)
+
+
+# Not `PortError` and `serve`, because `from dreamland import *` must also work
+# inside a page, which cannot start a server.
 __all__ = [
     "App",
     "AreaChart",

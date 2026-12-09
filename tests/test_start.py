@@ -3,6 +3,7 @@
 import errno
 import http.client
 import socket
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import time
 from collections.abc import Callable, Generator
@@ -14,11 +15,23 @@ from itertools import repeat
 from pathlib import Path
 from queue import Queue
 from threading import Event, Thread
+from typing import override
 
 import pytest
 from browsers import POLL
 
-from dreamland import LocalApp, bundle, cli, local, server, session, start
+import dreamland
+from dreamland import (
+    LocalApp,
+    Page,
+    Text,
+    bundle,
+    cli,
+    local,
+    server,
+    session,
+    start,
+)
 
 APP = """
 from dreamland import LocalApp, Page
@@ -34,6 +47,28 @@ class Hello(LocalApp):
 
 STARTS: list[Hello] = []
 """
+
+
+class Greeting(LocalApp):
+    """An app that gets something which is not its data."""
+
+    count: int = 0
+    _name: str = ""
+
+    @classmethod
+    def to(cls, name: str) -> "Greeting":
+        app = cls()
+        app._name = name
+        return app
+
+    @override
+    def page(self) -> Page:
+        return Page("Greeting", Text(f"Hello {self._name}"))
+
+
+def greet_ann() -> Greeting:
+    return Greeting.to("Ann")
+
 
 type Starter = Callable[[], None]
 
@@ -472,6 +507,85 @@ def test_serve_without_a_browser(
     with pytest.raises(ConnectionRefusedError):
         socket.create_connection(("127.0.0.1", port))
     assert browser.urls == []
+
+
+@pytest.mark.parametrize(
+    ("make", "expected"),
+    [
+        (Greeting, ("Hello ", "Greeting")),
+        (greet_ann, ("Hello Ann", "greet_ann")),
+        (partial(Greeting.to, "Bob"), ("Hello Bob", "Greeting.to")),
+    ],
+)
+def test_serve_without_data(
+    make: Callable[[], LocalApp],
+    expected: tuple[str, str],
+    port: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A function can make the app, and an app need not save anything."""
+    text, name = expected
+    made: list[LocalApp] = []
+
+    def note(app: LocalApp, file: Path | None) -> local.LocalSession:
+        made.append(app)
+        return running_session(app, file)
+
+    running_session = local.LocalSession
+    monkeypatch.setattr(local, "LocalSession", note)
+    monkeypatch.chdir(tmp_path)
+    until = Event()
+    begin = partial(
+        dreamland.serve, make, port=port, browser=False, until=until
+    )
+    thread = Thread(target=begin)
+    thread.start()
+    try:
+        assert text.encode() in first_reply(port)
+        assert fetch(port, "/app") == (
+            HTTPStatus.OK,
+            f"{Path(__file__).resolve()} {name}".encode(),
+        )
+        # The app already runs, so this makes no second one.
+        begin()
+        (app,) = made
+        assert isinstance(app, Greeting)
+        with app.change():
+            app.count = 1
+    finally:
+        until.set()
+        thread.join(10)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_serve_function_with_data(port: int, tmp_path: Path) -> None:
+    """Saved data cannot reach an app that a function makes."""
+    with pytest.raises(TypeError, match="needs the app's class"):
+        dreamland.serve(greet_ann, port=port, data=tmp_path / "data.json")
+
+
+def test_serve_what_has_no_name(port: int) -> None:
+    """An object cannot make an app, because `/app` could not name it."""
+
+    class Maker:
+        def __call__(self) -> Greeting:
+            return Greeting()
+
+    maker = Maker()
+    assert isinstance(maker(), Greeting)
+    with pytest.raises(TypeError, match="no function"):
+        dreamland.serve(maker, port=port)
+
+
+def test_public_names() -> None:
+    """The names to start an app load only when they are used."""
+    assert dreamland.serve is start.serve
+    assert dreamland.PortError is server.PortError
+    code = "import sys, dreamland; sys.exit('dreamland.start' in sys.modules)"
+    subprocess.run([sys.executable, "-c", code], check=True)  # ruff: ignore[subprocess-without-shell-equals-true]
+    with pytest.raises(AttributeError, match="no attribute 'nothing'"):
+        getattr(dreamland, "nothing")  # ruff: ignore[get-attr-with-constant]  # for mypy
 
 
 def test_serve_that_ends_at_once(

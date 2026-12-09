@@ -6,17 +6,19 @@ import inspect
 import sys
 import tempfile
 import webbrowser
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Thread
+from types import FunctionType, MethodType
+from typing import TypeIs
 
 from dreamland import bundle, local, server
 from dreamland.app import LocalApp
-from dreamland.session import AppError
+from dreamland.session import AppError, DataError
 
 # How long, in seconds, the program at the port may take to say what it is.
 PATIENCE = 5
@@ -25,10 +27,10 @@ NAME = "app"
 
 
 def serve(
-    app: type[LocalApp],
+    app: type[LocalApp] | Callable[[], LocalApp],
     *,
     port: int,
-    data: Path,
+    data: Path | None = None,
     browser: bool = True,
     until: Event | None = None,
 ) -> None:
@@ -40,12 +42,16 @@ def serve(
 
     Parameters
     ----------
-    app : type[LocalApp]
-        The app's class.
+    app : type[LocalApp] | Callable[[], LocalApp]
+        The app's class, or a function that makes the app. dreamland calls it
+        only once the port is free. Use a function to give the app something
+        that is not its data.
     port : int
-        The port, as in `http://localhost:8061`.
-    data : Path
-        The file that keeps the app's data. It need not exist yet.
+        The port, as in `http://localhost:8061`, or 0 for any free one.
+    data : Path | None
+        The file that keeps the app's data, or None to save nothing. It need
+        not exist yet. dreamland makes the app from what the file holds, so
+        this needs the app's class.
     browser : bool
         Whether to open the app in the browser.
     until : Event | None
@@ -55,14 +61,23 @@ def serve(
     ------
     PortError
         If another program uses the port.
+    TypeError
+        If there is a file for the data, but a function makes the app, or if
+        `app` is neither a class of an app nor a function.
     """
-    file = Path(inspect.getfile(app)).resolve()
-    data = data.resolve()
+    begin: Callable[[], local.LocalSession | DataError]
+    if data is None:
+        begin = partial(_begin, app)
+    elif _is_app(app):
+        data = data.resolve()
+        begin = partial(local.start, app, data)
+    else:
+        message = "An app that saves its data needs the app's class"
+        raise TypeError(message)
     name = _name(app, data)
     with tempfile.TemporaryDirectory() as folder:
-        bundle.build(file, None, Path(folder))
+        bundle.build(_file(app), None, Path(folder))
         (Path(folder) / NAME).write_text(name, encoding="utf-8")
-        begin = partial(local.start, app, data)
         try:
             web = server.for_app(begin, Path(folder), port)
         except server.PortError:
@@ -227,9 +242,31 @@ def _open(port: int, note: str, *, browser: bool) -> None:
         webbrowser.open(url)
 
 
-def _name(app: type[LocalApp], data: Path) -> str:
-    file = Path(inspect.getfile(app)).resolve()
-    return f"{file} {app.__qualname__} {data}"
+def _begin(make: Callable[[], LocalApp]) -> local.LocalSession:
+    return local.LocalSession(make(), None)
+
+
+def _name(app: Callable[[], LocalApp], data: Path | None) -> str:
+    name = f"{_file(app)} {_source(app).__qualname__}"
+    return name if data is None else f"{name} {data}"
+
+
+def _file(app: Callable[[], LocalApp]) -> Path:
+    return Path(inspect.getfile(_source(app))).resolve()
+
+
+def _source(
+    app: Callable[[], LocalApp],
+) -> type[LocalApp] | FunctionType | MethodType:
+    made = app.func if isinstance(app, partial) else app
+    if isinstance(made, FunctionType | MethodType) or _is_app(made):
+        return made
+    message = f"This is no app's class and no function: {app!r}"
+    raise TypeError(message)
+
+
+def _is_app(app: object) -> TypeIs[type[LocalApp]]:
+    return isinstance(app, type) and issubclass(app, LocalApp)
 
 
 def _running(port: int) -> str | None:
