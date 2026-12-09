@@ -765,3 +765,44 @@ def test_redraw(tmp_path: Path) -> None:
     time.sleep(local.PAUSE)
     app.redraw()
     assert running.newer(1, 1) is not None
+
+
+class Named(LocalApp):
+    name: str = "Old"
+    changes: int = 0
+
+    @override
+    def page(self) -> Page:
+        return Page(
+            f"Changed {self.changes}",
+            TextBox("Name", text=self.name, on_type=self.rename),
+        )
+
+    def rename(self, name: str) -> None:
+        self.name = name
+
+
+@in_each_browser
+def test_typed_before_its_event(browser: str, tmp_path: Path) -> None:
+    """A drawing between a key and its event leaves the typed text."""
+    app = Named()
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            box = tab.get_by_role("textbox", name="Name")
+            await expect(box).to_have_value("Old")
+            # As if WebKit had not yet sent the event of the typing.
+            await box.evaluate("(box) => { box.value = 'Ours'; }")
+            with app.change():
+                app.changes += 1
+            heading = tab.get_by_role("heading", name="Changed 1")
+            await expect(heading).to_be_visible()
+            await expect(box).to_have_value("Ours")
+            await box.dispatch_event("input")
+            until = time.monotonic() + 10
+            while app.name != "Ours":
+                assert time.monotonic() < until
+                await asyncio.sleep(0.05)
+
+    with serve_app(app, tmp_path) as url:
+        shared.run(check())

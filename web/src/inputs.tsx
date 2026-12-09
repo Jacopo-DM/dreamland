@@ -234,13 +234,19 @@ export function TextBoxView({ part, send }: { part: TextBox; send: Send }) {
     // What on_enter last got, until the user types again.
     const entered = useRef<string>(undefined);
     const lastKey = useRef(Promise.resolve(true));
+    // The text that the box had when it last showed the app's text or sent the user's. Another text there is typing
+    // whose event has not come yet, which a drawing must not undo.
+    const shown = useRef<string>(undefined);
 
     // Shows what the app has.
     function fill() {
+        const box = input.current;
+        if (box !== null && shown.current !== undefined && box.value !== shown.current) return;
         typed.current = false;
         const { text } = latest.current;
         // Only a new text, because this moves the cursor.
-        if (input.current !== null && text !== null && input.current.value !== text) input.current.value = text;
+        if (box !== null && text !== null && box.value !== text) box.value = text;
+        if (box !== null) shown.current = box.value;
     }
 
     useLayoutEffect(() => {
@@ -251,6 +257,7 @@ export function TextBoxView({ part, send }: { part: TextBox; send: Send }) {
     function type() {
         if (input.current === null) return;
         typed.current = true;
+        shown.current = input.current.value;
         entered.current = undefined;
         if (part.on_type !== null) lastKey.current = send(part.on_type, input.current.value);
     }
@@ -264,8 +271,8 @@ export function TextBoxView({ part, send }: { part: TextBox; send: Send }) {
             return;
         }
         // At once, so that the next text can be typed while the app is busy.
-        box.value = "";
-        if (!await accepted && box.value === "") box.value = text;
+        box.value = shown.current = "";
+        if (!await accepted && box.value === "") box.value = shown.current = text;
     }
 
     function submit(event: FormEvent) {
