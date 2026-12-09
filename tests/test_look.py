@@ -600,6 +600,15 @@ def grouped(_: Sample) -> dict[str, Page]:
     }
 
 
+# How far the middle of an element's content is from its own, in pixels.
+OFF_CENTRE = """box => {
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const [inner, outer] = [range, box].map(x => x.getBoundingClientRect());
+    return inner.x + inner.width / 2 - outer.x - outer.width / 2;
+}"""
+
+
 @in_each_browser
 def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
     """The sidebar folds into icons, and the app remembers that."""
@@ -620,6 +629,8 @@ def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
         assert boxes[2]
         middle = boxes[2]["x"] + boxes[2]["width"] / 2
         assert abs(tick["x"] + tick["width"] / 2 - middle) < 1
+        for count in await counts.all():
+            assert abs(await count.evaluate(OFF_CENTRE)) < 1
         await button.click()
         nav = tab.locator("nav")
         await expect(nav).to_have_css("width", FOLDED)
