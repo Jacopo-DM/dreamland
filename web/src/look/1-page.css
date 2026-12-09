@@ -165,6 +165,8 @@ main > header > form { flex: 0 1 260px; }
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: calc(18px * var(--grow)); height: calc(16px * var(--grow)); padding: 0 3px; background: var(--button); font-size: calc(9px * var(--scale)); }
     .sidebar.folded .count.marked { background: none; }
+    /* Only one fits in the corner, so the note wins over the mark. */
+    .sidebar.folded .count + .count.marked { display: none; }
 }
 
 /* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */
