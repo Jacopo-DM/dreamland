@@ -1,0 +1,96 @@
+"""Tests of the helpers for an app's own tests."""
+
+import http.client
+import json
+from http import HTTPStatus
+from pathlib import Path
+from typing import override
+from urllib.parse import urlsplit
+
+import pytest
+
+from dreamland import LocalApp, Page, Text, UserError, testing
+
+
+class Counter(LocalApp):
+    count: int = 0
+
+    @override
+    def page(self) -> Page:
+        return Page("Counter", Text(str(self.count)))
+
+
+def _refuse() -> None:
+    message = "Not now."
+    raise UserError(message)
+
+
+def _crash() -> None:
+    message = "oh no"
+    raise ValueError(message)
+
+
+def _get(url: str, path: str) -> tuple[int, str]:
+    connection = http.client.HTTPConnection(urlsplit(url).netloc, timeout=10)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return response.status, response.read().decode()
+    finally:
+        connection.close()
+
+
+def test_serving() -> None:
+    """The address answers with the app's page until the block ends."""
+    with testing.serving(Counter()) as url:
+        status, page = _get(url, "/")
+        assert status == HTTPStatus.OK
+        # The page is that of the file that defines the app.
+        assert "<title>test_testing</title>" in page
+        assert _get(url, "/files/a.txt")[0] == HTTPStatus.NOT_FOUND
+    with pytest.raises(OSError, match="refused"):
+        _get(url, "/")
+
+
+def test_serving_saves(tmp_path: Path) -> None:
+    """A change in the served app goes to the file that the test names."""
+    app = Counter()
+    file = tmp_path / "data.json"
+    with testing.serving(app, data=file), app.change():
+        app.count = 3
+    assert json.loads(file.read_text()) == {"count": 3}
+    assert app.page() == Page("Counter", Text("3"))
+
+
+def _fail_while_serving(found: list[str]) -> None:
+    with testing.serving(Counter()) as url:
+        found.append(url)
+        raise ZeroDivisionError
+
+
+def test_serving_ends_after_error() -> None:
+    """The server stops when the block raises."""
+    found: list[str] = []
+    with pytest.raises(ZeroDivisionError):
+        _fail_while_serving(found)
+    with pytest.raises(OSError, match="refused"):
+        _get(found[0], "/")
+
+
+def test_serving_files(tmp_path: Path) -> None:
+    """The page has the files of the folder next to the file that is named."""
+    files = tmp_path / "mine"
+    files.mkdir()
+    (files / "a.txt").write_text("hello")
+    with testing.serving(Counter(), file=tmp_path / "mine.py") as url:
+        assert _get(url, "/files/a.txt") == (HTTPStatus.OK, "hello")
+
+
+def test_start() -> None:
+    """The work in the background starts, and its errors can be read."""
+    app = Counter()
+    app.in_background(_refuse)
+    app.in_background(_crash)
+    errors = testing.start(app)
+    found = sorted(errors.get(timeout=10) for _ in range(2))
+    assert found == ["Not now.", "ValueError: oh no"]

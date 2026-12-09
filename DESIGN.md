@@ -305,6 +305,14 @@ The stylesheet is split too, and `npm --prefix web run build` joins its files. T
 
 While you work on a change, run `uv run pytest -n 4 --no-cov -k "not webkit"`, which uses four processes (pytest-xdist) and, of the two browsers, only Chromium. Before a merge, run everything with `uv run pytest -n 4`, which also uses WebKit and checks the coverage. The user chose this on 2026-12-08, to make the tests faster, and allowed pytest-xdist for it. Each process opens its own browsers, so on a busy Mac a test must not count on an answer within a second.
 
+### Helpers for an app's tests
+
+The module `dreamland.testing` is for the tests that the author of a `LocalApp` writes for their own app. It has two functions. `serving(app)` serves the app on a free port until the `with` block ends, and the value after `as` is the address that the test's browser opens. `start(app)` starts the work that the app gave to its method `in_background`, with no browser and no web server, and returns a queue with the text of each error of that work.
+
+On 2026-12-09 two apps depended on dreamland, and each had written `serving` itself, from dreamland's modules `bundle`, `local` and `server`, which an app's author is not meant to import. One of them also called `attach`, a method that every `LocalApp` has for dreamland's own use, to read the errors of its background work. `start` replaces the call of `attach`.
+
+The module is part of the package and imports no test tool, so pydantic stays the package's only dependency, and a test opens the address with the browser tool that its project already has. Both functions take an app that the test already made, not its class, because a test often first gives the app a fake of a slow service or of one outside the computer. `start` returns a queue and not a list, because the work runs in other threads. `get(timeout=10)` waits for the next error, but a list could still be empty when the test reads it.
+
 ### Name
 
 The library is called dreamland, after a nickname for Area 51, to go with

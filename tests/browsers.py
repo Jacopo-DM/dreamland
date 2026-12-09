@@ -12,8 +12,12 @@ loop too. Each test gets a context of its own, which keeps its data apart.
 import asyncio
 import sys
 from collections.abc import AsyncGenerator, Coroutine, Generator
-from contextlib import AsyncExitStack, asynccontextmanager, contextmanager
-from functools import partial
+from contextlib import (
+    AbstractContextManager,
+    AsyncExitStack,
+    asynccontextmanager,
+    contextmanager,
+)
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -26,7 +30,7 @@ from playwright.async_api import (
     expect,
 )
 
-from dreamland import LocalApp, bundle, local, pyodide, server
+from dreamland import LocalApp, bundle, pyodide, server, testing
 
 FILES = Path.home() / ".cache" / "dreamland" / f"pyodide-{pyodide.VERSION}"
 TIMEOUT = 20_000
@@ -94,21 +98,10 @@ async def blank_page(name: str) -> AsyncGenerator[Page]:
         yield await context.new_page()
 
 
-@contextmanager
 def serve_app(
     app: LocalApp, folder: Path, file: Path = ANY_APP
-) -> Generator[str]:
-    (folder / "page").mkdir()
-    bundle.build(file, None, folder / "page")
-    begin = partial(local.LocalSession, app, folder / "data.json")
-    with server.for_app(begin, folder / "page", 0) as web:
-        thread = Thread(target=web.serve_forever, args=(POLL,))
-        thread.start()
-        try:
-            yield f"http://localhost:{web.server_port}"
-        finally:
-            web.shutdown()
-            thread.join()
+) -> AbstractContextManager[str]:
+    return testing.serving(app, data=folder / "data.json", file=file)
 
 
 @asynccontextmanager
