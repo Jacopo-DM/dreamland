@@ -510,7 +510,7 @@ How the parts follow the look:
 | 2026-12-07 | installed-apps | Passed. The app works on the Mac and on the iPhone. Ten starts on an iPhone took 1.22 s to 1.29 s, limit 5 s, none failed. |
 | 2026-12-07 | local-python | Passed. The example app `examples/downloads.py` was tried on a Linux computer, through `ssh -L`, and as a Mac app. A pretend download went on while the window was closed, and the list was still there after a restart. No Python of the app ran on after it quit. |
 | 2026-12-07 | data that cannot be read or saved | Passed. In the iPhone simulator, the to-do app shows an error and a "Try again" button each time: `docs/data_errors/`. |
-| 2026-12-08 | restructure | Passed. Files over 400 lines went from 6 to 2, files that import more than five others from 2 to 0, and the most imports in one file from 9 to 5. All 425 tests passed, and none of them changed. |
+| 2026-12-08 | restructure | Passed. Files over 400 lines went from 6 to 2, files that import more than five others from 2 to 0, and the most imports in one file from 9 to 5 (`uv run python tools/measure.py`). The code grew from 44 files with 10,979 lines to 65 with 11,387, and had no copied lines before or after. All 425 tests passed, and none of them changed. |
 
 ## Gotchas
 
