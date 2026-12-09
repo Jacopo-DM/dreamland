@@ -149,3 +149,30 @@ def test_open(browser: str, tmp_path: Path) -> None:
         await expect(problem).to_have_count(0)
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_copy_in_message(browser: str, tmp_path: Path) -> None:
+    """A message can copy its text and stays on screen after the copy."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def fail() -> None:
+            app.show("It broke", CopyButton("Copy error", TEXT), kind="error")
+
+        box = TextBox("Paste", text="", kind="lines", on_enter=app.hear)
+        return [Button("Break", fail), box]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Break").click()
+        problem = tab.get_by_role("alert")
+        await problem.get_by_role("button", name="Copy error").click()
+        await expect(
+            problem.get_by_role("button", name="Copied")
+        ).to_be_visible()
+        await expect(problem).to_contain_text("It broke")
+        box = tab.get_by_role("textbox", name="Paste")
+        await box.click()
+        await tab.keyboard.press("ControlOrMeta+v")
+        await expect(box).to_have_value(TEXT)
+
+    run(browser, tmp_path, build, check)

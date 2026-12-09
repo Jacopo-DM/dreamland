@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import SerializeAsAny
 
 from dreamland.parts.base import Key, OnPress, OnText, Part, Row, lines
-from dreamland.parts.buttons import Button, Link
+from dreamland.parts.buttons import Button, CopyButton, Link
 from dreamland.parts.frame import Frame
 from dreamland.parts.holders import Section
 from dreamland.parts.inputs import TextBox
@@ -61,13 +61,13 @@ class Message(Part):
     """A text over the page, which stays until a button is pressed."""
 
     text: str
-    buttons: tuple[Button, ...]
+    buttons: tuple[Button | CopyButton, ...]
     kind: Literal["normal", "good", "warning", "error"]
 
     def __init__(
         self,
         text: str,
-        *buttons: Button,
+        *buttons: Button | CopyButton,
         kind: Literal["normal", "good", "warning", "error"] = "normal",
     ) -> None:
         super().__init__(text=text, buttons=buttons, kind=kind)

@@ -84,7 +84,7 @@ export interface Link {
 
 export interface Message {
     text: string;
-    buttons: Button[];
+    buttons: (Button | CopyButton)[];
     kind: "normal" | "good" | "warning" | "error";
 }
 

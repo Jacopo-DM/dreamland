@@ -4,7 +4,7 @@ from typing import ClassVar, override
 
 import pytest
 
-from dreamland import App, Button, LocalApp, Page, Record
+from dreamland import App, Button, CopyButton, LocalApp, Page, Record
 
 
 class Empty(App):
@@ -26,10 +26,23 @@ def test_show(press: int, expected: list[str]) -> None:
     app.show("Deleted", Button("Undo", lambda: done.append("undone")))
     message = app.message
     assert message is not None
-    message.buttons[press].on_press()
+    button = message.buttons[press]
+    assert isinstance(button, Button)
+    button.on_press()
     assert done == expected
     assert app.message is None
     assert app.page().title == "Empty"
+
+
+def test_show_copy() -> None:
+    """A copy button stays as it is, before the button that dismisses."""
+    app = Empty()
+    copy = CopyButton("Copy error", "Traceback")
+    app.show("It broke", copy, kind="error")
+    message = app.message
+    assert message is not None
+    assert message.buttons[0] is copy
+    assert [each.text for each in message.buttons] == ["Copy error", "Dismiss"]
 
 
 def _define(base: type[App], name: str) -> type:

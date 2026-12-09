@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
-from dreamland.parts import Button, Message, Page
+from dreamland.parts import Button, CopyButton, Message, Page
 
 _logger = logging.getLogger(__name__)
 
@@ -113,7 +113,7 @@ class App(BaseModel):
     def show(
         self,
         text: str,
-        *buttons: Button,
+        *buttons: Button | CopyButton,
         kind: Literal["normal", "good", "warning", "error"] = "normal",
     ) -> None:
         """Show a message, in place of the last one, until a button is pressed.
@@ -122,8 +122,9 @@ class App(BaseModel):
         ----------
         text : str
             What it says.
-        *buttons : Button
-            Its buttons, next to the one that only dismisses it.
+        *buttons : Button | CopyButton
+            Its buttons, next to the one that only dismisses it. A copy button
+            leaves the message on screen, so it can copy an error's text.
         kind : Literal["normal", "good", "warning", "error"]
             "good" for something that worked, "warning" for something that the
             user should look at, and "error" for something that failed.
@@ -135,7 +136,12 @@ class App(BaseModel):
 
         self._message = Message(
             text,
-            *(Button(each.text, partial(press, each)) for each in buttons),
+            *(
+                each
+                if isinstance(each, CopyButton)
+                else Button(each.text, partial(press, each))
+                for each in buttons
+            ),
             Button("Dismiss", self._dismiss),
             kind=kind,
         )

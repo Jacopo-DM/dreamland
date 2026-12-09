@@ -12,7 +12,7 @@ computer, and the page sends it what the user does.
 | `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 144 |
 | `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
 | `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Calls`, the functions that a page can call. The table below has its files | `model` | 1409 |
-| `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()`, `in_background()`, `every()` and `redraw()` for work that changes the page by itself, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code. For dreamland itself it has `host_of(app)`, which gives the `Host` of a `LocalApp`: its lock, its open tabs and its background work | `parts` | 365 |
+| `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()`, `in_background()`, `every()` and `redraw()` for work that changes the page by itself, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code. For dreamland itself it has `host_of(app)`, which gives the `Host` of a `LocalApp`: its lock, its open tabs and its background work | `parts` | 372 |
 | `session.py` | `find(module_name)`, which finds the app in a module, `read(app, saved)`, which makes it with its saved data, `start(module_name, saved)`, which starts it, and `Session`, what the web page calls: it sends an `Event` and gets a `Reply` | `app`, `model`, `parts` | 220 |
 | `pyodide.py` | `fetch(folder)`, which downloads Pyodide, and `VERSION` | `model` | 83 |
 | `theme.py` | `Theme`, the colours, font and sizes of the dark look, its `css(root)`, and `Silver` and `Ivory`, the same for the two light looks | `model` | 123 |
@@ -45,7 +45,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds | `base`, `buttons`, `texts` | 199 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
-| `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 201 |
+| `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 210 |
 
 ## The parts on screen, `web/src/` (TypeScript)
 
