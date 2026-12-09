@@ -14,11 +14,13 @@ from pydantic import Field
 from dreamland import (
     Button,
     Frame,
+    Link,
     LocalApp,
     Page,
     Question,
     Search,
     Section,
+    Sidebar,
     Text,
     TextBox,
     UserError,
@@ -27,6 +29,8 @@ from dreamland import (
 
 WIDE: ViewportSize = {"width": 1200, "height": 800}
 PHONE: ViewportSize = {"width": 390, "height": 700}
+# The most space between the header and what is below it.
+GAP = 40
 OPTIONS = {"a": "Red apple", "b": "Green apple", "c": "Pear <b>"}
 OUTLINE = Path(__file__).parents[1] / "examples" / "outline.py"
 
@@ -34,6 +38,8 @@ OUTLINE = Path(__file__).parents[1] / "examples" / "outline.py"
 class Paneled(LocalApp):
     fill: bool = False
     side: bool = True
+    rows: int = 60
+    sidebar: bool = False
     over: str = ""
     heard: list[str] = Field(default_factory=list)
 
@@ -45,9 +51,10 @@ class Paneled(LocalApp):
             "Paneled",
             Button("Press", lambda: self.hear("press")),
             TextBox("Plain", on_enter=self.hear),
-            *(() if self.fill else (Text("row\n" * 60),)),
+            *(() if self.fill else (Text("row\n" * self.rows),)),
             fill=frame if self.fill else None,
             side=Section("Panel", lines) if self.side else None,
+            sidebar=Sidebar("Menu", Link("Home")) if self.sidebar else None,
             over=self.build_over(),
         )
 
@@ -124,6 +131,20 @@ def test_side(browser: str, tmp_path: Path) -> None:
         assert width == PHONE["width"]
 
     run(browser, tmp_path, Paneled(), check)
+
+
+@in_each_browser
+def test_short_page_beside(browser: str, tmp_path: Path) -> None:
+    """A short page beside the panel starts right below its header."""
+
+    async def check(tab: Tab) -> None:
+        header = await place(tab, "main > header")
+        main = await place(tab, "main > div")
+        side = await place(tab, "aside")
+        assert main[1] - (header[1] + header[3]) < GAP
+        assert side[1] - (header[1] + header[3]) < GAP
+
+    run(browser, tmp_path, Paneled(rows=1, sidebar=True), check)
 
 
 @in_each_browser

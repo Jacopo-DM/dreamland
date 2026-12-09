@@ -620,7 +620,7 @@ main.window {
 /* In the bar, a text is only as wide as the space that the rest leaves. */
 .window > header > .text { flex: 0 1 auto; }
 
-main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 var(--between); max-width: 1100px; align-items: start; }
+main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 var(--between); max-width: 1100px; align-items: start; align-content: start; }
 
 .beside > header { grid-column: 1/-1; }
 
