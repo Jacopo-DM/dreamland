@@ -3,7 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 
 import { PopupView } from "./inputs";
-import { readLook, readSize, writeLook, writeSize } from "./store";
+import { readLook, readSize, subscribeLook, writeLook, writeSize } from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
 const looks: [look: string, text: string, icon: string][] = [
@@ -18,15 +18,6 @@ function choose(look: string) {
     dispatchEvent(new Event("look"));
 }
 
-function subscribe(listener: () => void) {
-    addEventListener("look", listener);
-    addEventListener("storage", listener);
-    return () => {
-        removeEventListener("look", listener);
-        removeEventListener("storage", listener);
-    };
-}
-
 const smallest = 5;
 const largest = 40;
 
@@ -37,7 +28,7 @@ function resize(size: number) {
 
 function SizeView() {
     const id = useId();
-    const size = useSyncExternalStore(subscribe, readSize);
+    const size = useSyncExternalStore(subscribeLook, readSize);
     // What the user is typing, which may not be a size yet.
     const [typed, type] = useState<string>();
 
@@ -68,7 +59,7 @@ function SizeView() {
 }
 
 export function LookSwitch() {
-    const chosen = useSyncExternalStore(subscribe, readLook);
+    const chosen = useSyncExternalStore(subscribeLook, readLook);
     const icon = looks.find(([look]) => look === chosen)?.[2];
     return (
         <div className="look">

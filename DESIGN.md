@@ -261,7 +261,7 @@ At Same as the device, a device that is set to light shows the light look that t
 
 If the switch is at Same as the device and the Mac changes from dark to light while the app is open, the app changes too. All text is readable in all three looks, and the colours of the dark look do not change. A page in a `Frame` changes its colours without loading again.
 
-The same menu has the size of the text, from 5 to 40 points with a step of 1, and 14 at first. A point is a CSS pixel, as on the Mac. The app remembers the size as it does the look. At 14, the text of a page has 14 pixels, or 15 on a phone, and everything else that is written grows or shrinks in proportion. What holds text grows with large letters, but does not shrink with small ones. Three things keep their size: the menu itself, so that its buttons stay under the pointer, the folded sidebar, and the page in a `Frame`.
+The same menu has the size of the text, from 5 to 40 points with a step of 1, and 14 at first. A point is a CSS pixel, as on the Mac. The app remembers the size as it does the look. At 14, the text of a page has 14 pixels, or 15 on a phone, and everything else that is written grows or shrinks in proportion. What holds text grows with large letters, but does not shrink with small ones. The user wanted every size of text to follow this one (2026-12-09). Two things do not: the menu itself, so that its buttons stay under the pointer and stay readable, and the page in a `Frame`, which has its own styles.
 
 An app cannot set colours of its own yet. These were turned down: an almost white look, a row of three icons at the top right, the same row at the bottom of the sidebar, one look per app, set in its code, and one look for all apps.
 

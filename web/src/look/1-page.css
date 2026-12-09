@@ -90,7 +90,7 @@ main > header > form { flex: 0 1 260px; }
 .look svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* The sidebar is as wide as its longest name, up to a limit. */
-.app { --sidebar: max(300px, min(calc(300px * var(--grow)), 40vw)); display: grid; grid-template-columns: fit-content(var(--sidebar)) minmax(0, 1fr); }
+.app { --folded: calc(67px * var(--grow)); --sidebar: max(300px, min(calc(300px * var(--grow)), 40vw)); display: grid; grid-template-columns: fit-content(var(--sidebar)) minmax(0, 1fr); }
 
 /* Without this, the space around a narrow page would shrink it. */
 .app > main { width: 100%; }
@@ -158,20 +158,21 @@ main > header > form { flex: 0 1 260px; }
 
 /* Folded, the sidebar is a column of icons. A phone has tabs instead, in 6-phone.css. */
 @media not all and (max-width: 700px) and (pointer: coarse) {
-    .sidebar.folded { min-width: 0; width: 67px; padding-inline: 8px; scrollbar-width: none; }
+    .sidebar.folded { min-width: 0; width: var(--folded); padding-inline: 8px; scrollbar-width: none; }
     .folded .name { display: none; }
+    .sidebar.folded header button { width: 100%; }
     .folded .label { margin: 12px 0; padding: 0; font-size: 0; }
     .sidebar.folded a { justify-content: center; padding: 0; }
-    .sidebar.folded a > .letter { display: block; font-size: 16px; }
+    .sidebar.folded a > .letter { display: block; font-size: calc(16px * var(--scale)); }
     /* Only for those who cannot see. */
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; height: 16px; padding: 0 3px; background: var(--button); font-size: 9px; }
+    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: calc(18px * var(--grow)); height: calc(16px * var(--grow)); padding: 0 3px; background: var(--button); font-size: calc(9px * var(--scale)); }
     .sidebar.folded .count.tick { background: none; }
 }
 
 /* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */
 @media (max-width: 900px) {
-    .app { grid-template-columns: 67px minmax(0, 1fr); }
+    .app { grid-template-columns: var(--folded) minmax(0, 1fr); }
     .sidebar:not(.folded) {
         z-index: 1; width: max-content; max-width: min(var(--sidebar), calc(100vw - 48px));
         background: var(--page); box-shadow: 6px 0 24px rgb(from var(--shadow) r g b / .5);

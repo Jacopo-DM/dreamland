@@ -1,10 +1,11 @@
 // The charts, and what shows how much is done.
 
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 
+import { readSize, subscribeLook } from "./store";
 import { type AreaChart, type BarChart, type LineChart, type ProgressBar, type ProgressRing } from "./types";
 
-const SIZE = { width: 400, left: 34, right: 10, top: 12 };
+const SIZE = { width: 400, left: 34, right: 10, top: 12, bottom: 28 };
 
 // A round number of at least `most`, which three steps divide well.
 function roundUp(most: number): number {
@@ -21,7 +22,10 @@ function short(value: number): string {
 export function LineChartView({ part: { label, lines, marks } }: { part: LineChart }) {
     const fill = useId();
     const height = 150;
-    const { width, left, right, top } = SIZE;
+    // The space around the lines grows with the letters in it, as --grow in 1-page.css.
+    const grow = Math.max(1, useSyncExternalStore(subscribeLook, readSize) / 14);
+    const { width, right } = SIZE;
+    const [left, top, bottom] = [SIZE.left * grow, SIZE.top * grow, SIZE.bottom * grow];
     const high = roundUp(Math.max(0, ...lines.flatMap(([, values]) => values)));
     const inside = width - left - right;
     const x = (index: number) => left + (marks.length < 2 ? inside / 2 : index * inside / (marks.length - 1));
@@ -34,7 +38,7 @@ export function LineChartView({ part: { label, lines, marks } }: { part: LineCha
             <figcaption>
                 {lines.map(([name], index) => <span key={name} className={`line-${index}`}><i />{name}</span>)}
             </figcaption>
-            <svg viewBox={`0 0 ${width} ${height + 40}`} role="img" aria-label={`${label}: ${told}`}>
+            <svg viewBox={`0 0 ${width} ${top + height + bottom}`} role="img" aria-label={`${label}: ${told}`}>
                 <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
                     <stop className="top" offset="0" />
                     <stop className="bottom" offset="1" />
@@ -42,12 +46,12 @@ export function LineChartView({ part: { label, lines, marks } }: { part: LineCha
                 {[0, 1, 2, 3].map((step) => (
                     <g key={step}>
                         <path d={`M${left} ${y(high * step / 3)}H${width - right}`} />
-                        <text x={left - 8} y={y(high * step / 3) + 4} textAnchor="end">{short(high * step / 3)}</text>
+                        <text x={left - 8} y={y(high * step / 3) + 4 * grow} textAnchor="end">{short(high * step / 3)}</text>
                     </g>
                 ))}
                 {marks.map((mark, index) => (
                     <text
-                        key={index} x={x(index)} y={height + 34}
+                        key={index} x={x(index)} y={top + height + 22 * grow}
                         textAnchor={marks.length > 1 && index === marks.length - 1 ? "end" : index === 0 ? "start" : "middle"}
                     >
                         {mark}

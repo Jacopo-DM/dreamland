@@ -65,6 +65,16 @@ export function writeSize(size: number) {
     else tellShell({ size });
 }
 
+/** Calls the listener when the look or the size of the text may have changed, in this tab or in another one. */
+export function subscribeLook(listener: () => void) {
+    addEventListener("look", listener);
+    addEventListener("storage", listener);
+    return () => {
+        removeEventListener("look", listener);
+        removeEventListener("storage", listener);
+    };
+}
+
 function tellShell(chosen: Look) {
     window.dreamlandLook = { ...window.dreamlandLook, ...chosen };
     // As below, main.tsx shows an error.
