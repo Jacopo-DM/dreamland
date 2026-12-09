@@ -46,6 +46,11 @@ class Sidebar(Part):
             groups=tuple(each for each in links if isinstance(each, LinkGroup)),
             lit=lit,
         )
+        grouped = (link for group in self.groups for link in group.links)
+        pages = {link.page for link in (*self.links, *grouped)}
+        if lit is not None and lit not in pages:
+            message = f"{title!r} has no link to {lit!r}"
+            raise ValueError(message)
 
 
 class Message(Part):

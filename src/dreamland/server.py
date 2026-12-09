@@ -86,7 +86,8 @@ class _AppHandler(_FileHandler):
         address = unquote(urlsplit(path).path)
         if isinstance(self._app, LocalSession) and address.startswith(FILES):
             file = self._app.files.get(address.removeprefix(FILES))
-            if file is not None:
+            # The base class would list what a folder holds.
+            if file is not None and not file.is_dir():
                 return str(file)
         return super().translate_path(path)
 

@@ -539,6 +539,36 @@ def test_more_files(
     assert browser.urls == []
 
 
+def test_folder_in_more_files(
+    port: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A folder that an app gives its page shows nothing of what it holds."""
+    folder = tmp_path / "elsewhere"
+    folder.mkdir()
+    (folder / "secret").write_bytes(b"secret")
+    (folder / "shown").mkdir()
+    (folder / "shown" / "index.html").write_bytes(b"secret")
+    app = hello(tmp_path, monkeypatch)
+    files = {"a": folder, "b/": folder, "c/": folder / "shown"}
+    monkeypatch.setattr(app, "more_files", files)
+    until = Event()
+    data = tmp_path / "data.json"
+    begin = partial(
+        start.serve, app, port=port, data=data, browser=False, until=until
+    )
+    thread = Thread(target=begin)
+    thread.start()
+    try:
+        first_reply(port)
+        for path in ("a", "a/", "b", "b/", "b/secret", "c/"):
+            status, text = fetch(port, f"/files/{path}")
+            assert status == HTTPStatus.NOT_FOUND
+            assert b"secret" not in text
+    finally:
+        until.set()
+        thread.join(10)
+
+
 def fetch(port: int, path: str) -> tuple[int, bytes]:
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     try:

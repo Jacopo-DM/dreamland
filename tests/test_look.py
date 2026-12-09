@@ -548,3 +548,12 @@ def test_long_name_in_the_sidebar(browser: str, tmp_path: Path) -> None:
         assert endless[0] == WIDEST
 
     run(browser, tmp_path, build, check, pages)
+
+
+def test_unknown_lit() -> None:
+    """A sidebar lights only a link that it has."""
+    links = (Link("Home"), LinkGroup("More", Link("One", "one")))
+    for page in ("", "one", None):
+        assert Sidebar("Sample", *links, lit=page).lit == page
+    with pytest.raises(ValueError, match="'Sample' has no link to 'two'"):
+        Sidebar("Sample", *links, lit="two")
