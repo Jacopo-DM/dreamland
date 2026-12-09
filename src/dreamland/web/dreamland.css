@@ -452,7 +452,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .lines figcaption .line-2 i { color: var(--third); }
 
-.lines svg { display: block; width: 100%; max-width: calc(640px * var(--grow)); margin: 0 auto; overflow: visible; }
+.lines svg { display: block; width: 100%; max-width: 640px; margin: 0 auto; overflow: visible; }
 
 .lines svg path { stroke: var(--edge); }
 
@@ -671,7 +671,7 @@ button.delete { border: 1px solid var(--error); background: none; box-shadow: no
 
 button:is(.quiet, .delete):active { background: var(--hollow); box-shadow: var(--sunk); }
 
-button:disabled { box-shadow: none; opacity: .45; cursor: default; }
+button:is(:disabled, [aria-disabled=true]) { box-shadow: none; opacity: .45; cursor: default; }
 
 /* The arrow is drawn with two fades, as in a dropdown. */
 button.opener {

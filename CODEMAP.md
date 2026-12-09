@@ -57,7 +57,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
   returns the Python `Session`.
 - `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
 - `page.tsx` (278 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
-- `switch.tsx` (83 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
+- `switch.tsx` (84 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (398 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx` and `types.ts`.
 - `inputs.tsx` (311 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.

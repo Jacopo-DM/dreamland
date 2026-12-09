@@ -201,10 +201,14 @@ def test_text_size_chart(browser: str, tmp_path: Path) -> None:
         letters = tab.locator("svg text").first
         await expect(line).to_have_attribute("points", "34,162 390,37")
         await expect(letters).to_have_css("font-size", "11px")
+        drawing = tab.locator("svg[role=img]")
+        width = (await box(drawing))["width"]
         await tab.get_by_role("button", name="Light or dark").click()
         await tab.get_by_label("Text size").fill("28")
         await expect(line).to_have_attribute("points", "68,174 390,49")
         await expect(letters).to_have_css("font-size", "22px")
+        # A wider drawing would stretch the letters too.
+        assert (await box(drawing))["width"] == width
 
     run(browser, tmp_path, build, check)
 

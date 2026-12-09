@@ -29,7 +29,7 @@ button.delete { border: 1px solid var(--error); background: none; box-shadow: no
 
 button:is(.quiet, .delete):active { background: var(--hollow); box-shadow: var(--sunk); }
 
-button:disabled { box-shadow: none; opacity: .45; cursor: default; }
+button:is(:disabled, [aria-disabled=true]) { box-shadow: none; opacity: .45; cursor: default; }
 
 /* The arrow is drawn with two fades, as in a dropdown. */
 button.opener {

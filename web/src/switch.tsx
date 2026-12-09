@@ -26,6 +26,7 @@ function resize(size: number) {
     dispatchEvent(new Event("look"));
 }
 
+// The buttons use aria-disabled, because a button that turns disabled loses the keyboard's focus.
 function SizeView() {
     const id = useId();
     const size = useSyncExternalStore(subscribeLook, readSize);
@@ -40,7 +41,7 @@ function SizeView() {
     return (
         <div className="size">
             <label htmlFor={id}>Text size</label>
-            <button type="button" aria-label="Smaller text" disabled={size <= smallest} onClick={() => resize(size - 1)}>−</button>
+            <button type="button" aria-label="Smaller text" aria-disabled={size <= smallest} onClick={() => resize(size - 1)}>−</button>
             <input
                 id={id} type="number" min={smallest} max={largest} step={1} value={typed ?? size}
                 onChange={({ target }) => {
@@ -53,7 +54,7 @@ function SizeView() {
                     if (key === "Enter") finish();
                 }}
             />
-            <button type="button" aria-label="Larger text" disabled={size >= largest} onClick={() => resize(size + 1)}>+</button>
+            <button type="button" aria-label="Larger text" aria-disabled={size >= largest} onClick={() => resize(size + 1)}>+</button>
         </div>
     );
 }
