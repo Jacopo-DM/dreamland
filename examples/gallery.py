@@ -129,9 +129,6 @@ class Gallery(LocalApp):
     def press_line(self, line: int) -> None:
         self.show(f"You pressed line {line}.")
 
-    def tick(self) -> None:
-        self.read = not self.read
-
     # --- The examples --- #
 
     def groups(self) -> dict[str, tuple[Part, ...]]:
@@ -205,7 +202,7 @@ class Gallery(LocalApp):
             Checkbox(
                 "Read it",
                 checked=self.read,
-                on_press=self.tick,
+                on_change=partial(setattr, self, "read"),
                 note="Until Friday",
             ),
             Dropdown(

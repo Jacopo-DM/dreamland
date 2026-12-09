@@ -317,14 +317,15 @@ TextBox("Title", text=self.title, on_enter=self.set_title)
 
 A text that can be ticked, with a smaller note below it.
 
-One of kind "task" is struck through when it is ticked. One of kind
+`on_change` gets True when the user ticks it, and False when they untick
+it. One of kind "task" is struck through when it is ticked. One of kind
 "switch" looks like a switch that is on or off.
 
 ```python
 Checkbox(
     "Read it",
     checked=self.read,
-    on_press=self.tick,
+    on_change=partial(setattr, self, "read"),
     note="Until Friday",
 )
 ```

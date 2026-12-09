@@ -21,9 +21,6 @@ class Task(Record):
     text: str
     done: bool = False
 
-    def tick(self) -> None:
-        self.done = not self.done
-
 
 class Todo(App):
     tasks: list[Task] = Field(default_factory=list)
@@ -36,7 +33,11 @@ class Todo(App):
             TextBox("New task", button="Add", on_enter=self.add),
             List(
                 (
-                    Checkbox(task.text, checked=task.done, on_press=task.tick),
+                    Checkbox(
+                        task.text,
+                        checked=task.done,
+                        on_change=partial(setattr, task, "done"),
+                    ),
                     Button("Delete", partial(self.delete, task), kind="remove"),
                 )
                 for task in tasks

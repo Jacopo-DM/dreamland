@@ -117,15 +117,17 @@ def test_checkbox(browser: str, tmp_path: Path) -> None:
                 "Cats",
                 note="1:05",
                 checked=True,
-                on_press=partial(app.hear, "tick"),
+                on_change=lambda ticked: app.hear(f"{ticked}"),
                 kind="choice",
             )
         ]
 
-    async def check(tab: Tab, _: Sample) -> None:
+    async def check(tab: Tab, app: Sample) -> None:
         text = tab.get_by_text("Cats")
         await expect(text).to_have_css("text-decoration-line", "none")
         await expect(tab.get_by_text("1:05")).to_be_visible()
+        await text.click()
+        await heard(tab, app, "False")
 
     run(browser, tmp_path, build, check)
 

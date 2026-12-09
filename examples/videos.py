@@ -195,7 +195,7 @@ class Videos(LocalApp):
                 Checkbox(
                     "Subtitles in",
                     checked=choices.subtitles,
-                    on_press=self.tick_subtitles,
+                    on_change=partial(setattr, choices, "subtitles"),
                     kind="choice",
                 ),
                 TextBox(
@@ -257,7 +257,7 @@ class Videos(LocalApp):
                 flag,
                 note=option.help,
                 checked=bool(value),
-                on_press=lambda: change("" if value else "yes"),
+                on_change=lambda on: change("yes" if on else ""),
                 kind="choice",
             )
         control: Part
@@ -291,7 +291,7 @@ class Videos(LocalApp):
                     Checkbox(
                         "All videos",
                         checked=len(ticked) == len(self.videos),
-                        on_press=self.tick_all,
+                        on_change=lambda on: self.tick_all(ticked=on),
                         kind="choice",
                     ),
                     Button(
@@ -305,9 +305,7 @@ class Videos(LocalApp):
                             video.title,
                             note="Needs a sign-in" if video.private else "",
                             checked=video.ticked,
-                            on_press=partial(
-                                setattr, video, "ticked", not video.ticked
-                            ),
+                            on_change=partial(setattr, video, "ticked"),
                             kind="choice",
                         ),
                         Text(video.length, kind="quiet"),
@@ -401,8 +399,7 @@ class Videos(LocalApp):
                 Video(title="My diary", length="3:00", private=True),
             ]
 
-    def tick_all(self) -> None:
-        ticked = not all(video.ticked for video in self.videos)
+    def tick_all(self, *, ticked: bool) -> None:
         for video in self.videos:
             video.ticked = ticked
 
@@ -465,9 +462,6 @@ class Videos(LocalApp):
     def sign_in(self, download: Download) -> None:
         self._signed_in = True
         self._restart(download)
-
-    def tick_subtitles(self) -> None:
-        self.choices.subtitles = not self.choices.subtitles
 
     def set_languages(self, text: str) -> None:
         if not text.strip():

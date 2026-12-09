@@ -156,7 +156,7 @@ def test_controls(browser: str, tmp_path: Path) -> None:
             Checkbox(
                 "Auto",
                 checked=False,
-                on_press=lambda: app.hear("auto"),
+                on_change=lambda on: app.hear(f"auto {on}"),
                 kind="switch",
             ),
             Button("Off", lambda: app.hear("off"), enabled=False, key="o"),
@@ -195,7 +195,15 @@ def test_controls(browser: str, tmp_path: Path) -> None:
         await expect(copy).to_be_hidden()
         await tab.keyboard.press("Shift+ControlOrMeta+c")
         await expect(tab.get_by_text("heard 7")).to_be_visible()
-        assert app.heard == ["b", "on", "auto", "2.5", "10.0", "throw", "copy"]
+        assert app.heard == [
+            "b",
+            "on",
+            "auto True",
+            "2.5",
+            "10.0",
+            "throw",
+            "copy",
+        ]
 
     run(browser, tmp_path, build, check)
 

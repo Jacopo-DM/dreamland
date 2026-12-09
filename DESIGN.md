@@ -207,6 +207,7 @@ Details:
 - A `Fold` starts closed. Whether it is open is not saved.
 - A `Choice` of kind "boxes" has this look: no card, all boxes as wide as each other, and the chosen one filled with purple in place of the glowing marker. Tabs of kind "tabs" stay in one row that scrolls, which hides most of 15 options.
 - A `Choice` without `on_choose` opens pages, so that each option has an address. The new page's choice of the same name gets the focus, so that the arrow keys go on.
+- A `Checkbox` gives `on_change` its new value, as `Slider` does, so that an app need not work it out. Two quick presses before the page has changed ask for the same value.
 - A ticked `Checkbox` is struck through only if its kind is "task", which is the default, because the to-do app has it. This example uses the kind "choice".
 
 A `Picture`, such as that of a video, is a file of the app or an `https://` address. The example only pretends to pick a folder, because dreamland does not open the Mac's window for that.

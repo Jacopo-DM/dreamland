@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from dreamland import Button, Checkbox, List, Page, TextBox
 
 if TYPE_CHECKING:
@@ -14,7 +16,9 @@ def test_calls() -> None:
     page = Page(
         "Two boxes",
         TextBox("One", button="Send", on_enter=lambda _: None),
-        List([Checkbox("Tick", checked=False, on_press=heard.clear)]),
+        List([
+            Checkbox("Tick", checked=False, on_change=lambda _: heard.clear())
+        ]),
         TextBox("Two", button="Send", on_enter=heard.append),
     )
     calls: Calls = []
@@ -26,6 +30,20 @@ def test_calls() -> None:
     calls[1]("")
     calls[2]("hello")
     assert heard == ["hello"]
+
+
+@pytest.mark.parametrize("checked", [True, False])
+def test_checkbox(*, checked: bool) -> None:
+    """A checkbox says its new value, the opposite of what it showed."""
+    heard: list[bool] = []
+    calls: Calls = []
+    box = Checkbox("Tick", checked=checked, on_change=heard.append)
+    box.model_dump_json(context=calls)
+    (call,) = calls
+    call("")
+    # A second press before the page has changed asks for the same.
+    call("")
+    assert heard == [not checked, not checked]
 
 
 def test_list_ids() -> None:

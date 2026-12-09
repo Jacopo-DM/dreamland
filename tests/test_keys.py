@@ -61,7 +61,7 @@ class Keyed(LocalApp):
             Text(f"Pressed: {' '.join(self.pressed)}."),
             Button("Press", partial(self.press, "button")),
             Checkbox(
-                "Tick", checked=False, on_press=partial(self.press, "tick")
+                "Tick", checked=False, on_change=lambda _: self.press("tick")
             ),
             TextBox("Plain", on_enter=self.press),
             TextBox("Jump", text="old", on_enter=self.press, key="j"),

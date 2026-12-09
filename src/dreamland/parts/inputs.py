@@ -1,6 +1,7 @@
 """What the user types into or chooses from."""
 
 from collections.abc import Callable, Iterable, Mapping
+from functools import partial
 from typing import Literal
 
 from pydantic import SerializeAsAny
@@ -65,7 +66,8 @@ class TextBox(Part):
 class Checkbox(Part):
     """A text that can be ticked, with a smaller note below it.
 
-    One of kind "task" is struck through when it is ticked. One of kind
+    `on_change` gets True when the user ticks it, and False when they untick
+    it. One of kind "task" is struck through when it is ticked. One of kind
     "switch" looks like a switch that is on or off.
     """
 
@@ -81,12 +83,18 @@ class Checkbox(Part):
         text: str,
         *,
         checked: bool,
-        on_press: Callable[[], None],
+        on_change: Callable[[bool], None],
         note: str = "",
         kind: Literal["task", "choice", "switch"] = "task",
     ) -> None:
         super().__init__(
-            text=text, note=note, checked=checked, on_press=on_press, kind=kind
+            text=text,
+            note=note,
+            checked=checked,
+            # The page shows `checked` until the app changes it, so a press
+            # always asks for the opposite.
+            on_press=partial(on_change, not checked),
+            kind=kind,
         )
 
 

@@ -96,9 +96,6 @@ class Task(Record):
     when: str
     done: bool = False
 
-    def press(self) -> None:
-        self.done = not self.done
-
 
 class Look(LocalApp):
     tasks: list[Task] = pydantic.Field(
@@ -224,7 +221,9 @@ class Look(LocalApp):
             List({
                 task.id: (
                     Checkbox(
-                        task.title, checked=task.done, on_press=task.press
+                        task.title,
+                        checked=task.done,
+                        on_change=partial(setattr, task, "done"),
                     ),
                     Text(task.when, kind="quiet"),
                     Button(
@@ -387,7 +386,7 @@ class Look(LocalApp):
                 Checkbox(
                     "Run automatically",
                     checked=self.automatic,
-                    on_press=lambda: self.set("automatic", not self.automatic),
+                    on_change=partial(self.set, "automatic"),
                     kind="switch",
                 ),
             ),

@@ -39,7 +39,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `__init__.py` | the list of all that other modules use | the others | 100 |
 | `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other | `model` | 96 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base` | 146 |
-| `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 227 |
+| `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status` | `base` | 123 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
