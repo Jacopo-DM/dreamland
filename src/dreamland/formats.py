@@ -9,9 +9,11 @@ def clock(time: datetime, now: datetime | None = None) -> str:
     Parameters
     ----------
     time : datetime
-        The moment, which is shown in the computer's time zone.
+        The moment, which is shown in the computer's time zone. One without
+        a zone counts as a time of that zone.
     now : datetime | None
-        The moment that counts as now. Without it, the present moment.
+        The moment that counts as now, in any zone. Without it, the present
+        moment.
 
     Returns
     -------
@@ -37,7 +39,15 @@ def duration(seconds: float) -> str:
     -------
     str
         Such as "0:05", "1:05" and "1:00:00".
+
+    Raises
+    ------
+    ValueError
+        If the length is below 0, or not a number.
     """
+    if not seconds >= 0:
+        message = f"A duration cannot be {seconds} seconds."
+        raise ValueError(message)
     minutes, rest = divmod(int(seconds), 60)
     hours, minutes = divmod(minutes, 60)
     if hours:
