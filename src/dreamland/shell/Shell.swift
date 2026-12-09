@@ -54,7 +54,8 @@ enum Python {
     private static func run(_ folder: URL) async throws -> URL {
         let identifier = Bundle.main.bundleIdentifier!
         let data = URL.applicationSupportDirectory.appending(path: identifier)
-        try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: data, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let log = data.appending(path: "log.txt")
         try Data().write(to: log)
         let file = Bundle.main.infoDictionary?["DreamlandFile"] as? String ?? ""

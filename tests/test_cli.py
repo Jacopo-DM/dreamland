@@ -130,16 +130,29 @@ def test_install(
     app = tmp_path / "app.py"
     app.touch()
 
-    def put(file: Path, _pyodide: Path, device: install.Device) -> str:
+    def put(
+        file: Path,
+        _pyodide: Path,
+        device: install.Device,
+        *,
+        icon: Path | None,
+    ) -> str:
         if device == "iphone":
             message = "no iPhone"
             raise install.InstallError(message)
-        return f"{file.name} is installed"
+        return f"{file.name} is installed with {icon}"
 
     monkeypatch.setattr(install, "install", put)
     monkeypatch.setattr("sys.argv", ["dreamland", "install", str(app), "mac"])
     cli.main()
-    assert capsys.readouterr().out == "app.py is installed\n"
+    assert capsys.readouterr().out == "app.py is installed with None\n"
+    logo = tmp_path / "logo.png"
+    monkeypatch.setattr(
+        "sys.argv",
+        ["dreamland", "install", str(app), "mac", "--icon", str(logo)],
+    )
+    cli.main()
+    assert capsys.readouterr().out == f"app.py is installed with {logo}\n"
     monkeypatch.setattr(
         "sys.argv", ["dreamland", "install", str(app), "iphone"]
     )

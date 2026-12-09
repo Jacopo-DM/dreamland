@@ -7,7 +7,7 @@ import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
 import time
 from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
@@ -700,10 +700,10 @@ def test_hold(tmp_path: Path) -> None:
     with start.hold(data):
         assert start.runs(data)
         with (
+            ExitStack() as second,
             pytest.raises(start.AlreadyRuns, match="already runs"),
-            start.hold(data),
         ):
-            pass
+            second.enter_context(start.hold(data))
     assert not start.runs(data)
     private = 0o700
     assert data.parent.stat().st_mode & 0o777 == private
