@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import SerializeAsAny
 
-from dreamland.parts.base import Line, OnPress, Part, Row
+from dreamland.parts.base import Line, OnPress, Part, Row, row_parts
 from dreamland.parts.charts import check_share
 from dreamland.parts.texts import Status
 
@@ -24,9 +24,7 @@ class Branch(Part):
 
     def __init__(self, title: str, *rows: Row, done: int, total: int) -> None:
         check_share(f"The branch {title!r}", done, total)
-        lines = (
-            Line(row if isinstance(row, tuple) else (row,)) for row in rows
-        )
+        lines = (Line(row_parts(row)) for row in rows if row is not None)
         super().__init__(title=title, done=done, total=total, rows=tuple(lines))
 
 

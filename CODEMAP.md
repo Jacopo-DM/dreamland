@@ -37,14 +37,14 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | File in `parts/` | Holds | Uses | Lines |
 | --- | --- | --- | --- |
 | `__init__.py` | the list of all that other modules use | the others | 100 |
-| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other | `model` | 96 |
+| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None | `model` | 118 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base` | 146 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status` | `base` | 123 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
-| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel` | `base`, `buttons`, `texts` | 194 |
-| `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 122 |
+| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel` | `base`, `buttons`, `texts` | 199 |
+| `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 201 |
 
 ## The parts on screen, `web/src/` (TypeScript)

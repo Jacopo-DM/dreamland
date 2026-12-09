@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from dreamland import Button, Checkbox, List, Page, TextBox
+from dreamland import Branch, Button, Checkbox, List, Page, TextBox
+from dreamland.parts.base import Line
 
 if TYPE_CHECKING:
     from dreamland.parts import Calls
@@ -54,3 +55,16 @@ def test_list_ids() -> None:
     assert named.ids == ("a", "b")
     assert named.rows == ((button, button), (button,))
     assert List({"a": button}).rows == plain.rows
+
+
+def test_none_rows() -> None:
+    """A row that is None, or a part in a row that is None, is left out."""
+    button = Button("Press", lambda: None)
+    page = Page("Rows", None, button, (button, None), (None, None))
+    assert page.parts == (button, Line((button,)), Line(()))
+    shown = List({"a": button, "b": None, "c": (None, button)})
+    assert shown.ids == ("a", "c")
+    assert shown.rows == ((button,), (button,))
+    assert List([None, button]).rows == ((button,),)
+    branch = Branch("Tasks", None, (button, None), done=0, total=1)
+    assert branch.rows == (Line((button,)),)

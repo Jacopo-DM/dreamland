@@ -66,8 +66,9 @@ class Part(Model):
         super().__init__(**fields)
 
 
-# A tuple of parts shares one row.
-type Row = Part | tuple[Part, ...]
+# A tuple of parts shares one row. None stands for a part or row that is not
+# there, as in `Text("Looking up…") if looking else None`.
+type Row = Part | tuple[Part | None, ...] | None
 
 
 class Line(Part):
@@ -80,8 +81,25 @@ class Line(Part):
         super().__init__(parts=parts)
 
 
+def row_parts(row: Part | tuple[Part | None, ...]) -> tuple[Part, ...]:
+    """Give the parts of a row, without those that are None.
+
+    Parameters
+    ----------
+    row : Part | tuple[Part | None, ...]
+        One part, or a tuple of parts.
+
+    Returns
+    -------
+    tuple[Part, ...]
+        The parts.
+    """
+    parts = row if isinstance(row, tuple) else (row,)
+    return tuple(part for part in parts if part is not None)
+
+
 def lines(rows: Iterable[Row]) -> tuple[Part, ...]:
-    """Make each tuple of parts a line.
+    """Make each tuple of parts a line, and leave out each None.
 
     Parameters
     ----------
@@ -93,4 +111,8 @@ def lines(rows: Iterable[Row]) -> tuple[Part, ...]:
     tuple[Part, ...]
         The same parts, with a `Line` in place of each tuple.
     """
-    return tuple(Line(row) if isinstance(row, tuple) else row for row in rows)
+    return tuple(
+        Line(row_parts(row)) if isinstance(row, tuple) else row
+        for row in rows
+        if row is not None
+    )

@@ -201,7 +201,7 @@ Details:
 `uv run dreamland run examples/videos.py` opens an app that pretends to download videos. Its parts are `Text`, `Heading`, `Section`, `Dropdown`, `Fold` and `ProgressBar`, and a `TextBox` that does more than that of the to-do app.
 
 - A `Section` is a card of its own. Parts that are in no section share a card, as before.
-- Parts in a tuple share one row, also outside a `List`.
+- Parts in a tuple share one row, also outside a `List`. A row or a part in a row that is None is left out, so an app writes `Text("Looking up…") if looking else None` where it would otherwise build a list and unpack it.
 - A `TextBox` with a `text` is for something that the app already has, such as a setting. It sends the new text when the user presses Enter or leaves the box. While the user types, a change by the app does not touch the box. If the app refuses the text, it stays in the box.
 - A `TextBox` with `on_type` tells the app of each key, as for a search.
 - A `Fold` starts closed. Whether it is open is not saved.

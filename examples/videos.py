@@ -162,7 +162,7 @@ class Videos(LocalApp):
             "Videos",
             TextBox("Paste a link", button="Look up", on_enter=self.look_up),
             *self._choices_rows(),
-            *([Text("Looking up…", kind="quiet")] * self.looking_up),
+            Text("Looking up…", kind="quiet") if self.looking_up else None,
             *self._sign_in_again(),
             Button("Quit", self.quit),
             *self._found_section(),
@@ -323,7 +323,7 @@ class Videos(LocalApp):
         return [
             Section(
                 "Downloads",
-                *([resume] * paused),
+                resume if paused else None,
                 List({
                     each.id: self._download_row(each) for each in self.downloads
                 }),

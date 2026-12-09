@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import SerializeAsAny
 
-from dreamland.parts.base import OnText, Part, Row, lines
+from dreamland.parts.base import OnText, Part, Row, lines, row_parts
 from dreamland.parts.buttons import Icon
 from dreamland.parts.texts import Text
 
@@ -110,9 +110,10 @@ class List(Part):
     def __init__(self, rows: Iterable[Row] | Mapping[str, Row]) -> None:
         ids = None
         if isinstance(rows, Mapping):
-            ids = tuple(rows)
-            rows = rows.values()
-        tuples = (row if isinstance(row, tuple) else (row,) for row in rows)
+            shown = {key: row for key, row in rows.items() if row is not None}
+            ids = tuple(shown)
+            rows = shown.values()
+        tuples = (row_parts(row) for row in rows if row is not None)
         super().__init__(rows=tuple(tuples), ids=ids)
 
 
