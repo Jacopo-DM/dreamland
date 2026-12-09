@@ -17,10 +17,11 @@ from dreamland import (
     Post,
     Section,
     Status,
+    StatusKind,
     Text,
     TextBox,
+    TextKind,
 )
-from dreamland.parts.texts import TextKind
 
 
 class Kinds(LocalApp):
@@ -43,7 +44,7 @@ class Kinds(LocalApp):
     def parts(self) -> list[Part | tuple[Part, ...]]:
         statuses = tuple(
             Status(f"{kind} status", kind=kind)
-            for kind in get_args(Status.model_fields["kind"].annotation)
+            for kind in get_args(StatusKind.__value__)
         )
         texts = [
             Text(f"{kind} text", kind=kind)
