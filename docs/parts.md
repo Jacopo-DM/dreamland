@@ -153,11 +153,13 @@ Panel("Late", Text("Give it back today."), kind="warning")
 
 ### Grid
 
-Parts in columns of one width, as many as fit. A phone shows one column.
+Parts in equally wide columns, as many as there is room for.
 
-The last row may have fewer parts, and they keep that width. Use a tuple
-instead for parts that should fill the row. A grid of sections or numbers
-on a page lines up their cards, and there `wide` does nothing.
+A phone has room for one. If the last row is not full, its parts are as
+wide as the others. Use a tuple instead for parts that should fill the row.
+
+A grid of sections or numbers on a page lines up their cards. In a grid, the
+`wide` of a section has no effect.
 
 ```python
 Grid(

@@ -941,11 +941,11 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .messages { padding-inline: 16px; }
 }
 
-/* A narrow window on a computer keeps its sidebar. */
 @media (max-width: 480px) {
     .grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* A narrow window on a computer keeps its sidebar. */
 @media (max-width: 700px) and (pointer: coarse) {
     .app { --bar: calc(var(--control) + 8px + env(safe-area-inset-bottom)); display: block; }
     .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }
