@@ -368,7 +368,8 @@ h2 + ul > li:first-child { border-top: 0; }
 
 :is(.line, li) > .progress { flex: 0 1 160px; }
 
-details > summary { min-height: var(--control); padding: 8px 0; cursor: pointer; }
+/* A fold's title takes only the height of its text, so that a list of folds stays close together. */
+details > summary { padding: 4px 0; cursor: pointer; }
 
 .inside { display: grid; gap: var(--gap); padding-top: 4px; }
 
@@ -932,6 +933,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .choice.list > label { justify-content: start; }
     .choice.boxes > label { justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
+    details > summary { min-height: var(--control); }
     .lines-of-code button.line { align-items: center; min-height: var(--control); }
     .choose td { height: var(--control); }
     .row > .card { flex-basis: 100%; }

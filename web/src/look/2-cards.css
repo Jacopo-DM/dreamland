@@ -187,6 +187,7 @@ h2 + ul > li:first-child { border-top: 0; }
 
 :is(.line, li) > .progress { flex: 0 1 160px; }
 
-details > summary { min-height: var(--control); padding: 8px 0; cursor: pointer; }
+/* A fold's title takes only the height of its text, so that a list of folds stays close together. */
+details > summary { padding: 4px 0; cursor: pointer; }
 
 .inside { display: grid; gap: var(--gap); padding-top: 4px; }

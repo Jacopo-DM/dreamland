@@ -25,7 +25,9 @@ export function PopupView({ label, face, className, lines }: Popup) {
         const { offsetWidth, offsetHeight } = box.current;
         const below = bottom + 4;
         const y = below + offsetHeight > innerHeight && top > innerHeight - bottom ? top - 4 - offsetHeight : below;
-        box.current.style.left = `${Math.max(8, Math.min(left, innerWidth - offsetWidth - 8))}px`;
+        // clientWidth leaves out the scrollbar, which innerWidth counts.
+        const { clientWidth } = document.documentElement;
+        box.current.style.left = `${Math.max(8, Math.min(left, clientWidth - offsetWidth - 8))}px`;
         box.current.style.top = `${Math.max(8, y)}px`;
     }
 

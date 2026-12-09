@@ -50,6 +50,7 @@
     .choice.list > label { justify-content: start; }
     .choice.boxes > label { justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
+    details > summary { min-height: var(--control); }
     .lines-of-code button.line { align-items: center; min-height: var(--control); }
     .choose td { height: var(--control); }
     .row > .card { flex-basis: 100%; }
