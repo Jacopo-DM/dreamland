@@ -45,7 +45,10 @@ def serve(
     app : type[LocalApp] | Callable[[], LocalApp]
         The app's class, or a function that makes the app. dreamland calls it
         only once the port is free. Use a function to give the app something
-        that is not its data.
+        that is not its data. Define it in the app's own file, because the
+        page gets the folder of files that belongs to that file, and give each
+        app a function with a name of its own, by which a second start finds
+        the app that already runs.
     port : int
         The port, as in `http://localhost:8061`, or 0 for any free one.
     data : Path | None
