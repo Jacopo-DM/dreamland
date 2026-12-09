@@ -774,7 +774,7 @@ class Named(LocalApp):
     @override
     def page(self) -> Page:
         return Page(
-            f"Changed {self.changes}",
+            f"{self.name} changed {self.changes}",
             TextBox("Name", text=self.name, on_type=self.rename),
         )
 
@@ -799,10 +799,9 @@ def test_typed_before_its_event(browser: str, tmp_path: Path) -> None:
             await expect(heading).to_be_visible()
             await expect(box).to_have_value("Ours")
             await box.dispatch_event("input")
-            until = time.monotonic() + 10
-            while app.name != "Ours":
-                assert time.monotonic() < until
-                await asyncio.sleep(0.05)
+            named = tab.get_by_role("heading", name="Ours changed 1")
+            await expect(named).to_be_visible()
+            assert app.name == "Ours"
 
     with serve_app(app, tmp_path) as url:
         shared.run(check())
