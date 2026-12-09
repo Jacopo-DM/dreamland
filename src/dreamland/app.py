@@ -16,6 +16,16 @@ from dreamland.parts import Button, Message, Page
 
 _logger = logging.getLogger(__name__)
 
+# What an app may define again, and what pydantic defines in each class.
+_FREE = frozenset({
+    "_abc_impl",
+    "model_config",
+    "model_post_init",
+    "more_files",
+    "page",
+    "pages",
+})
+
 
 class Record(BaseModel):
     """One thing that an app keeps, such as a task.
@@ -58,9 +68,9 @@ class App(BaseModel):
     @override
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: object) -> None:
-        """Refuse an app that keeps something under one of dreamland's names.
+        """Refuse an app that defines one of dreamland's names.
 
-        pydantic lets it hide what dreamland needs there.
+        It would hide what dreamland needs there.
 
         Parameters
         ----------
@@ -70,20 +80,27 @@ class App(BaseModel):
         Raises
         ------
         TypeError
-            If a field or private attribute has such a name.
+            If the app has such a name, or if a field has the name of a
+            method that an app may define.
         """
         super().__pydantic_init_subclass__(**kwargs)
         own = cls.__private_attributes__
+        # Its methods and class variables.
+        defined = [
+            name
+            for name in vars(cls)
+            if name not in _FREE and not name.startswith("__")
+        ]
         for base in cls.__mro__[1:]:
             if base.__module__ != __name__ or not issubclass(base, App):
                 continue
             kept = base.__private_attributes__
-            for name in (*cls.model_fields, *own):
-                inherited = name in kept and own[name] is kept[name]
-                if (name in kept or name in vars(base)) and not inherited:
+            private = [n for n in own if own[n] is not kept.get(n)]
+            for name in (*cls.model_fields, *private, *defined):
+                if name in kept or name in vars(base):
                     message = (
-                        f"{cls.__name__} cannot have a field or private"
-                        f" attribute `{name}`, because dreamland uses that name"
+                        f"{cls.__name__} cannot have its own `{name}`,"
+                        " because dreamland uses that name"
                     )
                     raise TypeError(message)
 

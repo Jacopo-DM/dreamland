@@ -1,6 +1,6 @@
 """Tests of what an app inherits."""
 
-from typing import override
+from typing import ClassVar, override
 
 import pytest
 
@@ -60,6 +60,19 @@ def test_taken_name(base: type[App], name: str) -> None:
     """An app cannot keep something under a name that dreamland uses."""
     with pytest.raises(TypeError, match=f"^Notes cannot .* `{name}`"):
         _define(base, name)
+
+
+@pytest.mark.parametrize("name", ["message", "_message", "show", "change"])
+@pytest.mark.parametrize(
+    ("kind", "value"), [(ClassVar[str], "hello"), (None, lambda _: None)]
+)
+def test_taken_by_class(name: str, kind: object, value: object) -> None:
+    """Neither a class variable nor a method has such a name."""
+    space = {"__module__": __name__, name: value}
+    if kind is not None:
+        space["__annotations__"] = {name: kind}
+    with pytest.raises(TypeError, match=f"^Notes cannot .* `{name}`"):
+        type("Notes", (LocalApp,), space)
 
 
 @pytest.mark.parametrize(
