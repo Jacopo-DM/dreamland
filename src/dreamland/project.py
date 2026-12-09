@@ -32,14 +32,30 @@ def write(folder: Path, title: str, stem: str, *, local: bool) -> None:
     (folder / "project.json").write_text(json.dumps(spec))
 
 
+def identifier(stem: str) -> str:
+    """Give the name by which the Mac and iOS tell an app apart.
+
+    A new one would lose the app's data.
+
+    Parameters
+    ----------
+    stem : str
+        The name of the app's Python file, without `.py`.
+
+    Returns
+    -------
+    str
+        The name, such as `area51.dreamland.my-app`.
+    """
+    return f"area51.dreamland.{stem.replace('_', '-')}"
+
+
 def _spec(title: str, stem: str, *, local: bool) -> object:
     # For xcodegen, which writes the Xcode project.
-    # iOS tells apps apart by this. A new one would lose the app's data.
-    identifier = f"area51.dreamland.{stem.replace('_', '-')}"
     settings = {
         "PRODUCT_NAME": title,
         "PRODUCT_MODULE_NAME": "Shell",
-        "PRODUCT_BUNDLE_IDENTIFIER": identifier,
+        "PRODUCT_BUNDLE_IDENTIFIER": identifier(stem),
         "SWIFT_VERSION": "6.0",
         "TARGETED_DEVICE_FAMILY": "1",
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",

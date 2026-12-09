@@ -22,6 +22,8 @@ class Arguments(Model):
     file: FilePath
     # Where to install the app. Without it, the browser opens the app.
     device: install.Device | None = None
+    # A picture for the installed app's icon.
+    icon: Path | None = None
 
 
 def main() -> None:
@@ -33,6 +35,7 @@ def main() -> None:
     put = commands.add_parser("install", help="install an app")
     put.add_argument("file", help="the Python file that defines the app")
     put.add_argument("device", choices=("mac", "iphone"))
+    put.add_argument("--icon", help="a picture for the app's icon")
     commands.add_parser("colours", help="print the colours of the look as CSS")
     given = parser.parse_args()
     # Only this command needs no file.
@@ -57,7 +60,9 @@ def _do(arguments: Arguments) -> None:
         pyodide.fetch(files)
     if arguments.device is not None:
         used = files if app is None else None
-        done = install.install(arguments.file, used, arguments.device)
+        done = install.install(
+            arguments.file, used, arguments.device, icon=arguments.icon
+        )
         sys.stdout.write(f"{done}\n")
     elif app is None:
         start.open_page(arguments.file, files, PORT)

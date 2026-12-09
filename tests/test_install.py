@@ -11,7 +11,7 @@ import pytest
 from browsers import FILES
 from PIL import Image
 
-from dreamland import install, local
+from dreamland import install, local, project, start
 
 ROOT = Path(__file__).parents[1]
 TODO = ROOT / "examples" / "todo.py"
@@ -434,3 +434,30 @@ def test_local_app_changed_package(local_app: Path, tmp_path: Path) -> None:
         install.prepare(local_app, None, folder)
         (copy,) = (folder / "python/env").rglob("pytest_package/__init__.py")
         assert copy.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.usefixtures("commands")
+def test_running(
+    tmp_path: Path, applications: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An app that runs is not replaced, because it would lose its files."""
+    monkeypatch.setattr(install, "SUPPORT", tmp_path / "Support")
+    data = tmp_path / "Support" / project.identifier(TODO.stem) / "data.json"
+    with start.hold(data), pytest.raises(install.InstallError, match="Quit"):
+        install.install(TODO, tmp_path, "mac")
+    assert not list(applications.iterdir())
+
+
+def test_given_icon(tmp_path: Path, commands: Commands) -> None:
+    """An app can take its icon from a picture of its own, such as a logo."""
+    logo = tmp_path / "logo.png"
+    logo.write_bytes(b"")
+    (tmp_path / "pyodide").mkdir()
+    work = tmp_path / "work"
+    work.mkdir()
+    install.prepare(TODO, tmp_path / "pyodide", work, icon=logo)
+    sizes = [each for each in commands.calls if each[0] == "sips"]
+    assert sizes
+    assert all(str(logo) in map(str, each) for each in sizes)
+    with pytest.raises(install.InstallError, match="no icon"):
+        install.prepare(TODO, None, tmp_path, icon=tmp_path / "missing.png")

@@ -124,7 +124,7 @@ uv run dreamland install todo.py iphone
 
 An installed app works without a network. After you change the Python file, run the install command again. It replaces the app and keeps its data. The browser, the Mac and the iPhone each keep their own data, and nothing is synced between them.
 
-The page's title becomes the name of the installed app. For an icon, make a square image of 1024 by 1024 pixels. The icon of `todo.py` is `todo/icon.png`, in a folder `todo` next to the file. The browser tab shows it too.
+The page's title becomes the name of the installed app. For an icon, make a square image of 1024 by 1024 pixels. The icon of `todo.py` is `todo/icon.png`, in a folder `todo` next to the file. The browser tab shows it too. To use another picture for the installed app, such as a project's logo, add `--icon docs/logo.png` to the install command.
 
 Do not rename an app's Python file after you install the app. The file's name identifies the app, so the next install would be a new app without your data.
 

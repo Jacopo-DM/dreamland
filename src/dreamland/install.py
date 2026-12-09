@@ -14,12 +14,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from dreamland import bundle, outside, project, session
+from dreamland import bundle, outside, project, session, start
 from dreamland.model import KnownError
 
 type Device = Literal["mac", "iphone"]
 
 APPLICATIONS = Path("/Applications")
+# Where a Mac app keeps its data, in a folder named by its identifier.
+SUPPORT = Path.home() / "Library/Application Support"
 # Where an app says what it is.
 INFO = "Contents/Info.plist"
 DAMAGED = "may be damaged: its Info.plist is unreadable"
@@ -36,7 +38,13 @@ class InstallError(KnownError):
     """An app cannot be installed."""
 
 
-def install(app_file: Path, pyodide: Path | None, device: Device) -> str:
+def install(
+    app_file: Path,
+    pyodide: Path | None,
+    device: Device,
+    *,
+    icon: Path | None = None,
+) -> str:
     """Build an app and install it, in place of an older copy of it.
 
     Parameters
@@ -49,6 +57,9 @@ def install(app_file: Path, pyodide: Path | None, device: Device) -> str:
         the computer. The app must then be in a uv project.
     device : Device
         Where the app goes.
+    icon : Path | None
+        A picture for the icon, such as the project's logo, in place of
+        `icon.png` in the folder of the app's own files.
 
     Returns
     -------
@@ -58,7 +69,7 @@ def install(app_file: Path, pyodide: Path | None, device: Device) -> str:
     Raises
     ------
     InstallError
-        If the app cannot be built or installed there.
+        If the app cannot be built or installed there, or if the Mac app runs.
     """
     if pyodide is None and device == "iphone":
         message = (
@@ -66,9 +77,14 @@ def install(app_file: Path, pyodide: Path | None, device: Device) -> str:
             "computer. The iPhone cannot run it"
         )
         raise InstallError(message)
+    data = SUPPORT / project.identifier(app_file.stem) / "data.json"
+    if device == "mac" and start.runs(data):
+        # Its Python would lose its files while it runs.
+        message = "The app runs. Quit it, then install it again"
+        raise InstallError(message)
     with TemporaryDirectory() as name:
         folder = Path(name)
-        title = prepare(app_file, pyodide, folder)
+        title = prepare(app_file, pyodide, folder, icon=icon)
         if device == "mac":
             built = _build(folder, "Release", "generic/platform=macOS")
             place = _replace(built, APPLICATIONS / f"{title}.app")
@@ -95,7 +111,13 @@ def install(app_file: Path, pyodide: Path | None, device: Device) -> str:
         return f"{title} is installed on the iPhone"
 
 
-def prepare(app_file: Path, pyodide: Path | None, folder: Path) -> str:
+def prepare(
+    app_file: Path,
+    pyodide: Path | None,
+    folder: Path,
+    *,
+    icon: Path | None = None,
+) -> str:
     """Make the Xcode project of an app.
 
     Parameters
@@ -107,12 +129,23 @@ def prepare(app_file: Path, pyodide: Path | None, folder: Path) -> str:
         the computer. The app must then be in a uv project.
     folder : Path
         An empty folder for the project.
+    icon : Path | None
+        A picture for the icon, in place of `icon.png` in the folder of the
+        app's own files.
 
     Returns
     -------
     str
         The app's name, which is the title of its first page.
+
+    Raises
+    ------
+    InstallError
+        If the app gives an icon that does not exist.
     """
+    if icon is not None and not icon.is_file():
+        message = f"There is no icon {icon}"
+        raise InstallError(message)
     title = _title(app_file)
     if pyodide is None:
         _add_python(app_file, folder / "python")
@@ -121,7 +154,7 @@ def prepare(app_file: Path, pyodide: Path | None, folder: Path) -> str:
             bundle.build(app_file, pyodide, Path(name))
             # Pyodide is a link there, and a real copy here.
             shutil.copytree(name, folder / "page")
-    icon = app_file.with_suffix("") / "icon.png"
+    icon = icon or app_file.with_suffix("") / "icon.png"
     project.write(folder, title, app_file.stem, local=pyodide is None)
     places = project.draw_assets(folder, with_icon=icon.exists())
     for pixels, place in places.items():

@@ -6,8 +6,8 @@ import inspect
 import sys
 import tempfile
 import webbrowser
-from collections.abc import Callable, Iterable
-from contextlib import suppress
+from collections.abc import Callable, Generator, Iterable
+from contextlib import ExitStack, contextmanager, suppress
 from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
@@ -162,6 +162,64 @@ def open_page(app_file: Path, pyodide: Path, port: int) -> None:
         run(server.for_files(Path(folder), port))
 
 
+class AlreadyRuns(server.PortError):
+    """Another copy of the app runs with the same data."""
+
+
+@contextmanager
+def hold(data: Path) -> Generator[None]:
+    """Keep the data of an app to this program, for as long as it runs.
+
+    The folder of the data is made if it is missing, readable only by the
+    user. The lock beside the data ends with this program, also if it crashes.
+
+    Parameters
+    ----------
+    data : Path
+        The file that keeps the app's data.
+
+    Yields
+    ------
+    None
+        While the data is held.
+
+    Raises
+    ------
+    AlreadyRuns
+        If another program holds it.
+    """
+    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with data.with_name("lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            message = f"The app with the data {data} already runs"
+            raise AlreadyRuns(message) from error
+        yield
+
+
+def runs(data: Path) -> bool:
+    """Say whether a program holds the data of an app, as `hold` does.
+
+    Parameters
+    ----------
+    data : Path
+        The file that keeps the app's data.
+
+    Returns
+    -------
+    bool
+        Whether a program holds it.
+    """
+    if not data.parent.is_dir():
+        return False
+    try:
+        with hold(data):
+            return False
+    except AlreadyRuns:
+        return True
+
+
 def open_local(app: type[LocalApp], name: str, ports: Iterable[int]) -> None:
     """Open an app whose Python runs on the computer, until Control+C.
 
@@ -183,15 +241,13 @@ def open_local(app: type[LocalApp], name: str, ports: Iterable[int]) -> None:
         If other programs use all ports, or the app runs but does not answer.
     """
     data = Path.home() / ".local/share/dreamland" / name / "data.json"
-    data.parent.mkdir(parents=True, exist_ok=True)
     ports = list(ports)
     found = find(app, ports, data)
-    # The lock ends with this program, also if it crashes.
-    with data.with_name("lock").open("w") as lock:
+    with ExitStack() as held:
         if found is None:
             try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as error:
+                held.enter_context(hold(data))
+            except AlreadyRuns as error:
                 # It may be suspended, with Control+Z. A second copy would
                 # overwrite what it saves.
                 message = f"The app already runs but does not answer: {name}"

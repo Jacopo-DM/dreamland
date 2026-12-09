@@ -11,7 +11,7 @@ from threading import Thread
 
 from pydantic import FilePath
 
-from dreamland import bundle, local, server
+from dreamland import bundle, local, server, start
 from dreamland.model import Model
 
 # The folders of Homebrew's programs. An app without a terminal lacks them.
@@ -41,7 +41,8 @@ def main() -> None:
     answer = os.dup(1)
     os.dup2(2, 1)
     app = local.load(arguments.file)
-    with tempfile.TemporaryDirectory() as folder:
+    # So that the app is not replaced while it runs (install.py).
+    with start.hold(arguments.data), tempfile.TemporaryDirectory() as folder:
         bundle.build(arguments.file, None, Path(folder))
         begin = partial(local.start, app, arguments.data)
         with server.for_app(begin, Path(folder), 0) as web:

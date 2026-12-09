@@ -691,3 +691,19 @@ def fetch(port: int, path: str) -> tuple[int, bytes]:
         return response.status, response.read()
     finally:
         connection.close()
+
+
+def test_hold(tmp_path: Path) -> None:
+    """While a program holds an app's data, no other program can."""
+    data = tmp_path / "app" / "data.json"
+    assert not start.runs(data)
+    with start.hold(data):
+        assert start.runs(data)
+        with (
+            pytest.raises(start.AlreadyRuns, match="already runs"),
+            start.hold(data),
+        ):
+            pass
+    assert not start.runs(data)
+    private = 0o700
+    assert data.parent.stat().st_mode & 0o777 == private
