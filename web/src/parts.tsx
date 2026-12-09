@@ -202,7 +202,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "fold":
             return (
                 <details>
-                    <summary>{coded(part.title)}</summary>
+                    <summary>{coded(part.title)}{part.count !== null && ` (${part.count})`}</summary>
                     <div className="inside"><PartViews parts={part.parts} send={send} /></div>
                 </details>
             );

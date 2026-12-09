@@ -237,11 +237,12 @@ def test_example(
         async with open_tab(browser, url) as tab:
             goals = tab.get_by_role("group", name="G1", exact=True)
             await expect(goals).to_have_count(2)
-            await expect(goals.first.locator("li")).to_have_count(6)
+            rows = goals.first.locator("tbody tr")
+            await expect(rows).to_have_count(6)
             await goals.first.get_by_text("G1S5").click()
-            await expect(goals.first.locator("li")).to_have_count(2)
-            chart = tab.get_by_role("img", name="1, 2, 3, 3, 3, 3")
-            await expect(chart).to_be_visible()
+            await expect(rows).to_have_count(2)
+            ring = goals.first.get_by_role("progressbar", name="G1")
+            await expect(ring).to_contain_text("2/21")
             await tab.set_viewport_size(PHONE)
             width = await tab.evaluate("document.documentElement.scrollWidth")
             assert width == PHONE["width"]

@@ -245,6 +245,7 @@ interface Fold {
     part: "fold";
     title: string;
     parts: Part[];
+    count: number | null;
 }
 
 export interface Section {

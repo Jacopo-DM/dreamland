@@ -119,15 +119,19 @@ class List(Part):
 class Fold(Part):
     """Parts that are out of sight until the user opens it.
 
-    If its title changes, it closes.
+    If its title changes, it closes. `count` is a number after the title, such
+    as how many rows it has, which can change without that.
     """
 
     part: Literal["fold"] = "fold"
     title: str
     parts: tuple[SerializeAsAny[Part], ...]
+    count: int | None
 
-    def __init__(self, title: str, *rows: Row) -> None:
-        super().__init__(title=title, parts=lines(rows))
+    def __init__(
+        self, title: str, *rows: Row, count: int | None = None
+    ) -> None:
+        super().__init__(title=title, parts=lines(rows), count=count)
 
 
 class Section(Part):

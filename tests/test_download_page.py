@@ -55,7 +55,12 @@ def test_read(browser: str, tmp_path: Path) -> None:
             (Heading("Top"), Text("plain"), Text("odd", kind="error")),
             Section("Second", Text("<b>1</b>\n2", kind="code")),
             Text("loose", kind="quiet"),
-            Fold("More", Text(f"heard {len(app.heard)}"), Text("inside")),
+            Fold(
+                "More",
+                Text(f"heard {len(app.heard)}"),
+                Text("inside"),
+                count=len(app.heard),
+            ),
             Button("Go", partial(app.hear, "go"), kind="main"),
         ]
 
@@ -66,9 +71,10 @@ def test_read(browser: str, tmp_path: Path) -> None:
         await expect(tab.get_by_text("<b>1</b>")).to_be_visible()
         inside = tab.get_by_text("inside")
         await expect(inside).to_be_hidden()
-        await tab.get_by_text("More").click()
+        await tab.get_by_text("More (0)").click()
         await expect(inside).to_be_visible()
         await tab.get_by_role("button", name="Go").click()
+        await expect(tab.get_by_text("More (1)")).to_be_visible()
         await expect(tab.get_by_text("heard 1")).to_be_visible()
 
     run(browser, tmp_path, build, check)

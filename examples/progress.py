@@ -10,7 +10,6 @@ from typing import Literal, override
 from pydantic import BaseModel, ConfigDict
 
 from dreamland import (
-    AreaChart,
     Branch,
     Heading,
     Link,
@@ -21,11 +20,11 @@ from dreamland import (
     Page,
     Panel,
     ProgressBar,
-    ProgressRing,
     Row,
     Section,
     Sidebar,
     Status,
+    Table,
     Text,
     Tree,
 )
@@ -65,12 +64,12 @@ class Task(Facts):
                 return Status("waiting", kind="warning")
 
     def row(self) -> tuple[Status | Text, ...]:
-        row = (self.label(), Text(self.id, kind="quiet"), Text(self.title))
-        if self.chats == 0:
-            return row
+        used = f"{_chats(self.chats)} · {self.tokens} tokens"
         return (
-            *row,
-            Text(f"{_chats(self.chats)} · {self.tokens} tokens", kind="quiet"),
+            self.label(),
+            Text(self.id, kind="quiet"),
+            Text(self.title),
+            Text(used if self.chats else "", kind="quiet"),
         )
 
 
@@ -84,12 +83,14 @@ class Subgoal(Facts):
         return sum(task.status == "done" for task in self.tasks)
 
     def branch(self) -> Branch:
+        table = Table(
+            f"Tasks of {self.id}",
+            {"Status": "text", "ID": "text", "Task": "wide", "Used": "text"},
+            [task.row() for task in self.tasks],
+        )
         return Branch(
             f"{self.id} {self.title}",
-            *(
-                [task.row() for task in self.tasks]
-                or [(Text("No tasks yet.", kind="quiet"),)]
-            ),
+            table if self.tasks else Text("No tasks yet.", kind="quiet"),
             done=self.done,
             total=len(self.tasks),
         )
@@ -101,17 +102,14 @@ class Goal(Facts):
     kind: str
     verdict: str
     measure: str = ""
-    history: tuple[int, ...]
     done: int
     total: int
     subgoals: tuple[Subgoal, ...]
 
     def rows(self) -> Iterator[Row]:
         yield (
-            ProgressRing(self.id, done=self.done, total=self.total),
             Heading(f"{self.id} {self.title}"),
             Text(self.kind, kind="quiet"),
-            AreaChart(f"Done per day, {len(self.history)} days", self.history),
         )
         yield Text(" · ".join(filter(None, (self.verdict, self.measure))))
         # The first one with open work.
@@ -126,6 +124,8 @@ class Goal(Facts):
             {each.id: each.branch() for each in self.subgoals},
             text=f"{self.done}/{self.total}",
             note="tasks done",
+            done=self.done,
+            total=self.total,
             selected=selected,
         )
 

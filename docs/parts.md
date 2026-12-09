@@ -151,7 +151,8 @@ Panel("Late", Text("Give it back today."), kind="warning")
 
 Parts that are out of sight until the user opens it.
 
-If its title changes, it closes.
+If its title changes, it closes. `count` is a number after the title, such
+as how many rows it has, which can change without that.
 
 ```python
 Fold("More about it", Text("It has 8 chapters."))
