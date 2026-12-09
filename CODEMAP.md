@@ -43,7 +43,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
-| `frame.py` | `Picture` and `Frame` | `base` | 77 |
+| `frame.py` | `Picture` and `Frame` | `base` | 81 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 260 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 210 |
@@ -63,7 +63,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `inputs.tsx` (311 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
-- `frame.tsx` (123 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
+- `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
 - `types.ts` (374 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
 - `look/` is the look, in seven files with 1009 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
@@ -98,7 +98,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `examples/outline.py`: an editor of a tree of nodes that the keyboard works on, a `LocalApp`. `examples/outline/index.html` is its canvas.
 - `examples/graph.py`: element_51's canvas in a `Frame` that fills the window, a `LocalApp` that runs the nodes. `examples/graph/` has its files: `copy.sh` copies
   the built canvas to `element_51/`, which git ignores, and `stand_in.js` replaces the canvas's
-  WebSocket inside the frame: it passes the canvas's edits, and clicks on Run, to the app and gives the canvas the theme's colours.
+  WebSocket inside the frame: it passes the canvas's edits, and clicks on Run, to the app, each with an id, and gives the canvas the theme's colours.
 - `tests/`: one file per Python module with logic of its own. `test_todo.py` runs the to-do app in
   Chromium and WebKit, and covers `bundle.py` and the TypeScript.
   `test_local.py` covers `LocalApp`, `local.py` and `server.py`, and `test_live.py` covers the changes that Python makes by itself. `test_download_page.py` covers the parts that `examples/videos.py` uses. `test_progress_page.py` covers the parts that `examples/progress.py` uses, and `test_pages.py` an app with several pages. `test_frame_messages.py` and `test_frame_window.py` cover the messages to a `Frame` and a `Frame` that fills the window, with the app in `framed.py`. `test_look.py` covers the parts that only `examples/look.py` uses. `test_light.py` covers the light looks, and that all text is readable in every look, with the measure in `contrast.py` and `contrast.js` and the app in `kinds.py`, and the browsers of the other tests ask for the dark one. `test_choose.py` covers code and tables in which the user chooses something, and the two examples that use them. `test_files.py` covers the buttons that copy a text, and save and open a file. `test_pictures.py` covers pictures. `test_keys.py` covers the keyboard shortcuts, and `test_side_panel.py` the side panel, `Question`, `Search` and `examples/outline.py`. `test_parts_page.py` fails if `docs/parts.md` is not up to date, and `parts_page.py` makes that page. `sample.py` is an app whose page each test gives. `browsers.py` has what the browser tests share: the web servers, and `shared`, which holds one event loop and one browser of each kind. `conftest.py` closes these at the end.

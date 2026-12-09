@@ -68,6 +68,42 @@ def test_after_text(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_ids(browser: str, tmp_path: Path) -> None:
+    """A message with an id gets its answer under that id."""
+    app = Framed()
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            out = tab.frame_locator("iframe").locator("#out")
+            await expect(out).to_have_text("one")
+            await out.evaluate("""() => {
+                parent.postMessage({ id: "x", text: "bad" });
+                parent.postMessage({ id: "y", text: "two" });
+                // Neither a text nor a message with an id: left alone.
+                parent.postMessage({ id: 1, text: "three" });
+            }""")
+            # After the refusal, the newest text waits for the other answer.
+            answered = "one|[object Object]|[object Object]|two"
+            await expect(out).to_have_text(answered)
+            answers = await out.evaluate("""() => new Promise((done) => {
+                const seen = [];
+                addEventListener("message", ({ data }) => {
+                    if (typeof data === "object") seen.push(data);
+                    if (seen.length === 2) done(seen);
+                });
+                parent.postMessage({ id: "z", text: "bad" });
+                parent.postMessage({ id: "w", text: "keep" });
+            })""")
+            assert answers == [
+                {"id": "z", "accepted": False},
+                {"id": "w", "accepted": True},
+            ]
+
+    with serve_framed(app, tmp_path) as url:
+        shared.run(check())
+
+
+@in_each_browser
 def test_background(browser: str, tmp_path: Path) -> None:
     """A frame gets a change that comes between its message and the answer."""
     app = Framed()

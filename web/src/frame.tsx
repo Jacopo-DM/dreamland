@@ -27,6 +27,16 @@ function dress(frame: HTMLIFrameElement | null) {
     colour(frame);
 }
 
+// A message with an id of the frame's choosing, whose answer carries that id.
+type Asked = { id: string; text: string };
+type Answer = { id: string; accepted: boolean };
+
+function isAsked(data: unknown): data is Asked {
+    if (typeof data !== "object" || data === null) return false;
+    const { id, text } = data as Partial<Record<keyof Asked, unknown>>;
+    return typeof id === "string" && typeof text === "string";
+}
+
 export function FrameView({ part, send }: { part: Frame; send: Send }) {
     const frame = useRef<HTMLIFrameElement>(null);
     const loaded = useRef(false);
@@ -58,7 +68,7 @@ export function FrameView({ part, send }: { part: Frame; send: Send }) {
         posted.current = new Map(messages);
     }
 
-    function post(message: string | boolean) {
+    function post(message: string | boolean | Answer) {
         // Before it has loaded, a frame has another origin and does not listen.
         if (loaded.current) frame.current?.contentWindow?.postMessage(message, location.origin);
     }
@@ -80,12 +90,13 @@ export function FrameView({ part, send }: { part: Frame; send: Send }) {
     useEffect(() => {
         async function receive({ source, origin, data }: MessageEvent<unknown>) {
             if (origin !== location.origin || source !== frame.current?.contentWindow) return;
-            if (typeof data !== "string") return;
+            const asked = isAsked(data) ? data : typeof data === "string" ? { id: null, text: data } : null;
+            if (asked === null) return;
             // A frame that talks also listens, even if its load is not over.
             loaded.current = true;
             dress(frame.current);
             waiting.current += 1;
-            const accepted = await latest.current.send(latest.current.part.on_message, data, (what, draw) => {
+            const accepted = await latest.current.send(latest.current.part.on_message, asked.text, (what, draw) => {
                 asking.current = what;
                 try {
                     draw();
@@ -94,7 +105,7 @@ export function FrameView({ part, send }: { part: Frame; send: Send }) {
                 }
             });
             waiting.current -= 1;
-            post(accepted);
+            post(asked.id === null ? accepted : { id: asked.id, accepted });
             if (!accepted) missed.current = true;
             if (missed.current && waiting.current === 0) postText();
         }

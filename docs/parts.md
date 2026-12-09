@@ -734,6 +734,9 @@ look into the texts that the app and the page in the frame send each other:
     must show the change itself, because it does not get the new `text`.
     Or, if the app did not do what was asked, the answer is `false`,
     followed by `text`.
+* The page in the frame may also post `{id, text}`, with an id of its
+    own choosing. `text` goes to `on_message` as above, and the answer
+    is `{id, accepted}`, so the page need not match answers by order.
 
 dreamland also gives the page in the frame the colours, font and sizes of
 the look, as CSS variables such as `--dreamland-accent`. The font's file is

@@ -1,15 +1,13 @@
 // Stands in for the WebSocket that the canvas opens to its Python server.
 // The page that holds the frame posts snapshots and results of runs (as JSON)
 // to this frame, and the canvas gets them as if the server had sent them. The
-// canvas's edits, and its wish to run, go to that page, which answers each one,
-// in order, with true or false.
+// canvas's edits, and its wish to run, go to that page, which answers each one
+// under the edit's id.
 "use strict";
 
 // The last snapshot, and the results that came after it.
 let posted = [];
 const sockets = [];
-// The numbers of the edits that have no answer yet. A run has none.
-const asked = [];
 
 // element_51's colours, and the variables of dreamland's theme that set them.
 // The colours of the wires are not among them: they show the data types.
@@ -114,14 +112,14 @@ addEventListener("message", (event) => {
         return;
     }
     let data = event.data;
-    if (typeof data === "boolean") {
-        const id = asked.shift();
-        if (id === undefined) {
+    if (typeof data === "object") {
+        // A run has no number of its own to answer.
+        if (data.id === "run") {
             return;
         }
         // The snapshot that follows a false undoes the edit. The canvas's own
         // way to refuse an edit would show the error a second time.
-        data = JSON.stringify({ op: "ack", id });
+        data = JSON.stringify({ op: "ack", id: Number(data.id) });
     } else if (JSON.parse(data).op === "snapshot") {
         data = themed(data);
         posted = [data];
@@ -152,15 +150,15 @@ class StandInSocket extends EventTarget {
     send(text) {
         const message = JSON.parse(text);
         if (message.op === "run") {
-            asked.push(undefined);
-            parent.postMessage(JSON.stringify({ kind: "run" }), location.origin);
+            const asked = JSON.stringify({ kind: "run" });
+            parent.postMessage({ id: "run", text: asked }, location.origin);
             return;
         }
         if (message.op !== "edit") {
             throw new Error(`The graph app cannot do this: ${message.op}`);
         }
-        asked.push(message.id);
-        parent.postMessage(JSON.stringify(message.edit), location.origin);
+        const asked = { id: String(message.id), text: JSON.stringify(message.edit) };
+        parent.postMessage(asked, location.origin);
     }
 }
 

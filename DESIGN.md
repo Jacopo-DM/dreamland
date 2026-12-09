@@ -291,6 +291,16 @@ before Start over is then lost.
 A change that the frame asked for and the app accepted does not come back as a new text, because the frame already
 shows it. A redraw of element_51's canvas would also drop the selection.
 
+A page in a frame may post `{id, text}` in place of a bare text, and then gets `{id, accepted}` back. Before
+2026-12-09 the answer was only `true` or `false`, so a page that sent several messages had to keep them in a queue and
+match the answers by their order, as `examples/graph/stand_in.js` did. A bare text still gets a bare answer, so pages
+written before keep working. An object without a text id and a text string is left alone, like any other object.
+
+The map from element_51's colour keys (such as `card_border`) to dreamland's CSS variables (such as `--dreamland-line`)
+stays out of dreamland. element_51 depends on dreamland and not the reverse, so dreamland must not know element_51's
+keys. Today the map is in `examples/graph/stand_in.js`, and its home is element_51, which reads the `--dreamland-*`
+variables that every frame gets.
+
 ### Mistakes in an app's code during an install
 
 `dreamland install` runs the app on the Mac to get its title. If the app's code has a mistake, the command shows
@@ -308,6 +318,8 @@ The stylesheet is split too, and `npm --prefix web run build` joins its files. T
 While you work on a change, run `uv run pytest -n 4 --no-cov -k "not webkit"`, which uses four processes (pytest-xdist) and, of the two browsers, only Chromium. Before a merge, run everything with `uv run pytest -n 4`, which also uses WebKit and checks the coverage. The user chose this on 2026-12-08, to make the tests faster, and allowed pytest-xdist for it. Each process opens its own browsers, so on a busy Mac a test must not count on an answer within a second.
 
 Do not run the tests twice at once in the same folder. Both runs write the coverage file `.coverage` there, and delete each other's. Then every test passes, but one run ends with `sqlite3.OperationalError: no such table: meta`, or reports less than 100% coverage, as on 2026-12-09. If another run may start, give yours its own file: `COVERAGE_FILE=/tmp/mine.coverage uv run pytest -n 4`.
+
+`tests/test_package.py` installs the built wheel with `uv --offline`, so it fails with "pydantic-core==2.50.5 needs to be downloaded from a registry" when uv's cache knows a newer pydantic than it holds files for, as on 2026-12-09. The code is not at fault. `uv add <the wheel>` once without `--offline`, in a folder in `/tmp`, fills the cache.
 
 ### Helpers for an app's tests
 
