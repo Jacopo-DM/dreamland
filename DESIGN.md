@@ -412,14 +412,14 @@ accent colours and the font, and then `hx`, which overrides them. In this look:
   segments that each stand for the same number, such as 6 segments of 47 steps
   for 282 steps. The last filled segment may then be part full.
 
-An app should follow these rules too, which the user chose on 2026-12-09:
+Every app that is built with dreamland should follow these rules, which the user chose on 2026-12-09:
 
-- Rows of one kind, such as the tasks of a plan, stand in a `Table`, so that their columns line up.
-- A long list is split into `Fold`s. Each one starts closed and shows how many rows it has, as its `count`.
-- Progress towards one goal is shown once. If the goal has a `Tree`, the edge of the tree's circle shows it, and there is no `ProgressRing`.
-- The links of the sidebar keep their order. A link's `note` shows how many things need attention.
-- In a list of what waits for the user, the newest comes first, and an item goes once the user has answered it.
-- A chart is there only if it helps the user to decide something.
+- Show rows of one kind, such as the tasks of a project, in a `Table`, so that their columns line up.
+- Split a long list into several `Fold`s. Each one starts closed, and its `count` shows how many rows are in it.
+- Show the progress towards a goal in one place only. If the goal has a `Tree`, the edge of the tree's circle shows it, so do not add a `ProgressRing`.
+- Keep the links of the sidebar in a fixed order. Use a link's `note` to show how many things there need attention.
+- In a list of what waits for the user's answer, put the newest first, and remove an item once the user has answered it.
+- Add a chart only if it helps the user to decide something.
 
 Sizes follow one scale, because uneven borders and gaps are easy to notice. A line is 1px, a
 large card's outline 2px, and a stripe or marker 3px. A card has 20px of padding and 12px between
