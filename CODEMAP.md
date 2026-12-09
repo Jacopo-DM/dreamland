@@ -20,15 +20,15 @@ computer, and the page sends it what the user does.
 | `server.py` | the web servers, which only this computer can reach and other websites cannot use: `for_files(folder, port)` for an app whose Python runs in the page, and `for_app(start, folder, port)` for a `LocalApp`, whose address `/pages` is the live stream of pages | `local`, `model`, `session` | 293 |
 | `start.py` | `serve(app, port, data)`, with which a project starts a `LocalApp` from its own code, with or without a browser, and can end it, `find(app, ports, data)`, which finds the port where an app already runs, and `run(web)`, which opens a server's page in the browser and serves it. For the command it has `find_app(app_file)`, which says whether a file holds a `LocalApp`, `open_page(app_file, pyodide, port)` and `open_local(app, name, ports)` | `app`, `bundle`, `local`, `server`, `session` | 250 |
 | `testing.py` | for an app's own tests: `serving(app, data, file)`, which serves a `LocalApp` that the test made, until the block ends, and gives its address, and `start(app)`, which starts the app's work in the background without a page and gives a queue with the errors of that work | `app`, `bundle`, `local`, `server` | 86 |
-| `bundle.py` | `build(app_file, pyodide, folder)`, which puts all files of the web page in a folder, without Pyodide for a `LocalApp`, with the app's own files in `files/` | `theme`, `web/` | 70 |
+| `bundle.py` | `build(app_file, pyodide, folder)`, which puts all files of the web page in a folder, without Pyodide for a `LocalApp`, with the app's own files in `files/` | `theme`, `web/` | 71 |
 | `install.py` | `install(app_file, pyodide, device)`, which builds an app with Xcode and installs it on the Mac or the iPhone, `prepare(app_file, pyodide, folder)`, which only makes the Xcode project, and `InstallError`. The app of a `LocalApp` holds its code and a Python environment | `bundle`, `model`, `outside`, `project`, `session` | 348 |
 | `project.py` | the files of the Xcode project: `write(folder, title, stem, local)`, the Swift program and the settings, `draw_assets(project, with_icon)`, the colours and the list of icons, and `copy_code(app_file, folder)`, the app's code | `theme`, `shell/` | 185 |
 | `outside.py` | one function for each thing that `install.py` reads from another program: `title`, `identifier`, `packages`, `paid_teams` and `iphones` | `model` | 195 |
 | `window.py` | `main()`, the Python of an installed `LocalApp`, which serves the page for its window and stops when the window's program ends | `bundle`, `local`, `model`, `server` | 55 |
 | `cli.py` | `main()`, the `dreamland` command, which reads the command line | `install`, `model`, `pyodide`, `start`, `theme` | 66 |
 
-`web/index.html` is the web page, and the build makes its look, `web/dreamland.css`, and its code, `web/dreamland.js`, from
-`web/src/` below. `shell/Shell.swift` (374 lines) is the Mac and iPhone program that shows the page of an installed app, keeps its data in a file and its look in the system's settings of the app, and lets the user save and open other files. For a `LocalApp` it starts `window.py`, which keeps the data instead.
+`web/AtkinsonHyperlegibleNext.ttf` is the page's font. `web/index.html` is the web page, and the build makes its look, `web/dreamland.css`, and its code, `web/dreamland.js`, from
+`web/src/` below. `shell/Shell.swift` (380 lines) is the Mac and iPhone program that shows the page of an installed app, keeps its data in a file and its look in the system's settings of the app, and lets the user save and open other files. For a `LocalApp` it starts `window.py`, which keeps the data instead.
 `app`, `model`, `parts` and `session` run in the browser, or on the computer for a `LocalApp`. The other modules run on the computer.
 `install` and `local` also use `session` there, to look at the app.
 
@@ -51,12 +51,12 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 - `main.tsx` (253 lines) is the entry point. It starts Python and draws the page, or the error. It
   shows what another tab saves.
-- `store.ts` (82 lines) has `readLook` and `writeLook`, which keep the look that the user chose, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
+- `store.ts` (98 lines) has `readLook` and `writeLook`, which keep the look that the user chose, `readFolded` and `writeFolded`, which keep whether the sidebar is folded, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
   the name of the app's file. In an installed app, the page asks `Shell.swift` to load and save.
 - `python.ts` (46 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
-- `page.tsx` (211 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
+- `page.tsx` (278 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
 - `switch.tsx` (52 lines) has `LookSwitch`, the button at the top right and its menu of looks. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (398 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx` and `types.ts`.
 - `inputs.tsx` (311 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
@@ -65,7 +65,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `frame.tsx` (123 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
 - `types.ts` (369 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
-- `look/` is the look, in seven files with 938 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
+- `look/` is the look, in seven files with 983 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
 - `main.tsx` uses `computer.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
 
 ## Where languages and programs meet

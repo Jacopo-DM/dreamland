@@ -13,10 +13,11 @@ type Request =
     | { op: "save"; data: string }
     | { op: "started"; milliseconds: number };
 
-/** What the user chose with the switch, and the light look that they chose last: `Look` in Shell.swift. */
+/** What the user chose with the switch, the light look that they chose last, and whether they folded the sidebar: `Look` in Shell.swift. */
 interface Look {
     look?: string;
     light?: string;
+    folded?: boolean;
 }
 
 declare global {
@@ -34,7 +35,7 @@ declare global {
 
 // Every app has the same address, so each keeps its look under its own name.
 // The script in index.html reads the look too, and draws it.
-const lookKey = (name: keyof Look) => `dreamland-${name}:${document.documentElement.dataset.app}`;
+const lookKey = (name: "look" | "light") => `dreamland-${name}:${document.documentElement.dataset.app}`;
 
 export function readLook(): string {
     const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
@@ -48,17 +49,25 @@ export function writeLook(look: string) {
             if (chosen[name] !== undefined) localStorage.setItem(lookKey(name), chosen[name]);
         }
     } else {
-        window.dreamlandLook = { ...window.dreamlandLook, ...chosen };
-        // As below, main.tsx shows an error.
-        void window.webkit!.messageHandlers!.dreamlandLook!.postMessage(window.dreamlandLook);
+        tellShell(chosen);
     }
+}
+
+function tellShell(chosen: Look) {
+    window.dreamlandLook = { ...window.dreamlandLook, ...chosen };
+    // As below, main.tsx shows an error.
+    void window.webkit!.messageHandlers!.dreamlandLook!.postMessage(window.dreamlandLook);
 }
 
 const foldedKey = `dreamland-sidebar:${document.documentElement.dataset.app}`;
 
-export const readFolded = () => localStorage.getItem(foldedKey) === "folded";
+export const readFolded = () =>
+    window.dreamlandLook === undefined ? localStorage.getItem(foldedKey) === "folded" : window.dreamlandLook.folded === true;
 
-export const writeFolded = (folded: boolean) => localStorage.setItem(foldedKey, folded ? "folded" : "open");
+export function writeFolded(folded: boolean) {
+    if (window.dreamlandLook === undefined) localStorage.setItem(foldedKey, folded ? "folded" : "open");
+    else tellShell({ folded });
+}
 
 export async function openStore(app: string): Promise<Store> {
     const shell = window.webkit?.messageHandlers?.dreamland;

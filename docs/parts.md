@@ -726,7 +726,8 @@ look into the texts that the app and the page in the frame send each other:
     followed by `text`.
 
 dreamland also gives the page in the frame the colours, font and sizes of
-the look, as CSS variables such as `--dreamland-accent`.
+the look, as CSS variables such as `--dreamland-accent`. The font's file is
+not part of that, so the page shows Verdana.
 
 ```python
 Frame(

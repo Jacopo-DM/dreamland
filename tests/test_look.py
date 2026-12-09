@@ -640,6 +640,42 @@ def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_folded_sidebar_of_an_installed_app(
+    browser: str, tmp_path: Path
+) -> None:
+    """An installed app keeps the fold, not the browser, and keeps the look."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        # Stands in for the Swift program.
+        await tab.add_init_script("""
+            window.dreamlandLook = JSON.parse(
+                sessionStorage.shell ?? '{"look": "ivory"}'
+            );
+            Object.defineProperty(window, "webkit", { value: {
+                messageHandlers: { dreamlandLook: {
+                    async postMessage(look) {
+                        sessionStorage.shell = JSON.stringify(look);
+                    },
+                } },
+            } });
+        """)
+        await tab.set_viewport_size(DESK)
+        await tab.evaluate("location.hash = 'one'")
+        await tab.reload()
+        await tab.get_by_role("button", name="Sidebar").click()
+        nav = tab.locator("nav")
+        await expect(nav).to_have_css("width", FOLDED)
+        await tab.reload()
+        await expect(nav).to_have_css("width", FOLDED)
+        await expect(tab.locator("html")).to_have_attribute(
+            "data-look", "ivory"
+        )
+        assert await tab.evaluate("localStorage.length") == 0
+
+    run(browser, tmp_path, lambda _: [], check, grouped)
+
+
+@in_each_browser
 def test_sidebar_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
     """It opens over the page, and folds after a press elsewhere or Escape."""
 

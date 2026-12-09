@@ -49,7 +49,8 @@ class Frame(Part):
         followed by `text`.
 
     dreamland also gives the page in the frame the colours, font and sizes of
-    the look, as CSS variables such as `--dreamland-accent`.
+    the look, as CSS variables such as `--dreamland-accent`. The font's file is
+    not part of that, so the page shows Verdana.
     """
 
     part: Literal["frame"] = "frame"
