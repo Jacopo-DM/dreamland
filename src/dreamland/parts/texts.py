@@ -102,6 +102,11 @@ class Heading(Part):
         super().__init__(text=text)
 
 
+type StatusKind = Literal[
+    "normal", "quiet", "main", "info", "good", "warning", "error"
+]
+
+
 class Status(Part):
     """A label of one or two words, such as "done" or "waiting".
 
@@ -110,14 +115,7 @@ class Status(Part):
 
     part: Literal["status"] = "status"
     text: str
-    kind: Literal["normal", "quiet", "main", "info", "good", "warning", "error"]
+    kind: StatusKind
 
-    def __init__(
-        self,
-        text: str,
-        *,
-        kind: Literal[
-            "normal", "quiet", "main", "info", "good", "warning", "error"
-        ] = "normal",
-    ) -> None:
+    def __init__(self, text: str, *, kind: StatusKind = "normal") -> None:
         super().__init__(text=text, kind=kind)

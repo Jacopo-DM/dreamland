@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+import dreamland
 from dreamland import Branch, Button, Checkbox, List, Page, TextBox
 from dreamland.parts.base import Line
 
@@ -68,3 +69,24 @@ def test_none_rows() -> None:
     assert List([None, button]).rows == ((button,),)
     branch = Branch("Tasks", None, (button, None), done=0, total=1)
     assert branch.rows == (Line((button,)),)
+
+
+def test_kinds_exported() -> None:
+    """An app can name an icon and the kinds of a text, a status and a panel."""
+
+    def warn(
+        icon: dreamland.Icon,
+        text: dreamland.TextKind,
+        status: dreamland.StatusKind,
+        panel: dreamland.PanelKind,
+    ) -> dreamland.Panel:
+        return dreamland.Panel(
+            "Check",
+            dreamland.Text("Disk full", kind=text),
+            dreamland.Status("late", kind=status),
+            dreamland.Number("Waiting", "3", icon=icon),
+            kind=panel,
+        )
+
+    found = warn("clock", "error", "warning", "warning")
+    assert found.kind == "warning"

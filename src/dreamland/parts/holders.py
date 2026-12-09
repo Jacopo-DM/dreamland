@@ -179,6 +179,9 @@ class Number(Part):
         super().__init__(label=label, text=text, parts=lines(rows), icon=icon)
 
 
+type PanelKind = Literal["normal", "warning"]
+
+
 class Panel(Part):
     """A box to read inside a card, with a small title.
 
@@ -188,12 +191,9 @@ class Panel(Part):
     part: Literal["panel"] = "panel"
     title: str
     parts: tuple[SerializeAsAny[Part], ...]
-    kind: Literal["normal", "warning"]
+    kind: PanelKind
 
     def __init__(
-        self,
-        title: str,
-        *rows: Row,
-        kind: Literal["normal", "warning"] = "normal",
+        self, title: str, *rows: Row, kind: PanelKind = "normal"
     ) -> None:
         super().__init__(title=title, parts=lines(rows), kind=kind)

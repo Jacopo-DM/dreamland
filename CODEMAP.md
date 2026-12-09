@@ -9,7 +9,7 @@ computer, and the page sends it what the user does.
 
 | Module | Public interface | Uses | Lines |
 | --- | --- | --- | --- |
-| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 136 |
+| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 144 |
 | `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
 | `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Calls`, the functions that a page can call. The table below has its files | `model` | 1409 |
 | `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()`, `in_background()`, `every()` and `redraw()` for work that changes the page by itself, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code. For dreamland itself it has `host_of(app)`, which gives the `Host` of a `LocalApp`: its lock, its open tabs and its background work | `parts` | 365 |
@@ -36,14 +36,14 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 | File in `parts/` | Holds | Uses | Lines |
 | --- | --- | --- | --- |
-| `__init__.py` | the list of all that other modules use | the others | 100 |
+| `__init__.py` | the list of all that other modules use | the others | 115 |
 | `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None | `model` | 118 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base` | 146 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
-| `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status` | `base` | 123 |
+| `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds | `base` | 121 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
-| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel` | `base`, `buttons`, `texts` | 199 |
+| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds | `base`, `buttons`, `texts` | 199 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 201 |
 

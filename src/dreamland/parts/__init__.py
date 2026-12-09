@@ -8,6 +8,7 @@ from dreamland.parts.base import Calls, Part, Row
 from dreamland.parts.buttons import (
     Button,
     CopyButton,
+    Icon,
     Link,
     Menu,
     OpenButton,
@@ -27,6 +28,7 @@ from dreamland.parts.holders import (
     List,
     Number,
     Panel,
+    PanelKind,
     Post,
     Section,
     Table,
@@ -47,7 +49,16 @@ from dreamland.parts.page import (
     Search,
     Sidebar,
 )
-from dreamland.parts.texts import Bullets, Code, Heading, Loading, Status, Text
+from dreamland.parts.texts import (
+    Bullets,
+    Code,
+    Heading,
+    Loading,
+    Status,
+    StatusKind,
+    Text,
+    TextKind,
+)
 from dreamland.parts.trees import Branch, Outline, Tree, Twig
 
 __all__ = [
@@ -67,6 +78,7 @@ __all__ = [
     "Fold",
     "Frame",
     "Heading",
+    "Icon",
     "LineChart",
     "Link",
     "LinkGroup",
@@ -79,6 +91,7 @@ __all__ = [
     "Outline",
     "Page",
     "Panel",
+    "PanelKind",
     "Part",
     "Picture",
     "Post",
@@ -92,9 +105,11 @@ __all__ = [
     "Sidebar",
     "Slider",
     "Status",
+    "StatusKind",
     "Table",
     "Text",
     "TextBox",
+    "TextKind",
     "Tree",
     "Twig",
 ]
