@@ -217,10 +217,9 @@ A `Picture`, such as that of a video, is a file of the app or an `https://` addr
 
 - A `Panel` is a box to read inside a card, with a small title. Panels in a tuple share a row.
 - A `Status` is a label of one or two words. Its kind gives its colour: blue for "info", green for "good", amber for "warning" and red for "error".
-- A `ProgressRing` shows a percentage, and 100% only when all is done.
 - A `Table` column of the kind "wide" gets the space that is left, and the other columns of that table do not wrap. A table of tasks puts their titles there.
 - A `Link` outside a sidebar shows its icon or picture too.
-- An `AreaChart` shows how a number changed. It starts at 0.
+- dreamland got `ProgressRing` and `AreaChart` for this example, which no longer uses them (Look). The ring shows 100% only when all is done, and the chart starts at 0.
 - A `Tree` shows a circle, and tiles that grow out of it. With `done` and `total`, the edge of the circle is a progress ring, so that a card needs no second circle. Lines lead from the selected tile to its rows. Which tile is selected belongs to one browser tab and is not saved, so it stays when the app changes the page. On a narrow screen the circle, the tiles and the rows are below each other, without lines. A tree with a table in any of its branches does this already below 900px, because the table needs the room.
 - An app's other pages are in the dict that `pages()` returns. `Link("All projects", "all")` leads to the page "all" of that dict, and a `Link` without a page leads to `page()`. The page that a tab shows is in its address, as in `http://localhost:8051/#all`, so the browser's Back button works and each tab can show another page. The app sends all its pages at each change, which is simpler and fast enough for a few pages.
 

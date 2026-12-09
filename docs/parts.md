@@ -155,7 +155,7 @@ If its title changes, it closes. `count` is a number after the title, such
 as how many rows it has, which can change without that.
 
 ```python
-Fold("More about it", Text("It has 8 chapters."))
+Fold("Read before", Text("Emma"), Text("Ulysses"), count=2)
 ```
 
 <img src="gallery/Fold.png" alt="Fold" width="600">

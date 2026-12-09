@@ -167,7 +167,7 @@ class Gallery(LocalApp):
                 (Button("Read on", self.save), Button("Stop", self.save)),
             ),
             Panel("Late", Text("Give it back today."), kind="warning"),
-            Fold("More about it", Text("It has 8 chapters.")),
+            Fold("Read before", Text("Emma"), Text("Ulysses"), count=2),
             Question(
                 "Delete Dune?",
                 Text("You cannot get it back."),
