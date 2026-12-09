@@ -211,6 +211,59 @@ You run such an app in the browser and install it on a Mac with the same command
 - Closing the window of the installed app does not stop it, so a long download goes on. Command+Q stops it. If you use a program that quits apps without windows, add the app to its exceptions.
 - It keeps its data in a file on the computer. For an app that you opened with `dreamland run`, that file is `~/.local/share/dreamland/downloads/data.json`, if the app is `downloads.py`. The installed app has a file of its own.
 
+### Apps that save nothing
+
+Some apps only show what another part of a program knows, so they have no data to keep. Such an app keeps that part in a private attribute, whose name starts with `_`. pydantic leaves private attributes out of the data, so dreamland does not save them. In this app, `clock.py`, a `Counter` holds the seconds since the app started. It stands in for an object that a real program already has, such as the list of jobs of a worker:
+
+```python
+import time
+from collections.abc import Mapping
+from typing import override
+
+from pydantic import PrivateAttr
+
+from dreamland import Link, LocalApp, Page, Text, serve
+
+
+class Counter:
+    """Stands in for an object of the program that the page only shows."""
+
+    def __init__(self) -> None:
+        self.seconds = 0
+
+
+class Clock(LocalApp):
+    _counter: Counter = PrivateAttr(default_factory=Counter)
+
+    @override
+    def model_post_init(self, context: object) -> None:
+        self.in_background(self.tick)
+
+    @override
+    def page(self) -> Page:
+        return Page(
+            "Clock",
+            Text(f"{self._counter.seconds} seconds"),
+            Link("About this app", "about"),
+        )
+
+    @override
+    def pages(self) -> Mapping[str, Page]:
+        return {"about": Page("About", Text("It counts the seconds."))}
+
+    def tick(self) -> None:
+        while True:
+            time.sleep(1)
+            with self.change():
+                self._counter.seconds += 1
+
+
+if __name__ == "__main__":
+    serve(Clock, port=8062)
+```
+
+`uv run python clock.py` runs `serve`, which starts the app and opens `http://localhost:8062` in the browser. `serve` saves nothing unless it gets a file, as in `serve(Clock, port=8062, data=Path("clock.json"))`. `serve` also takes a function that makes the app, in place of the class, so that the function can hand the app an object that the program already has. `in_background` holds the work back until dreamland shows the app, so `tick` may be started in `model_post_init`, before the app has a page. `pages` gives the app more pages, by name, and `Link("About this app", "about")` leads to the page named `about`.
+
 ## License
 
 [Apache 2.0][license-url]
