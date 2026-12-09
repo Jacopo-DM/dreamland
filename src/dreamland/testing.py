@@ -29,7 +29,9 @@ def serving(
         The app, already made, so that a test can give it what it needs.
     data : Path | None
         The file that keeps the app's data, or None for one in a temporary
-        folder, which is gone after the block.
+        folder, which is gone after the block. Name a file if the app
+        still changes after the block, because a later save would make
+        that folder again.
     file : Path | None
         The Python file whose folder of files and whose icon the page gets
         (see `bundle.build`), or None for the file that defines the app's
