@@ -936,7 +936,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .choose td { height: var(--control); }
     .row > .card { flex-basis: 100%; }
     .row > .card.number { flex-basis: 140px; }
-    .row > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
+    .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
     a { padding: 10px 0; }
     .messages { padding-inline: 16px; }
 }
