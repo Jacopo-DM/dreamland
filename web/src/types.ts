@@ -35,7 +35,7 @@ export interface Search {
 }
 
 export type Part =
-    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Heading
+    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
     | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | Outline | Panel | Picture | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
@@ -242,6 +242,11 @@ interface Status {
 
 interface Line {
     part: "line";
+    parts: Part[];
+}
+
+interface Grid {
+    part: "grid";
     parts: Part[];
 }
 

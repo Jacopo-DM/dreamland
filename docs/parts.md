@@ -45,7 +45,7 @@ each other, as in `Page("My book", (Button(...), Button(...)))`.
 In the examples below, `self` is the app: `self.title` is one of its fields,
 and `self.save` one of its functions.
 
-- Pages: [Page](#page), [Section](#section), [Panel](#panel), [Fold](#fold), [Question](#question), [Search](#search)
+- Pages: [Page](#page), [Section](#section), [Panel](#panel), [Grid](#grid), [Fold](#fold), [Question](#question), [Search](#search)
 - Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton)
 - Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [Field](#field)
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
@@ -150,6 +150,26 @@ Panel("Late", Text("Give it back today."), kind="warning")
 ```
 
 <img src="gallery/Panel.png" alt="Panel" width="600">
+
+### Grid
+
+Parts in columns of one width, as many as fit. A phone shows one column.
+
+The last row may have fewer parts, and they keep that width. Use a tuple
+instead for parts that should fill the row. A grid of sections or numbers
+on a page lines up their cards, and there `wide` does nothing.
+
+```python
+Grid(
+    Panel("Poems", Text("12 books")),
+    Panel("Novels", Text("31 books")),
+    Panel("History", Text("8 books")),
+    Panel("Travel", Text("5 books")),
+    Panel("Cooking", Text("9 books")),
+)
+```
+
+<img src="gallery/Grid.png" alt="Grid" width="600">
 
 ### Fold
 

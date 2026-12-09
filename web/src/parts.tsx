@@ -200,6 +200,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <ProgressBarView part={part} />;
         case "line":
             return <div className="line"><PartViews parts={part.parts} send={send} /></div>;
+        case "grid":
+            return <div className="grid"><PartViews parts={part.parts} send={send} /></div>;
         case "fold":
             return (
                 <details>

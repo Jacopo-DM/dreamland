@@ -190,6 +190,14 @@ main > header > form { flex: 0 1 260px; }
 
 .row > .card.number { flex: 1 1 calc(210px * var(--grow)); }
 
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--column), 100%), 1fr)); gap: var(--gap); --column: 170px; }
+
+.grid > * { min-width: 0; }
+
+.row.grid { gap: var(--between); --column: 300px; }
+
+.row.grid:not(:has(> .card:not(.number))) { --column: 210px; }
+
 .card {
     position: relative; display: grid; align-content: start; gap: var(--gap); padding: var(--padding); border-radius: var(--card-corner);
     background: rgb(from var(--light) r g b / .016);
@@ -934,6 +942,10 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 }
 
 /* A narrow window on a computer keeps its sidebar. */
+@media (max-width: 480px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 700px) and (pointer: coarse) {
     .app { --bar: calc(var(--control) + 8px + env(safe-area-inset-bottom)); display: block; }
     .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }

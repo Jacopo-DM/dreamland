@@ -22,6 +22,7 @@ from dreamland import (
     Field,
     Fold,
     Frame,
+    Grid,
     Heading,
     LineChart,
     Link,
@@ -164,6 +165,13 @@ class Gallery(LocalApp):
                 (Button("Read on", self.save), Button("Stop", self.save)),
             ),
             Panel("Late", Text("Give it back today."), kind="warning"),
+            Grid(
+                Panel("Poems", Text("12 books")),
+                Panel("Novels", Text("31 books")),
+                Panel("History", Text("8 books")),
+                Panel("Travel", Text("5 books")),
+                Panel("Cooking", Text("9 books")),
+            ),
             Fold("Read before", Text("Emma"), Text("Ulysses"), count=2),
             Question(
                 "Delete Dune?",

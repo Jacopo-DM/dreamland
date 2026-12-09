@@ -216,6 +216,21 @@ class Section(Part):
         super().__init__(title=title, parts=parts, kind=kind, wide=wide)
 
 
+class Grid(Part):
+    """Parts in columns of one width, as many as fit. A phone shows one column.
+
+    The last row may have fewer parts, and they keep that width. Use a tuple
+    instead for parts that should fill the row. A grid of sections or numbers
+    on a page lines up their cards, and there `wide` does nothing.
+    """
+
+    part: Literal["grid"] = "grid"
+    parts: tuple[SerializeAsAny[Part], ...]
+
+    def __init__(self, *parts: Part) -> None:
+        super().__init__(parts=parts)
+
+
 class Number(Part):
     """A large number, or a word or two, that says how something is going.
 

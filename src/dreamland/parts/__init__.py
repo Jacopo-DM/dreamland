@@ -25,6 +25,7 @@ from dreamland.parts.frame import Frame, Picture
 from dreamland.parts.holders import (
     Empty,
     Fold,
+    Grid,
     List,
     Number,
     Panel,
@@ -79,6 +80,7 @@ __all__ = [
     "Field",
     "Fold",
     "Frame",
+    "Grid",
     "Heading",
     "Icon",
     "LineChart",

@@ -433,6 +433,7 @@ accent colours and the font, and then `hx`, which overrides them. In this look:
 Every app that is built with dreamland should follow these rules, which the user chose on 2026-12-09:
 
 - Show rows of one kind, such as the tasks of a project, in a `Table`, so that their columns line up.
+- Put any number of boxes of one kind in a `Grid`, so that they line up: panels in a card, or the cards themselves. Put two or three boxes that should fill the row in a tuple. The user wanted both on 2026-12-09, because each one has its uses.
 - Split a long list into several `Fold`s. Each one starts closed, and its `count` shows how many rows are in it.
 - Show the progress towards a goal in one place only. If the goal has a `Tree`, the edge of the tree's circle shows it, so do not add a `ProgressRing`.
 - Keep the links of the sidebar in a fixed order. Use a link's `note` to show how many things there need attention.

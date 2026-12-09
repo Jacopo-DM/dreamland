@@ -223,25 +223,28 @@ const NUMBER_JEWELS = ["blue", "emerald", "gold", "ruby", "purple"];
 const isBare = (part: Part): part is Choice => part.part === "choice" && part.kind === "boxes";
 
 // Parts that are in no section share a card with those next to them, except
-// for a choice that has boxes of its own. Cards in a line are next to each other.
+// for a choice that has boxes of its own. Cards in a line or a grid are next to
+// each other.
 function CardViews({ parts, send }: { parts: Part[]; send: Send }) {
-    const rows: ({ cards: Card[]; inLine: boolean } | { bare: Choice } | Part[])[] = [];
+    const rows: ({ cards: Card[]; look: "" | "row" | "row grid" } | { bare: Choice } | Part[])[] = [];
     for (const part of parts) {
         const last = rows.at(-1);
-        if (isCard(part)) rows.push({ cards: [part], inLine: false });
+        if (isCard(part)) rows.push({ cards: [part], look: "" });
         else if (isBare(part)) rows.push({ bare: part });
-        else if (part.part === "line" && part.parts.length > 0 && part.parts.every(isCard)) rows.push({ cards: part.parts, inLine: true });
-        else if (Array.isArray(last)) last.push(part);
+        else if (part.part === "line" && part.parts.length > 0 && part.parts.every(isCard)) rows.push({ cards: part.parts, look: "row" });
+        else if (part.part === "grid" && part.parts.every(isCard)) {
+            if (part.parts.length > 0) rows.push({ cards: part.parts, look: "row grid" });
+        } else if (Array.isArray(last)) last.push(part);
         else rows.push([part]);
     }
     const nextKey = counter();
     let cards = 0;
     let numbers = 0;
     const nextJewel = () => JEWELS[cards++ % JEWELS.length];
-    const view = (card: Card, look = "") => card.part === "section"
+    const view = (card: Card, look = "", equal = false) => card.part === "section"
         ? (
             <SectionView
-                key={nextKey(nameOf(card))} part={card} send={send} look={`${nextJewel()}${card.wide ? " wide" : look}`}
+                key={nextKey(nameOf(card))} part={card} send={send} look={`${nextJewel()}${card.wide && !equal ? " wide" : look}`}
             />
         )
         : (
@@ -255,9 +258,11 @@ function CardViews({ parts, send }: { parts: Part[]; send: Send }) {
             return <div key={nextKey("card")} className={`card ${nextJewel()}`}><PartViews parts={row} send={send} /></div>;
         }
         if ("bare" in row) return <PartView key={nextKey(nameOf(row.bare))} part={row.bare} send={send} />;
-        if (!row.inLine) return row.cards.map((card) => view(card));
-        const key = nextKey(`row ${row.cards.map(nameOf).join()}`);
-        return <div key={key} className="row">{row.cards.map((card) => view(card, " small"))}</div>;
+        if (row.look === "") return row.cards.map((card) => view(card));
+        const grid = row.look === "row grid";
+        // The cards of a grid come and go, and it stays.
+        const key = nextKey(grid ? "grid" : `row ${row.cards.map(nameOf).join()}`);
+        return <div key={key} className={row.look}>{row.cards.map((card) => view(card, " small", grid))}</div>;
     });
 }
 
