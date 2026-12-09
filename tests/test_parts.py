@@ -62,7 +62,7 @@ def test_none_rows() -> None:
     """A row that is None, or a part in a row that is None, is left out."""
     button = Button("Press", lambda: None)
     page = Page("Rows", None, button, (button, None), (None, None))
-    assert page.parts == (button, Line((button,)), Line(()))
+    assert page.parts == (button, Line((button,)))
     shown = List({"a": button, "b": None, "c": (None, button)})
     assert shown.ids == ("a", "c")
     assert shown.rows == ((button,), (button,))
