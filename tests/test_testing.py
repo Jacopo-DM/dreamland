@@ -20,6 +20,16 @@ class Counter(LocalApp):
         return Page("Counter", Text(str(self.count)))
 
 
+class Named(LocalApp):
+    tab: str = "a"
+    lock: str = "b"
+    attach: str = "c"
+
+    @override
+    def page(self) -> Page:
+        return Page("Named", Text(self.tab + self.lock + self.attach))
+
+
 def _refuse() -> None:
     message = "Not now."
     raise UserError(message)
@@ -84,6 +94,19 @@ def test_serving_files(tmp_path: Path) -> None:
     (files / "a.txt").write_text("hello")
     with testing.serving(Counter(), file=tmp_path / "mine.py") as url:
         assert _get(url, "/files/a.txt") == (HTTPStatus.OK, "hello")
+
+
+def test_names() -> None:
+    """A tab can show an app with fields named like dreamland's insides."""
+    with testing.serving(Named()) as url:
+        connection = http.client.HTTPConnection(
+            urlsplit(url).netloc, timeout=10
+        )
+        connection.request("GET", "/pages")
+        response = connection.getresponse()
+        assert b'"abc"' in response.readline()
+        response.close()
+        connection.close()
 
 
 def test_start() -> None:

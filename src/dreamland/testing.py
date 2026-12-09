@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 
 from dreamland import bundle, local, server
-from dreamland.app import LocalApp
+from dreamland.app import LocalApp, host_of
 
 # How often the server looks whether it must stop, in seconds. The default of
 # 0.5 would add that much to every test.
@@ -82,5 +82,5 @@ def start(app: LocalApp) -> SimpleQueue[str]:
         them from then on.
     """
     errors: SimpleQueue[str] = SimpleQueue()
-    app.attach(lambda: None, errors.put)
+    host_of(app).attach(lambda: None, errors.put)
     return errors

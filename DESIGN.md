@@ -309,9 +309,15 @@ While you work on a change, run `uv run pytest -n 4 --no-cov -k "not webkit"`, w
 
 The module `dreamland.testing` is for the tests that the author of a `LocalApp` writes for their own app. It has two functions. `serving(app)` serves the app on a free port until the `with` block ends, and the value after `as` is the address that the test's browser opens. `start(app)` starts the work that the app gave to its method `in_background`, with no browser and no web server, and returns a queue with the text of each error of that work.
 
-On 2026-12-09 two apps depended on dreamland, and each had written `serving` itself, from dreamland's modules `bundle`, `local` and `server`, which an app's author is not meant to import. One of them also called `attach`, a method that every `LocalApp` has for dreamland's own use, to read the errors of its background work. `start` replaces the call of `attach`.
+On 2026-12-09 two apps depended on dreamland, and each had written `serving` itself, from dreamland's modules `bundle`, `local` and `server`, which an app's author is not meant to import. One of them also called `attach`, a method that every `LocalApp` then had for dreamland's own use, to read the errors of its background work. `start` replaces the call of `attach`.
 
 The module is part of the package and imports no test tool, so pydantic stays the package's only dependency, and a test opens the address with the browser tool that its project already has. Both functions take an app that the test already made, not its class, because a test often first gives the app a fake of a slow service or of one outside the computer. `start` returns a queue and not a list, because the work runs in other threads. `get(timeout=10)` waits for the next error, but a list could still be empty when the test reads it.
+
+### Names that dreamland uses in an app
+
+An app's class inherits properties and methods from `App`, such as the property `message`, so a field of the app can have the same name as one of them. On 2026-12-09 an app with the field `message: str = "hello"` read `self.message` as None, because Python found the property of `App` and not the field. pydantic only warned about it. dreamland now raises a `TypeError` when the class of such an app is defined. It does the same if a pydantic private attribute, whose name starts with an underscore, has a name that dreamland already uses. An app may still define its own methods `page` and `pages` and its own class variable `more_files`, because pydantic does not treat these as fields.
+
+To leave as many names as possible to the app, `LocalApp` has no methods that only dreamland calls. The app's lock, the number of open browser tabs and the background work that has not started yet are in a separate object of the class `Host`, one for each app. dreamland gets it with `host_of(app)`, which an app's own code never calls.
 
 ### Name
 

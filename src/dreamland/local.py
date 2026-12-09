@@ -12,7 +12,7 @@ from uuid import uuid4
 from pydantic import NonNegativeInt
 from pydantic_core import PydanticSerializationError
 
-from dreamland.app import LocalApp, describe
+from dreamland.app import LocalApp, describe, host_of
 from dreamland.model import Model
 from dreamland.parts import Calls, Page
 from dreamland.session import (
@@ -74,10 +74,11 @@ class LocalSession(Session):
 
     def __init__(self, app: LocalApp, file: Path) -> None:
         super().__init__(app)
+        host = host_of(app)
         # Enter it while a tab shows the app.
-        self.tab = app.tab
+        self.tab = host.tab
         self._local = app
-        self._changed = Condition(app.lock)
+        self._changed = Condition(host.lock)
         self._file = file
         self._run = uuid4().hex
         self._number = 0
@@ -94,7 +95,7 @@ class LocalSession(Session):
         with self._changed:
             # What the file holds, or what it last could not take.
             self._tried = app.model_dump_json()
-            app.attach(self._note, self._fail)
+            host.attach(self._note, self._fail)
 
     @property
     def files(self) -> Mapping[str, Path]:

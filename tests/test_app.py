@@ -4,7 +4,7 @@ from typing import override
 
 import pytest
 
-from dreamland import App, Button, Page, Record
+from dreamland import App, Button, LocalApp, Page, Record
 
 
 class Empty(App):
@@ -30,3 +30,51 @@ def test_show(press: int, expected: list[str]) -> None:
     assert done == expected
     assert app.message is None
     assert app.page().title == "Empty"
+
+
+def _define(base: type[App], name: str) -> type:
+    return type(
+        "Notes",
+        (base,),
+        {"__module__": __name__, "__annotations__": {name: str}, name: "hello"},
+    )
+
+
+# pydantic itself only warns about the fields.
+@pytest.mark.filterwarnings("ignore:Field name:UserWarning")
+@pytest.mark.parametrize(
+    ("base", "name"),
+    [
+        (App, "message"),
+        (App, "page"),
+        (App, "_message"),
+        (App, "_dismiss"),
+        (LocalApp, "show"),
+        (LocalApp, "change"),
+        (LocalApp, "more_files"),
+        (LocalApp, "_host"),
+        (Empty, "message"),
+    ],
+)
+def test_taken_name(base: type[App], name: str) -> None:
+    """An app cannot keep something under a name that dreamland uses."""
+    with pytest.raises(TypeError, match=f"^Notes cannot .* `{name}`"):
+        _define(base, name)
+
+
+@pytest.mark.parametrize(
+    ("base", "name"),
+    [
+        (LocalApp, "tab"),
+        (LocalApp, "lock"),
+        (LocalApp, "attach"),
+        (App, "change"),
+        (App, "_secret"),
+    ],
+)
+def test_free_name(base: type[App], name: str) -> None:
+    """An app may use each other name."""
+    assert not hasattr(base, name)
+    app = _define(base, name)
+    # A class that inherits it has the same names.
+    type("Inherited", (app,), {"__module__": __name__})

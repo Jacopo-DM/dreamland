@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 from threading import RLock, Thread
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, override
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
@@ -54,6 +54,38 @@ class App(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     _message: Message | None = PrivateAttr(default=None)
+
+    @override
+    @classmethod
+    def __pydantic_init_subclass__(cls, **kwargs: object) -> None:
+        """Refuse an app that keeps something under one of dreamland's names.
+
+        pydantic lets it hide what dreamland needs there.
+
+        Parameters
+        ----------
+        **kwargs : object
+            What the class statement gives to pydantic.
+
+        Raises
+        ------
+        TypeError
+            If a field or private attribute has such a name.
+        """
+        super().__pydantic_init_subclass__(**kwargs)
+        own = cls.__private_attributes__
+        for base in cls.__mro__[1:]:
+            if base.__module__ != __name__ or not issubclass(base, App):
+                continue
+            kept = base.__private_attributes__
+            for name in (*cls.model_fields, *own):
+                inherited = name in kept and own[name] is kept[name]
+                if (name in kept or name in vars(base)) and not inherited:
+                    message = (
+                        f"{cls.__name__} cannot have a field or private"
+                        f" attribute `{name}`, because dreamland uses that name"
+                    )
+                    raise TypeError(message)
 
     @property
     def message(self) -> Message | None:
@@ -111,36 +143,74 @@ class App(BaseModel):
         return {}
 
 
-class LocalApp(App):
-    """An app whose Python runs on the computer, not inside the page.
+class Host:
+    """What dreamland keeps about an app that runs on the computer."""
 
-    So it can start other programs and use files, but not run on the iPhone.
-    """
+    def __init__(self) -> None:
+        # dreamland holds it while it uses the app.
+        self.lock = RLock()
+        self._on_change: Callable[[], None] | None = None
+        self._on_error: Callable[[str], None] | None = None
+        # How many tabs show the app.
+        self._tabs = 0
+        # Background work that waits until dreamland shows the app.
+        self._waiting: list[Callable[[], None]] = []
 
-    # Files from elsewhere, by the paths that they get in the app's own folder.
-    # The page gets each file as it is at that moment, and an app may add some
-    # while it runs.
-    more_files: ClassVar[Mapping[str, Path]] = {}
+    @property
+    def is_open(self) -> bool:
+        """Whether a tab shows the app."""
+        return self._tabs > 0
 
-    _lock: RLock = PrivateAttr(default_factory=RLock)
-    _on_change: Callable[[], None] | None = PrivateAttr(default=None)
-    _on_error: Callable[[str], None] | None = PrivateAttr(default=None)
-    # How many tabs show the app.
-    _tabs: int = PrivateAttr(default=0)
-    # Background work that waits until dreamland shows the app.
-    _waiting: list[Callable[[], None]] = PrivateAttr(default_factory=list)
+    @contextmanager
+    def tab(self) -> Generator[None]:
+        """Count a tab that shows the app, until the block ends."""
+        with self.lock:
+            self._tabs += 1
+        try:
+            yield
+        finally:
+            with self.lock:
+                self._tabs -= 1
+
+    def attach(
+        self, on_change: Callable[[], None], on_error: Callable[[str], None]
+    ) -> None:
+        """Let dreamland know of each change and each error.
+
+        Parameters
+        ----------
+        on_change : Callable[[], None]
+            What to call after each change, while the lock is held.
+        on_error : Callable[[str], None]
+            What to call with the text of an error in the background, while
+            the lock is held.
+        """
+        with self.lock:
+            self._on_change = on_change
+            self._on_error = on_error
+            for work in self._waiting:
+                self._start(work, on_error)
+            self._waiting.clear()
+
+    @contextmanager
+    def change(self) -> Generator[None]:
+        """Hold the lock, and tell of a change when the block ends."""
+        with self.lock:
+            try:
+                yield
+            finally:
+                if self._on_change is not None:
+                    self._on_change()
 
     def in_background(self, work: Callable[[], None]) -> None:
-        """Do slow work while the page stays usable.
-
-        It stops when the app stops. If it fails, the page shows the error.
+        """Do work in a thread, once dreamland shows the app.
 
         Parameters
         ----------
         work : Callable[[], None]
-            The work, which changes the app's data only inside `change`.
+            The work.
         """
-        with self._lock:
+        with self.lock:
             if self._on_error is None:
                 self._waiting.append(work)
             else:
@@ -162,18 +232,40 @@ class LocalApp(App):
 
         Thread(target=run, daemon=True).start()
 
+
+class LocalApp(App):
+    """An app whose Python runs on the computer, not inside the page.
+
+    So it can start other programs and use files, but not run on the iPhone.
+    """
+
+    # Files from elsewhere, by the paths that they get in the app's own folder.
+    # The page gets each file as it is at that moment, and an app may add some
+    # while it runs.
+    more_files: ClassVar[Mapping[str, Path]] = {}
+
+    _host: Host = PrivateAttr(default_factory=Host)
+
+    def in_background(self, work: Callable[[], None]) -> None:
+        """Do slow work while the page stays usable.
+
+        It stops when the app stops. If it fails, the page shows the error.
+
+        Parameters
+        ----------
+        work : Callable[[], None]
+            The work, which changes the app's data only inside `change`.
+        """
+        self._host.in_background(work)
+
     @contextmanager
     def change(self) -> Generator[None]:
         """Change the app's data, then save it and show it on the page.
 
         Clicks wait until the block ends, so slow work stays outside it.
         """
-        with self._lock:
-            try:
-                yield
-            finally:
-                if self._on_change is not None:
-                    self._on_change()
+        with self._host.change():
+            yield
 
     @property
     def is_open(self) -> bool:
@@ -182,40 +274,23 @@ class LocalApp(App):
         A hidden tab does not count. A tab that was closed or hidden may count
         for a few more seconds.
         """
-        return self._tabs > 0
+        return self._host.is_open
 
-    @contextmanager
-    def tab(self) -> Generator[None]:
-        """Let dreamland say that a tab shows the app, until the block ends."""
-        with self._lock:
-            self._tabs += 1
-        try:
-            yield
-        finally:
-            with self._lock:
-                self._tabs -= 1
 
-    @property
-    def lock(self) -> RLock:
-        """What dreamland holds while it uses the app."""
-        return self._lock
+def host_of(app: LocalApp) -> Host:
+    """Find what dreamland keeps about an app.
 
-    def attach(
-        self, on_change: Callable[[], None], on_error: Callable[[str], None]
-    ) -> None:
-        """Let dreamland know of each change and each error.
+    It is no method of the app, so that the app's author neither sees it nor
+    has to avoid its name.
 
-        Parameters
-        ----------
-        on_change : Callable[[], None]
-            What to call after each change, while the lock is held.
-        on_error : Callable[[str], None]
-            What to call with the text of an error in the background, while
-            the lock is held.
-        """
-        with self._lock:
-            self._on_change = on_change
-            self._on_error = on_error
-            for work in self._waiting:
-                self._start(work, on_error)
-            self._waiting.clear()
+    Parameters
+    ----------
+    app : LocalApp
+        The app.
+
+    Returns
+    -------
+    Host
+        The same one each time.
+    """
+    return app._host  # ruff: ignore[private-member-access]  # see above
