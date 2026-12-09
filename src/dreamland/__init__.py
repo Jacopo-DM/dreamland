@@ -4,6 +4,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING
 
 from dreamland.app import App, LocalApp, Record, UserError
+from dreamland.formats import clock, duration, plural
 from dreamland.parts import (
     AreaChart,
     BarChart,
@@ -141,4 +142,7 @@ __all__ = [
     "Tree",
     "Twig",
     "UserError",
+    "clock",
+    "duration",
+    "plural",
 ]

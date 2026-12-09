@@ -453,6 +453,10 @@ How the parts follow the look:
 - Badges have one height, and one width if their label has at most nine letters.
 - On the iPhone, anything to tap is at least 44 points wide and high.
 
+### Times, durations and counts
+
+Apps show a time, a length of time and a count the same way through three functions that dreamland exports. `clock(time)` gives "14:05" for a time of today and "2026-12-08 14:05" for another day, in the computer's time zone. A list of times reads more easily when today's have no date, and the date stays where it is needed. `duration(65)` gives "1:05", and hours appear only from one hour on, as in "1:00:00". `plural(1234, "token")` gives "1,234 tokens", and `plural(1, "token")` gives "1 token". The names are those of the apps' own helpers that they replace, so that an app changes only its import. They are functions and not parts, because the text goes into parts of every kind: a `Text`, a `Status`, a row of a `List`.
+
 ### Rules that keep element_51's move possible (proposed)
 
 - The library never depends on element_51.
