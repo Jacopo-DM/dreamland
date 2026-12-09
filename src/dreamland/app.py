@@ -1,6 +1,7 @@
 """What an app's own classes inherit from."""
 
 import logging
+import time
 from abc import abstractmethod
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
@@ -171,7 +172,7 @@ class Host:
         # How many tabs show the app.
         self._tabs = 0
         # Background work that waits until dreamland shows the app.
-        self._waiting: list[Callable[[], None]] = []
+        self._waiting: list[Callable[[Callable[[str], None]], None]] = []
 
     @property
     def is_open(self) -> bool:
@@ -205,8 +206,8 @@ class Host:
         with self.lock:
             self._on_change = on_change
             self._on_error = on_error
-            for work in self._waiting:
-                self._start(work, on_error)
+            for job in self._waiting:
+                Thread(target=job, args=(on_error,), daemon=True).start()
             self._waiting.clear()
 
     @contextmanager
@@ -227,27 +228,53 @@ class Host:
         work : Callable[[], None]
             The work.
         """
+        self._begin(partial(self._attempt, work))
+
+    def every(
+        self, seconds: float | Callable[[], float], work: Callable[[], None]
+    ) -> None:
+        """Do work in a thread again and again, once dreamland shows the app.
+
+        Parameters
+        ----------
+        seconds : float | Callable[[], float]
+            The wait after each round, or what gives it.
+        work : Callable[[], None]
+            The work of one round. An error ends the round, not the rounds.
+        """
+        self._begin(partial(self._rounds, seconds, work))
+
+    def _begin(self, job: Callable[[Callable[[str], None]], None]) -> None:
         with self.lock:
             if self._on_error is None:
-                self._waiting.append(work)
+                self._waiting.append(job)
             else:
-                self._start(work, self._on_error)
+                Thread(target=job, args=(self._on_error,), daemon=True).start()
 
-    def _start(
+    def _rounds(
+        self,
+        seconds: float | Callable[[], float],
+        work: Callable[[], None],
+        on_error: Callable[[str], None],
+    ) -> None:
+        while True:
+            self._attempt(work, on_error)
+            time.sleep(
+                seconds if isinstance(seconds, float | int) else seconds()
+            )
+
+    def _attempt(
         self, work: Callable[[], None], on_error: Callable[[str], None]
     ) -> None:
-        def run() -> None:
-            try:
-                work()
-            except UserError as error:
-                with self.change():
-                    on_error(str(error))
-            except Exception as error:
-                _logger.exception("Background work failed")
-                with self.change():
-                    on_error(describe(error))
-
-        Thread(target=run, daemon=True).start()
+        try:
+            work()
+        except UserError as error:
+            with self.change():
+                on_error(str(error))
+        except Exception as error:
+            _logger.exception("Background work failed")
+            with self.change():
+                on_error(describe(error))
 
 
 class LocalApp(App):
@@ -275,6 +302,24 @@ class LocalApp(App):
         """
         self._host.in_background(work)
 
+    def every(
+        self, seconds: float | Callable[[], float], work: Callable[[], None]
+    ) -> None:
+        """Do work in the background again and again, with a wait after each.
+
+        An error shows on the page and ends that round only.
+
+        Parameters
+        ----------
+        seconds : float | Callable[[], float]
+            The wait in seconds, or a function that gives it after each
+            round, such as a longer wait while no tab shows the app.
+        work : Callable[[], None]
+            One round of work, which changes the app's data only inside
+            `change`.
+        """
+        self._host.every(seconds, work)
+
     @contextmanager
     def change(self) -> Generator[None]:
         """Change the app's data, then save it and show it on the page.
@@ -283,6 +328,15 @@ class LocalApp(App):
         """
         with self._host.change():
             yield
+
+    def redraw(self) -> None:
+        """Show the page again, after a change that is not in the app's data.
+
+        Work in the background calls it when what `page` reads has changed
+        elsewhere, such as in an object that another thread fills.
+        """
+        with self._host.change():
+            pass
 
     @property
     def is_open(self) -> bool:

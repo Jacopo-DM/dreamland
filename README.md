@@ -216,7 +216,6 @@ You run such an app in the browser and install it on a Mac with the same command
 Some apps only show what another part of a program knows, so they have no data to keep. Such an app keeps that part in a private attribute, whose name starts with `_`. pydantic leaves private attributes out of the data, so dreamland does not save them. In this app, `clock.py`, a `Counter` holds the seconds since the app started. It stands in for an object that a real program already has, such as the list of jobs of a worker:
 
 ```python
-import time
 from collections.abc import Mapping
 from typing import override
 
@@ -237,7 +236,7 @@ class Clock(LocalApp):
 
     @override
     def model_post_init(self, context: object) -> None:
-        self.in_background(self.tick)
+        self.every(1, self.tick)
 
     @override
     def page(self) -> Page:
@@ -252,17 +251,15 @@ class Clock(LocalApp):
         return {"about": Page("About", Text("It counts the seconds."))}
 
     def tick(self) -> None:
-        while True:
-            time.sleep(1)
-            with self.change():
-                self._counter.seconds += 1
+        with self.change():
+            self._counter.seconds += 1
 
 
 if __name__ == "__main__":
     serve(Clock, port=8062)
 ```
 
-`uv run python clock.py` runs `serve`, which starts the app and opens `http://localhost:8062` in the browser. `serve` saves nothing unless it gets a file, as in `serve(Clock, port=8062, data=Path("clock.json"))`. `serve` also takes a function that makes the app, in place of the class, so that the function can hand the app an object that the program already has. `in_background` holds the work back until dreamland shows the app, so `tick` may be started in `model_post_init`, before the app has a page. `pages` gives the app more pages, by name, and `Link("About this app", "about")` leads to the page named `about`.
+`uv run python clock.py` runs `serve`, which starts the app and opens `http://localhost:8062` in the browser. `serve` saves nothing unless it gets a file, as in `serve(Clock, port=8062, data=Path("clock.json"))`. `serve` also takes a function that makes the app, in place of the class, so that the function can hand the app an object that the program already has. `every(1, self.tick)` calls `tick` in a thread of its own, with a wait of one second after each call, and keeps going after an error, which it shows on the page. It holds the work back until dreamland shows the app, so it may be started in `model_post_init`, before the app has a page. In place of the number it takes a function that gives the wait, such as `lambda: 30 if self.is_open else 600`. When something that `page` reads changes outside `change`, for example because another part of the program fills the `Counter`, `self.redraw()` shows the page again. `pages` gives the app more pages, by name, and `Link("About this app", "about")` leads to the page named `about`.
 
 ## License
 

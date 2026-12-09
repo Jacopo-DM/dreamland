@@ -117,3 +117,26 @@ def test_start() -> None:
     errors = testing.start(app)
     found = sorted(errors.get(timeout=10) for _ in range(2))
     assert found == ["Not now.", "ValueError: oh no"]
+
+
+def test_every() -> None:
+    """Rounds go on after an error, and the wait may come from a function."""
+    app = Counter()
+    quick = 2
+    waits: list[float] = []
+
+    def wait() -> float:
+        waits.append(0.01 if len(waits) < quick else 3600)
+        return waits[-1]
+
+    def work() -> None:
+        with app.change():
+            app.count += 1
+        _refuse()
+
+    app.every(wait, work)
+    app.every(3600, _crash)
+    errors = testing.start(app)
+    found = sorted(errors.get(timeout=10) for _ in range(4))
+    assert found == ["Not now.", "Not now.", "Not now.", "ValueError: oh no"]
+    assert app.count == quick + 1

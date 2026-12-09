@@ -755,3 +755,13 @@ def test_reconnect_damaged(browser: str, note: tuple[Path, int]) -> None:
                 await expect(alert).to_contain_text("is damaged")
 
     shared.run(check())
+
+
+def test_redraw(tmp_path: Path) -> None:
+    """A redraw shows the page again, though the data stays the same."""
+    app = Words()
+    running = local.LocalSession(app, tmp_path / "data")
+    running.reply()
+    time.sleep(local.PAUSE)
+    app.redraw()
+    assert running.newer(1, 1) is not None
