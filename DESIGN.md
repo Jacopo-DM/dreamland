@@ -304,6 +304,8 @@ The stylesheet is split too, and `npm --prefix web run build` joins its files. T
 
 While you work on a change, run `uv run pytest -n 4 --no-cov -k "not webkit"`, which uses four processes (pytest-xdist) and, of the two browsers, only Chromium. Before a merge, run everything with `uv run pytest -n 4`, which also uses WebKit and checks the coverage. The user chose this on 2026-12-08, to make the tests faster, and allowed pytest-xdist for it. Each process opens its own browsers, so on a busy Mac a test must not count on an answer within a second.
 
+Do not run the tests twice at once in the same folder. Both runs write the coverage file `.coverage` there, and delete each other's. Then every test passes, but one run ends with `sqlite3.OperationalError: no such table: meta`, or reports less than 100% coverage, as on 2026-12-09. If another run may start, give yours its own file: `COVERAGE_FILE=/tmp/mine.coverage uv run pytest -n 4`.
+
 ### Helpers for an app's tests
 
 The module `dreamland.testing` is for the tests that the author of a `LocalApp` writes for their own app. It has two functions. `serving(app)` serves the app on a free port until the `with` block ends, and the value after `as` is the address that the test's browser opens. `start(app)` starts the work that the app gave to its method `in_background`, with no browser and no web server, and returns a queue with the text of each error of that work.
