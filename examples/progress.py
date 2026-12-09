@@ -27,6 +27,7 @@ from dreamland import (
     Table,
     Text,
     Tree,
+    quiet,
 )
 
 DATA = Path(__file__).with_suffix("") / "data.json"
@@ -90,7 +91,7 @@ class Subgoal(Facts):
         )
         return Branch(
             f"{self.id} {self.title}",
-            table if self.tasks else Text("No tasks yet.", kind="quiet"),
+            table if self.tasks else quiet("No tasks yet."),
             done=self.done,
             total=len(self.tasks),
         )
@@ -170,9 +171,12 @@ def _panel(
     items: tuple[str, ...],
     kind: Literal["normal", "warning"] = "normal",
 ) -> Panel:
-    if not items:
-        return Panel(title, Text("nothing", kind="quiet"))
-    return Panel(title, *map(Text, items), kind=kind)
+    return Panel(
+        title,
+        *map(Text, items),
+        kind=kind if items else "normal",
+        empty="nothing",
+    )
 
 
 class Quiet(Facts):

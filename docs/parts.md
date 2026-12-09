@@ -415,6 +415,7 @@ A text to read.
 
 * A word between backticks is shown as code, but not in a text of kind
     "code". The titles of parts, and bullets, show it too.
+* `quiet(text)` is short for `Text(text, kind="quiet")`.
 
 ```python
 Text("The desert planet is called Arrakis.")

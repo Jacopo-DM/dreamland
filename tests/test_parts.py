@@ -99,3 +99,12 @@ def test_empty() -> None:
     full = dreamland.Panel("Chats", dreamland.quiet("one"), empty="No chat.")
     assert full.parts == (dreamland.Text("one", kind="quiet"),)
     assert dreamland.Panel("Chats").parts == ()
+
+
+def test_empty_rows_left_out() -> None:
+    """A row whose parts are all None counts as nothing."""
+    card = dreamland.Section("Chats", (None, None), None, empty="No chat.")
+    assert card.parts == (dreamland.quiet("No chat."),)
+    assert dreamland.Panel("Chats", empty="No chat.").parts == (
+        dreamland.quiet("No chat."),
+    )

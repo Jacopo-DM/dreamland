@@ -101,6 +101,9 @@ def row_parts(row: Part | tuple[Part | None, ...]) -> tuple[Part, ...]:
 def lines(rows: Iterable[Row]) -> tuple[Part, ...]:
     """Make each tuple of parts a line, and leave out each None.
 
+    A tuple whose parts are all None is left out too, so that a card whose rows
+    are all left out counts as empty.
+
     Parameters
     ----------
     rows : Iterable[Row]
@@ -111,8 +114,12 @@ def lines(rows: Iterable[Row]) -> tuple[Part, ...]:
     tuple[Part, ...]
         The same parts, with a `Line` in place of each tuple.
     """
-    return tuple(
-        Line(row_parts(row)) if isinstance(row, tuple) else row
-        for row in rows
-        if row is not None
-    )
+    kept: list[Part] = []
+    for row in rows:
+        if isinstance(row, tuple):
+            inner = row_parts(row)
+            if inner:
+                kept.append(Line(inner))
+        elif row is not None:
+            kept.append(row)
+    return tuple(kept)

@@ -15,6 +15,7 @@ class Text(Part):
 
     * A word between backticks is shown as code, but not in a text of kind
         "code". The titles of parts, and bullets, show it too.
+    * `quiet(text)` is short for `Text(text, kind="quiet")`.
     """
 
     part: Literal["text"] = "text"
