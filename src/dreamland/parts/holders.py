@@ -5,15 +5,17 @@ from typing import Literal
 
 from pydantic import SerializeAsAny
 
-from dreamland.parts.base import Line, OnText, Part, Row, lines, row_parts
+from dreamland.parts.base import OnText, Part, Row, lines, row_parts
 from dreamland.parts.buttons import CopyButton, Icon
 from dreamland.parts.texts import Text, TextKind, quiet
 
 
-def copyable(text: str, *, kind: TextKind = "error") -> Line:
-    """Give a text with a button beside it that copies the text.
+def copyable(text: str, *, kind: TextKind = "error") -> tuple[Text, CopyButton]:
+    """Give a text and a button beside it that copies the text.
 
-    The user can paste an error into a report without typing it out.
+    The user can paste an error into a report without typing it out. The two
+    are a row of their own, as in `Section("Download", copyable(error))`, or
+    go into a longer row, as in `(status, *copyable(error))`.
 
     Parameters
     ----------
@@ -24,10 +26,18 @@ def copyable(text: str, *, kind: TextKind = "error") -> Line:
 
     Returns
     -------
-    Line
+    tuple[Text, CopyButton]
         The text, then a button "Copy".
+
+    Raises
+    ------
+    ValueError
+        If the text is empty, because the button would copy nothing.
     """
-    return Line((Text(text, kind=kind), CopyButton("Copy", text)))
+    if not text:
+        message = "A copyable text cannot be empty."
+        raise ValueError(message)
+    return Text(text, kind=kind), CopyButton("Copy", text)
 
 
 def or_empty(parts: tuple[Part, ...], empty: str | None) -> tuple[Part, ...]:

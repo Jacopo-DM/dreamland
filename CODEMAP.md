@@ -44,7 +44,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
-| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 250 |
+| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 260 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 210 |
 

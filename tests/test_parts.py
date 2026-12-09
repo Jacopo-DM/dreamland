@@ -120,10 +120,14 @@ def test_marks() -> None:
 
 def test_copyable() -> None:
     """An error can carry a button that copies it."""
-    line = dreamland.copyable("Disk full")
-    assert line.parts == (
+    pair = dreamland.copyable("Disk full")
+    assert pair == (
         dreamland.Text("Disk full", kind="error"),
         dreamland.CopyButton("Copy", "Disk full"),
     )
-    warning = dreamland.copyable("Slow", kind="warning").parts[0]
+    card = dreamland.Section("Download", pair)
+    assert card.parts == (Line(pair),)
+    warning, _ = dreamland.copyable("Slow", kind="warning")
     assert warning == dreamland.Text("Slow", kind="warning")
+    with pytest.raises(ValueError, match="cannot be empty"):
+        dreamland.copyable("")

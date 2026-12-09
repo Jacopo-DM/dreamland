@@ -463,7 +463,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 
 ### Errors that the user can copy
 
-`copyable(text)` gives a line with an error and a button "Copy" beside it, for an error that stays in a card, such as the reason why a download failed. `kind="warning"` makes it a warning. It is a function, like `quiet`, and not a part, because a `Line` of a `Text` and a `CopyButton` already draws it. An app could not copy text from Python. G12T13 meant to add that, because one app ran `pbcopy` itself, but that app did so only because a message could not hold a `CopyButton`, which G12T9 changed. Copying from Python would also fail in Safari, which lets a page copy only while it handles the user's click, and the work of an `App` comes back from Pyodide later.
+`copyable(text)` gives an error and a button "Copy" beside it, as a tuple that is a row of its own or goes into a longer row, for an error that stays in a card, such as the reason why a download failed. `kind="warning"` makes it a warning. It is a function, like `quiet`, and not a part, because a `Text` and a `CopyButton` in a row already draw it. An empty text raises a ValueError, because the button would copy nothing. An app could not copy text from Python. G12T13 meant to add that, because one app ran `pbcopy` itself, but that app did so only because a message could not hold a `CopyButton`, which G12T9 changed. Copying from Python would also fail in Safari, which lets a page copy only while it handles the user's click, and the work of an `App` comes back from Pyodide later.
 
 ### Ticks and crosses
 
