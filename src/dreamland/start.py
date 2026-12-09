@@ -170,8 +170,9 @@ class AlreadyRuns(server.PortError):
 def hold(data: Path) -> Generator[None]:
     """Keep the data of an app to this program, for as long as it runs.
 
-    The folder of the data is made if it is missing, readable only by the
-    user. The lock beside the data ends with this program, also if it crashes.
+    The folder of the data is made if it is missing, and made readable only
+    by the user. The lock beside the data ends with this program, also if it
+    crashes.
 
     Parameters
     ----------
@@ -189,6 +190,8 @@ def hold(data: Path) -> Generator[None]:
         If another program holds it.
     """
     data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # mkdir leaves the mode of a folder that exists, often 0755.
+    data.parent.chmod(0o700)
     with data.with_name("lock").open("w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

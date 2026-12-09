@@ -707,3 +707,13 @@ def test_hold(tmp_path: Path) -> None:
     assert not start.runs(data)
     private = 0o700
     assert data.parent.stat().st_mode & 0o777 == private
+
+
+def test_hold_makes_an_old_folder_private(tmp_path: Path) -> None:
+    """A data folder made before by someone else becomes private too."""
+    data = tmp_path / "app" / "data.json"
+    data.parent.mkdir(mode=0o755)
+    with start.hold(data):
+        pass
+    private = 0o700
+    assert data.parent.stat().st_mode & 0o777 == private
