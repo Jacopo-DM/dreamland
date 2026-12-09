@@ -141,7 +141,7 @@ struct PageView: Representable {
     #endif
 }
 
-/// What the user chose with the switch, and whether they folded the sidebar: `Look` in store.ts. The page's own storage may be erased,
+/// What the user chose with the switch, the size of the text, and whether they folded the sidebar: `Look` in store.ts. The page's own storage may be erased,
 /// and that of an app with Python on the computer is new at each start.
 struct Look: Codable {
     /// Of the messages from the page, and of the variable that the page reads.
@@ -152,16 +152,22 @@ struct Look: Codable {
     /// The light look that the user chose last.
     let light: Choice?
     let folded: Bool?
+    /// Of the text.
+    let size: Int?
 
     static var kept: Look {
         let find = { (key: String) in UserDefaults.standard.string(forKey: key).flatMap(Choice.init) }
-        return Look(look: find("look"), light: find("light"), folded: UserDefaults.standard.object(forKey: "folded") as? Bool)
+        let kept = UserDefaults.standard
+        return Look(
+            look: find("look"), light: find("light"), folded: kept.object(forKey: "folded") as? Bool, size: kept.object(forKey: "size") as? Int
+        )
     }
 
     func keep() {
         UserDefaults.standard.set(look?.rawValue, forKey: "look")
         UserDefaults.standard.set(light?.rawValue, forKey: "light")
         UserDefaults.standard.set(folded, forKey: "folded")
+        UserDefaults.standard.set(size, forKey: "size")
     }
 }
 

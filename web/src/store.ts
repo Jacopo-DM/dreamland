@@ -1,4 +1,4 @@
-// Where an app's data is kept, and the look that the user chose.
+// Where an app's data is kept, and the look and the size of the text that the user chose.
 
 export interface Store {
     read(): string | undefined;
@@ -13,10 +13,11 @@ type Request =
     | { op: "save"; data: string }
     | { op: "started"; milliseconds: number };
 
-/** What the user chose with the switch, the light look that they chose last, and whether they folded the sidebar: `Look` in Shell.swift. */
+/** What the user chose with the switch, the light look that they chose last, the size of the text, and whether they folded the sidebar: `Look` in Shell.swift. */
 interface Look {
     look?: string;
     light?: string;
+    size?: number;
     folded?: boolean;
 }
 
@@ -35,7 +36,7 @@ declare global {
 
 // Every app has the same address, so each keeps its look under its own name.
 // The script in index.html reads the look too, and draws it.
-const lookKey = (name: "look" | "light") => `dreamland-${name}:${document.documentElement.dataset.app}`;
+const lookKey = (name: "look" | "light" | "size") => `dreamland-${name}:${document.documentElement.dataset.app}`;
 
 export function readLook(): string {
     const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
@@ -51,6 +52,17 @@ export function writeLook(look: string) {
     } else {
         tellShell(chosen);
     }
+}
+
+export function readSize(): number {
+    const size = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("size")) : window.dreamlandLook.size;
+    // The default in 1-page.css too.
+    return Number(size ?? 14);
+}
+
+export function writeSize(size: number) {
+    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("size"), String(size));
+    else tellShell({ size });
 }
 
 function tellShell(chosen: Look) {

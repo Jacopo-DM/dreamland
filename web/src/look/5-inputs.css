@@ -55,9 +55,20 @@ button.opener {
 
 .menu > button:is(:hover, :focus-visible):not(:disabled) { background: var(--jewel); outline: 0; color: var(--text); }
 
+/* The size of the text, in the menu of the looks. */
+.size { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 0 0 10px; border-top: 1px solid var(--edge); }
+
+.size > label { flex: 1; min-height: 0; padding: 0 12px 0 0; white-space: nowrap; }
+
+.size > button { padding: 0; font-size: 18px; }
+
+.size > input[type=number] { flex: none; width: 52px; padding-inline: 4px; appearance: textfield; text-align: center; }
+
+.size > input::-webkit-inner-spin-button { display: none; }
+
 kbd {
     padding: 0 5px; border: 1px solid var(--edge); border-radius: 3px; background: var(--hollow); color: var(--muted);
-    font: 12px/1.4 ui-monospace, monospace; white-space: nowrap;
+    font: calc(12px * var(--scale))/1.4 ui-monospace, monospace; white-space: nowrap;
 }
 
 .menu > button:is(:hover, :focus-visible):not(:disabled) > kbd { border-color: currentColor; background: none; color: inherit; }
@@ -104,7 +115,7 @@ kbd {
 
 .choice.boxes > label {
     position: relative; justify-content: space-between; min-width: 0; min-height: 34px; padding: 0 12px; border: 1px solid var(--edge);
-    border-radius: 4px; background: var(--button); font-size: 13px; cursor: pointer;
+    border-radius: 4px; background: var(--button); font-size: calc(13px * var(--scale)); cursor: pointer;
 }
 
 /* A count. */
@@ -133,7 +144,7 @@ kbd {
     box-shadow: var(--raised-small), 0 0 14px rgb(from var(--jewel-bright) r g b / .55);
 }
 
-button.remove { padding: 0; background: none; box-shadow: none; color: var(--muted); font-size: 18px; line-height: 1; }
+button.remove { padding: 0; background: none; box-shadow: none; color: var(--muted); font-size: calc(18px * var(--scale)); line-height: 1; }
 
 button.remove:is(:hover, :active) { color: var(--text); }
 

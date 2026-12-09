@@ -47,4 +47,4 @@ main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0
 
 .window > header > .look { top: 8px; right: 16px; }
 
-.window h1 { flex: 1 1 auto; font-size: 18px; line-height: 1.15; }
+.window h1 { flex: 1 1 auto; font-size: calc(18px * var(--scale)); line-height: 1.15; }

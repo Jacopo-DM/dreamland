@@ -27,7 +27,8 @@
 /* On a phone, anything to tap is at least 44px high and wide, and a text box has
    letters of 16px, because Safari zooms in on smaller ones. */
 @media (max-width: 700px) {
-    :root { --control: 44px; --text-size: 15px; --control-text: 16px; --between: 20px; }
+    :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: 20px; }
+    .look { --control: 44px; --control-text: 16px; }
     html { background-attachment: scroll; }
     main { padding: 20px 16px 200px; }
     main.beside { display: block; }

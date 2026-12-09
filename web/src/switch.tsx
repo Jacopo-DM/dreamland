@@ -1,9 +1,9 @@
-// The switch between the dark look and the light ones.
+// The menu with the dark look, the light ones and the size of the text.
 
-import { useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 
 import { PopupView } from "./inputs";
-import { readLook, writeLook } from "./store";
+import { readLook, readSize, writeLook, writeSize } from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
 const looks: [look: string, text: string, icon: string][] = [
@@ -27,6 +27,46 @@ function subscribe(listener: () => void) {
     };
 }
 
+const smallest = 5;
+const largest = 40;
+
+function resize(size: number) {
+    writeSize(Math.min(largest, Math.max(smallest, Math.round(size))));
+    dispatchEvent(new Event("look"));
+}
+
+function SizeView() {
+    const id = useId();
+    const size = useSyncExternalStore(subscribe, readSize);
+    // What the user is typing, which may not be a size yet.
+    const [typed, type] = useState<string>();
+
+    function finish() {
+        if (typed !== undefined && typed !== "") resize(Number(typed));
+        type(undefined);
+    }
+
+    return (
+        <div className="size">
+            <label htmlFor={id}>Text size</label>
+            <button type="button" aria-label="Smaller text" disabled={size <= smallest} onClick={() => resize(size - 1)}>−</button>
+            <input
+                id={id} type="number" min={smallest} max={largest} step={1} value={typed ?? size}
+                onChange={({ target }) => {
+                    type(target.value);
+                    const wanted = Number(target.value);
+                    if (Number.isInteger(wanted) && wanted >= smallest && wanted <= largest) resize(wanted);
+                }}
+                onBlur={finish}
+                onKeyDown={({ key }) => {
+                    if (key === "Enter") finish();
+                }}
+            />
+            <button type="button" aria-label="Larger text" disabled={size >= largest} onClick={() => resize(size + 1)}>+</button>
+        </div>
+    );
+}
+
 export function LookSwitch() {
     const chosen = useSyncExternalStore(subscribe, readLook);
     const icon = looks.find(([look]) => look === chosen)?.[2];
@@ -34,7 +74,7 @@ export function LookSwitch() {
         <div className="look">
             <PopupView
                 label="Light or dark" face={<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>}
-                lines={(close) => looks.map(([look, text]) => (
+                lines={(close) => [...looks.map(([look, text]) => (
                     <button
                         key={look} type="button" aria-pressed={look === chosen}
                         onClick={() => {
@@ -45,7 +85,7 @@ export function LookSwitch() {
                         {text}
                         {look === chosen && <span aria-hidden="true">✓</span>}
                     </button>
-                ))}
+                )), <SizeView key="size" />]}
             />
         </div>
     );

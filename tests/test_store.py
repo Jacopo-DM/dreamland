@@ -123,8 +123,16 @@ def test_installed_look(browser: str, tmp_path: Path) -> None:
             await page.reload()
             await expect(root).to_have_attribute("data-look", "ivory")
             await expect_chosen(page, "Same as the device")
+            await page.get_by_role("button", name="Light or dark").click()
+            await page.get_by_role("button", name="Larger text").click()
+            await page.reload()
+            await expect(page.locator("body")).to_have_css("font-size", "15px")
             kept = await page.evaluate("sessionStorage.shell")
-            assert json.loads(kept) == {"look": "device", "light": "ivory"}
+            assert json.loads(kept) == {
+                "look": "device",
+                "light": "ivory",
+                "size": 15,
+            }
             assert await page.evaluate("localStorage.length") == 0
 
     with serve_app(Sample(), tmp_path) as url:

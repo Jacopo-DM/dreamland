@@ -9,7 +9,7 @@
 // Before the page is drawn, so that a light page never starts dark.
 // Without a data-look, the page is dark.
 {
-    const { dataset } = document.documentElement;
+    const { dataset, style } = document.documentElement;
     const light = matchMedia("(prefers-color-scheme: light)");
     // store.ts keeps the choice there. An installed app sets window.dreamlandLook.
     const kept = (name) => window.dreamlandLook
@@ -20,9 +20,12 @@
         if (look === "device") look = light.matches ? kept("light") ?? "silver" : "dark";
         if (look === "dark") delete dataset.look;
         else dataset.look = look;
+        const size = kept("size");
+        if (size) style.setProperty("--letters", size);
+        else style.removeProperty("--letters");
     };
     light.addEventListener("change", follow);
-    // The user chose another look, in this tab or in another one.
+    // The user chose another look or size, in this tab or in another one.
     addEventListener("look", follow);
     addEventListener("storage", follow);
     follow();

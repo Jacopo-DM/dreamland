@@ -94,7 +94,8 @@ async def expect_chosen(tab: Tab, look: str) -> None:
     await expect(menu.get_by_role("button", pressed=True)).to_have_text(
         f"{look}✓"
     )
-    await expect(menu.get_by_role("button")).to_have_count(4)
+    # Four looks, and two for the size of the text.
+    await expect(menu.get_by_role("button")).to_have_count(6)
     await opener.click()
     await expect(menu).to_be_hidden()
 
@@ -139,6 +140,51 @@ def test_switch_light(browser: str, tmp_path: Path) -> None:
         await tab.reload()
         await expect_look(tab, IVORY, IVORY_TEXT)
         await expect_chosen(tab, "Same as the device")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_text_size(browser: str, tmp_path: Path) -> None:
+    """The user can change the size of the text, and the app remembers it."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        text = tab.get_by_text("Some text")
+        opener = tab.get_by_role("button", name="Light or dark")
+        size = tab.get_by_label("Text size")
+        smaller = tab.get_by_role("button", name="Smaller text")
+        larger = tab.get_by_role("button", name="Larger text")
+        await expect(text).to_have_css("font-size", "14px")
+        await opener.click()
+        await expect(size).to_have_value("14")
+        place = await box(larger)
+        await larger.click()
+        await expect(text).to_have_css("font-size", "15px")
+        for _press in range(3):
+            await smaller.click()
+        await expect(text).to_have_css("font-size", "12px")
+        await size.fill("40")
+        await expect(text).to_have_css("font-size", "40px")
+        await expect(larger).to_be_disabled()
+        # The buttons do not move away from the pointer.
+        assert await box(larger) == place
+        await size.fill("5")
+        await expect(text).to_have_css("font-size", "5px")
+        await expect(smaller).to_be_disabled()
+        for typed, kept in (
+            ("99", "40"),
+            ("", "40"),
+            ("1", "5"),
+            ("20.4", "20"),
+        ):
+            await size.fill(typed)
+            await size.press("Enter")
+            await expect(size).to_have_value(kept)
+            await expect(text).to_have_css("font-size", f"{kept}px")
+        await tab.reload()
+        await expect(text).to_have_css("font-size", "20px")
+        await opener.click()
+        await expect(size).to_have_value("20")
 
     run(browser, tmp_path, build, check)
 
