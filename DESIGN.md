@@ -73,32 +73,9 @@ The tasks are in the browser's storage, which belongs to one address, port inclu
 So the port never changes. Safari may erase them after seven days of use without a
 visit to the app, so Chrome is the safer browser for it.
 
-### canvas (2026-12-07)
+### canvas (2026-12-07, deleted 2026-12-09)
 
-`uv run dreamland run examples/graph.py` opens a page with a heading, a Start over
-button and the canvas of [element_51](https://github.com/Jacopo-DM/element-51), a node editor. The
-canvas first shows two linked nodes.
-
-- On the canvas, the mouse can drag, add, link and delete nodes, and values can be typed
-  into them. The graph is kept in a file.
-- Start over brings back the two first nodes, and a message offers Undo.
-- The canvas has the colours of dreamland's theme. The wires, which are the lines that
-  link nodes, keep the colours of their data types.
-- element_51's theme menu is hidden, because the canvas follows dreamland's theme.
-
-The canvas is in a frame (an HTML `iframe`, a page inside the page), and element_51 stays
-unchanged. dreamland gets one general part for such frames, and knows nothing of element_51.
-The files of the frame come with the app. For this app they are a copy of the canvas that
-element_51 has built (1 MB), which git ignores, and a small script in the frame that stands in for element_51's
-server. The canvas normally talks to that server over a WebSocket. The script replaces the browser's
-`WebSocket` inside the frame, so the canvas's messages go to dreamland instead.
-
-When a node is dragged, the canvas moves it at once and then sends a message. dreamland passes the message to a
-function of the app, which updates the graph, and dreamland saves it. If the function raises
-`UserError`, the canvas undoes the move and the page shows the error.
-
-Rejected for now: the canvas without a frame. It needs changes to element_51's Rust code, which
-expects to have the whole window, and can wait until element_51 moves to dreamland.
+`examples/graph.py` showed element_51's node editor in a frame (an HTML `iframe`, a page inside the page), with a small script that stood in for element_51's server inside the frame. dreamland got one general part for such frames, `Frame`, and knew nothing of element_51. The graph example was deleted on 2026-12-09, because element_51 is to depend on dreamland and never the other way (Rules that keep element_51's move possible). `git log --diff-filter=D -- examples/graph.py` finds the commit that deleted its files, and they are in the commit before it. `Frame` stays.
 
 ### installed-apps (2026-12-07)
 
@@ -224,15 +201,13 @@ A `Picture`, such as that of a video, is a file of the app or an `https://` addr
 - A `Tree` shows a circle, and tiles that grow out of it. With `done` and `total`, the edge of the circle is a progress ring, so that a card needs no second circle. Lines lead from the selected tile to its rows. Which tile is selected belongs to one browser tab and is not saved, so it stays when the app changes the page. On a narrow screen the circle, the tiles and the rows are below each other, without lines. A tree with a table in any of its branches does this already below 900px, because the table needs the room.
 - An app's other pages are in the dict that `pages()` returns. `Link("All projects", "all")` leads to the page "all" of that dict, and a `Link` without a page leads to `page()`. The page that a tab shows is in its address, as in `http://localhost:8051/#all`, so the browser's Back button works and each tab can show another page. The app sends all its pages at each change, which is simpler and fast enough for a few pages.
 
-### The graph example
+### A frame that fills the window
 
-`uv run dreamland run examples/graph.py` opens element_51's canvas, which fills the window below a bar with the title and Start over. Its Python runs on the computer. After a click on Run, each node pretends to work for half a second, and its result then appears on the canvas.
+The graph example (deleted, see Specs, canvas) used these.
 
 - A `Frame` has `messages`, a dict from an id to a text. When the app changes the dict, only the new and changed texts go to the page in the frame. After each new `text` all of them go there again, because a page that redraws itself from its `text` may lose what the messages added. The dict stays in Python, so a second tab or a frame that loads late still gets every message.
 - `Page("Graph", Button(...), fill=Frame(...))` makes the frame fill the window. The other parts are in the bar.
 - dreamland puts the theme into the page in each frame, as CSS variables such as `--dreamland-accent`. When the look changes, so do the variables, without a reload. The frame's `html` element then has the look in `data-dreamland-look` (`silver` or `ivory`, and nothing for dark), so a script that draws with the colours can watch that attribute and draw again.
-- An edit other than a move ends a run, because its results no longer hold. A link that closes a loop of nodes is refused, because such a graph cannot run.
-- The graph is kept in a file, like the data of each app whose Python runs on the computer.
 
 ### The outline example
 
@@ -280,25 +255,19 @@ all in one visual language, on the Mac, the iPhone and the web. element_51 may
 later use it for its interface, and would stay a library of its own. The first app is a
 to-do app. The web version runs on `localhost` for now.
 
-### Undo after Start over
-
-In `examples/graph.py`, Undo after Start over shows an error once the graph has changed, because it would replace
-the whole graph and drop the newer changes, which may come from another tab. The price is that the graph from
-before Start over is then lost.
-
 ### Messages of a frame
 
 A change that the frame asked for and the app accepted does not come back as a new text, because the frame already
-shows it. A redraw of element_51's canvas would also drop the selection.
+shows it. A redraw of a canvas such as element_51's would also drop the selection.
 
 A page in a frame may post `{id, text}` in place of a bare text, and then gets `{id, accepted}` back. Before
 2026-12-09 the answer was only `true` or `false`, so a page that sent several messages had to keep them in a queue and
-match the answers by their order, as `examples/graph/stand_in.js` did. A bare text still gets a bare answer, so pages
+match the answers by their order, as the graph example's stand-in did. A bare text still gets a bare answer, so pages
 written before keep working. An object without a text id and a text string is left alone, like any other object.
 
 The map from element_51's colour keys (such as `card_border`) to dreamland's CSS variables (such as `--dreamland-line`)
 stays out of dreamland. dreamland never depends on element_51 (Rules that keep element_51's move possible), so it must
-not know element_51's keys. element_51 does not use dreamland yet (checked 2026-12-09): its move is proposed. Today the map is in `examples/graph/stand_in.js`, and its home is element_51, which reads the `--dreamland-*`
+not know element_51's keys. element_51 does not use dreamland yet (checked 2026-12-09): its move is proposed. The map's home is element_51, which reads the `--dreamland-*`
 variables that every frame gets.
 
 The user agreed on 2026-12-09 that the test of element_51's real canvas inside a dreamland frame belongs in element_51's own repo. Once element_51 uses dreamland, that test fails there when a dreamland change breaks it. dreamland's own tests cover the frame from its side: the messages, the `--dreamland-*` variables and how a frame serves a page's files. Beyond that, dreamland is free to change, as long as element_51 can still use it.
@@ -531,7 +500,6 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
   looks in pink and cyan, a navy page, a pink main button, and one jewel per row.
 - Small additions that no spec asks for:
     - Reloading the page by itself when the app's code changes: stopping and starting the command takes seconds.
-    - Resizing a node and touch on the canvas of `examples/graph.py`.
     - Editing a task's text and changing the order by hand in the to-do app, which is only an example.
 
 ## Results
@@ -588,24 +556,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 - To see in the simulator what an app does when it cannot read or save its data, install a test copy there and ask `xcrun simctl get_app_container "iPhone 17" <the app's identifier> data` for its folder.
   The data is in `Library/Application Support/<the app's identifier>/data.json` there. Put half a JSON text in it, or delete it and make its folder read-only with `chmod 500`. Then start the app with `xcrun simctl launch`.
 - The simulator keeps an app's data between runs, so `tools/simulator/test.py` uninstalls its app first.
-- element_51's built canvas (`src/element_51/web/` there) runs unchanged in a frame. The tests in
-  `tests/test_graph.py` drag, link, add and delete nodes there, in Chromium and WebKit. What it needed:
-    - A script at the top of the frame's `index.html` sets `window.WebSocket` to a class that
-      extends `EventTarget`. Its `send(text)` gets the canvas's messages, and a `MessageEvent` named
-      `message`, whose data is JSON text, sends one to the canvas.
-    - The first message to the canvas is a `Snapshot`, as in `src/element_51/protocol.py` there. Its
-      `theme_changes` can set colours, for example `{"colours": {"canvas": "#21242b"}}`, over the
-      base theme `antimony`.
-    - Each change arrives as `{"op": "edit", "id": 1, "edit": {"kind": "move_node", "id": "n1", "x": 100, "y": 80}}`.
-      The answer is an `Ack` or a `Reject` with the same id. The canvas undoes an edit that gets a `Reject`.
-    - The CSS `#app-menu-button { display: none !important }` hides the theme menu.
-    - A click on Run arrives as `{"op": "run"}` with no id, and gets no answer. Each result is a `RunResult`. One with `partial` true
-      adds outcomes, and one with `partial` false ends the run, so the button says Running until that one comes.
-- The canvas shows an error of its own for each `Reject`. So that only the page shows it,
-  `examples/graph/stand_in.js` answers a refused edit with an `Ack` and then a `Snapshot` of the graph that Python has,
-  which undoes the edit. A `Snapshot` does not end a drag.
-- In `examples/graph/stand_in.js`, the box to type in has the colour of the empty canvas. So a test that looks for a card by its
-  colour must not read a point inside a box.
+- element_51's built canvas runs unchanged in a frame, with a script that replaces `window.WebSocket` inside it. How its messages look (`Snapshot`, `Ack`, `Reject`, `RunResult`) is in the Gotchas of this file as it was before that commit (Specs, canvas), and belongs in element_51's repo once it uses dreamland.
 - After a new version of Playwright, get its browsers with `PLAYWRIGHT_SKIP_BROWSER_GC=1 uv run playwright install --only-shell chromium webkit`. All projects on the Mac keep their browsers in one folder. Without the variable, the command deletes
   the browsers of every project that did not run `playwright install` itself. That happened on 2026-12-08.
 - `test_two_apps` in `tests/test_start.py` hung on 2026-12-08, in a CI run. It runs two apps at once, each with the test helper `running`, which must stop the server of its own app. An app's server listens at 127.0.0.1 and at ::1 (`_Server` in `server.py`), and ::1 can answer first.
@@ -618,13 +569,11 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 - `test_box[chromium]` in `tests/test_keys.py` failed once in a full run on 2026-12-07, also at `tab.goto(url)`, with `ERR_CONNECTION_RESET`. The cause is not known, and it passed four times after that.
 - `test_example_downloads[webkit]` in `tests/test_download_page.py` failed twice on GitHub on 2026-12-07, waiting for the button Retry. The likely cause, which a click timed by hand reproduced on the Mac: after Resume, a button Pause appears and moves Cancel, and a click on Cancel at that moment is lost. The test now waits for Pause before it clicks Cancel. In the example itself, a person's click can still be lost this way.
 - `test_example_presets[webkit]` in `tests/test_download_page.py` failed in two full runs on 2026-12-08, while the Mac was busy: after a click on "Rename it", the preset kept its old name. It passed 8 of 8 runs right after the first failure, and 12 of 12 after the second. The likely cause, shown on 2026-12-09 but not in the failing test itself: a text box learns of typing only from the event `input`. When the page drew an answer after the typing but before that event, `TextBoxView` in `web/src/inputs.tsx` put the app's old text back, so Python got the old text, and a person could lose what they typed too. `TextBoxView` now remembers the text that the box last showed or sent, and leaves the box alone while it holds another. `test_typed_before_its_event` in `tests/test_live.py` sets the box's text without the event, makes the app draw, and fails with the old code ("Old" in place of "Ours").
-- `sh examples/graph/copy.sh` fails in a git worktree such as `.claude/worktrees/<name>`, because it looks for element_51 next to the repo's root, at `../204_element_51`, and a worktree's root is not next to it. Copy `examples/graph/element_51/` from the main folder, or run the script there.
-- Two proposed bugs did not show on 2026-12-09, and the user dropped them. The graph example's "Run" button in the Silver look was white on element_51's indigo (#5e6ad2) in Chromium, which reads well, because `examples/graph/stand_in.js` maps no `run_bg`, `run_border` or `run_text`. If a dark label comes back, the fix belongs with the colour map in element_51. The gap under the header of the gallery's Books page did not show in `docs/gallery/Page.png` as drawn again that day.
+- Two proposed bugs did not show on 2026-12-09, and the user dropped them. The graph example's "Run" button in the Silver look was white on element_51's indigo (#5e6ad2) in Chromium, which reads well. The example is deleted since. The gap under the header of the gallery's Books page did not show in `docs/gallery/Page.png` as drawn again that day.
 - Two more WebKit tests failed on the Mac on 2026-12-08, each once in a full run while the Mac was busy. `test_example_choices[webkit]` in `tests/test_download_page.py` waited 30 seconds for `--no-playlist` after typing in the search box. Alone, it failed in 1 of 5 rounds, and in none of 12 later ones. `test_frame_background[webkit]` in `tests/test_frame.py` showed "TypeError: Importing a module script failed." and passed 8 of 8 rounds alone. The causes are not known. On 2026-12-09, `test_early_message[webkit]` in `tests/test_frame.py` and `test_damaged_data[webkit]` in `tests/test_todo.py` showed that same error in one full run, and in another one `test_missed_change[webkit]` in `tests/test_todo.py` waited 20 seconds for the page to load. All three passed alone.
 - No test presses a real Option key. The tests of shortcuts with Alt imitate what a Mac reports for it.
 - The buttons that copy a text, and save and open a file, were never tried in an installed Mac app, only in browsers and the iPhone simulator. To try them, install `examples/note.py`.
 - Left out of look 237, because no app needs them: a link inside a text, and bold coloured words in a message.
-- A new git worktree has no copy of element_51's canvas, which git ignores, so the tests in `tests/test_graph.py` fail there. Copy `examples/graph/element_51` from the main folder first.
 - A browser puts a white background behind a frame if the page is dark and the page inside the frame
   does not say that it is dark too. So the CSS gives every `iframe` the rule `color-scheme: normal`.
 - A message that is posted to a frame before the page inside it listens is lost. So `Frame` sends its

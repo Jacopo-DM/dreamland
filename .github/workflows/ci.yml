@@ -53,27 +53,6 @@ jobs:
           cd "$(mktemp -d)"
           uv init --bare --name cache --python 3.13
           uv add --no-workspace "$GITHUB_WORKSPACE"
-      - name: Build element_51's canvas, which tests/test_graph.py shows
-        env:
-          ELEMENT_51: 5b5b69badcd667403df5514911dea0ef6a6903ed
-          # The version in element_51's Cargo.lock.
-          BINDGEN: "0.2.129"
-          BINDGEN_SHA256: 82d12bb940e2d4e72e0d5605387fc1b8ca179044e012b620f0ce4e7440e8320e
-        run: |
-          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
-          git clone --quiet https://github.com/Jacopo-DM/element-51.git ../204_element_51
-          git -C ../204_element_51 checkout --quiet "$ELEMENT_51"
-          name="wasm-bindgen-$BINDGEN-x86_64-unknown-linux-musl"
-          cd "$(mktemp -d)"
-          curl --fail --silent --show-error --location --output bindgen.tar.gz \
-            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$BINDGEN/$name.tar.gz"
-          echo "$BINDGEN_SHA256  bindgen.tar.gz" | sha256sum --check
-          tar -xzf bindgen.tar.gz
-          mkdir -p "$GITHUB_WORKSPACE/../204_element_51/tools/bin"
-          cp "$name/wasm-bindgen" "$GITHUB_WORKSPACE/../204_element_51/tools/bin/"
-          cd "$GITHUB_WORKSPACE"
-          python3 ../204_element_51/tools/build_wasm.py
-          sh examples/graph/copy.sh
       # The tests marked mac build a Mac app with Xcode, so they run only on the Mac.
       # Without these tests the coverage is below 100%, so it is not measured here.
       - name: Tests

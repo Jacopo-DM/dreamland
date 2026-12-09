@@ -29,9 +29,9 @@ def build(app_file: Path, pyodide: Path | None, folder: Path) -> None:
         The Python file that defines the app. The app may bring files of
         its own, such as an HTML page to show in a frame, in a folder next
         to it with the same name without `.py`: the files of
-        `examples/graph.py` are in `examples/graph/`. If that folder
+        `examples/outline.py` are in `examples/outline/`. If that folder
         exists, it is copied, with all subfolders, to `files` in the page,
-        so `examples/graph/a/b.html` is served as `files/a/b.html`. If it
+        so `examples/outline/a/b.html` is served as `files/a/b.html`. If it
         does not exist, or is a plain file, the page has no `files`. The
         page's icon is `icon.png` in that folder, or else a jewel.
     pyodide : Path | None

@@ -465,7 +465,6 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 ### DREAMLAND ############################################################
 experiments/phone_speed/pyodide/
-examples/graph/element_51/
 # The line parts/ above is for the folder of a build.
 !src/dreamland/parts/
 node_modules/
