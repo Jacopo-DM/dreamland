@@ -89,10 +89,19 @@ main > header > form { flex: 0 1 260px; }
     position: sticky; top: 0; min-width: 212px; height: 100vh; padding: 24px 16px; overflow: auto; border-right: 1px solid var(--edge);
 }
 
-.sidebar .name {
-    height: 52px; margin: 0 0 12px; font-size: 18px; line-height: 40px;
+.sidebar header {
+    display: flex; gap: 4px; height: 52px; margin: 0 0 12px;
     background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
 }
+
+.sidebar .name { min-width: 0; margin: 0; overflow: hidden; font-size: 18px; line-height: 40px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Its icon is above those of the links. */
+.sidebar header button { flex: none; display: grid; place-items: center; width: 50px; min-height: 40px; height: 40px; padding: 0; background: none; box-shadow: none; }
+
+.sidebar header button:hover { background: rgb(from var(--light) r g b / .04); }
+
+.sidebar header svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .sidebar .label {
     margin: 28px 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--edge);
@@ -110,12 +119,17 @@ main > header > form { flex: 0 1 260px; }
 
 .sidebar a > img { flex: none; width: 22px; height: 22px; margin: 0 -2px; object-fit: contain; }
 
-.sidebar a > span:not(.count) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar a > .letter { display: none; }
+
+.sidebar a > .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .sidebar .count {
-    flex: none; min-width: 26px; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
-    color: var(--muted); font-size: 11px; font-weight: bold; text-align: center;
+    flex: none; min-width: 36px; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
+    color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: bold; text-align: center;
 }
+
+/* A sign, such as a tick, has no box. */
+.sidebar .count.sign { border-color: transparent; background: none; font-size: 13px; line-height: 1; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
@@ -129,3 +143,26 @@ main > header > form { flex: 0 1 260px; }
 }
 
 .sidebar a[aria-current] > svg { stroke: var(--text); }
+
+/* Folded, the sidebar is a column of icons. A phone has tabs instead, in 6-phone.css. */
+@media not all and (max-width: 700px) and (pointer: coarse) {
+    .sidebar.folded { min-width: 0; width: 67px; padding-inline: 8px; scrollbar-width: none; }
+    .folded .name { display: none; }
+    .folded .label { margin: 12px 0; padding: 0; font-size: 0; }
+    .sidebar.folded a { justify-content: center; padding: 0; }
+    .sidebar.folded a > .letter { display: block; font-size: 16px; }
+    /* Only for those who cannot see. */
+    .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; padding: 0 3px; background: var(--button); font-size: 9px; line-height: 14px; }
+    .sidebar.folded .count.sign { background: none; }
+}
+
+/* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */
+@media (max-width: 900px) {
+    .app { grid-template-columns: 67px minmax(0, 1fr); }
+    .sidebar:not(.folded) {
+        z-index: 1; width: max-content; max-width: min(300px, calc(100vw - 48px));
+        background: var(--page); box-shadow: 6px 0 24px rgb(from var(--shadow) r g b / .5);
+    }
+    .over, .messages { z-index: 2; }
+}

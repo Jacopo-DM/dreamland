@@ -54,6 +54,12 @@ export function writeLook(look: string) {
     }
 }
 
+const foldedKey = `dreamland-sidebar:${document.documentElement.dataset.app}`;
+
+export const readFolded = () => localStorage.getItem(foldedKey) === "folded";
+
+export const writeFolded = (folded: boolean) => localStorage.setItem(foldedKey, folded ? "folded" : "open");
+
 export async function openStore(app: string): Promise<Store> {
     const shell = window.webkit?.messageHandlers?.dreamland;
     if (shell === undefined) return browserStore(app);

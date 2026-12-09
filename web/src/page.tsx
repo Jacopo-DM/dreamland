@@ -1,10 +1,11 @@
 // The page, with its sidebar, its cards and what is over it.
 
-import { type KeyboardEvent as ReactKeyboardEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
 import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
+import { readFolded, writeFolded } from "./store";
 import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
 
@@ -73,23 +74,75 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
     );
 }
 
+// Where the open sidebar is drawn over the page. The same width is in 1-page.css.
+const narrowWindow = matchMedia("(max-width: 900px)");
+
+function onNarrow(listener: () => void) {
+    narrowWindow.addEventListener("change", listener);
+    return () => narrowWindow.removeEventListener("change", listener);
+}
+
 function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sidebar: Sidebar; inert: boolean }) {
+    const nav = useRef<HTMLElement>(null);
+    const narrow = useSyncExternalStore(onNarrow, () => narrowWindow.matches);
+    // In a wide window the app remembers it. In a narrow one the sidebar starts folded.
+    const [kept, setKept] = useState(readFolded);
+    const [open, setOpen] = useState(false);
+    const folded = narrow ? !open : kept;
+
+    function toggle() {
+        if (narrow) {
+            setOpen(!open);
+        } else {
+            writeFolded(!kept);
+            setKept(!kept);
+        }
+    }
+
+    useEffect(() => {
+        if (!narrow || !open) return;
+        const end = new AbortController();
+        const close = () => setOpen(false);
+        const { signal } = end;
+        addEventListener("pointerdown", (event) => {
+            if (!nav.current?.contains(event.target as Node)) close();
+        }, { signal });
+        // Before the app's own keys.
+        addEventListener("keydown", (event) => {
+            if (event.key !== "Escape" || event.isComposing) return;
+            event.stopPropagation();
+            close();
+        }, { signal, capture: true });
+        // A press in a frame only takes the focus from this window.
+        addEventListener("blur", close, { signal });
+        return () => {
+            end.abort();
+            close();
+        };
+    }, [narrow, open]);
+
     const view = ({ text, page, note, icon, picture }: Link, index: number) => {
         const href = page === "" ? "" : address(page);
         return (
             <a
-                key={index} href={href === "" ? "#" : href}
+                key={index} href={href === "" ? "#" : href} title={folded ? text : undefined} onClick={() => setOpen(false)}
                 aria-current={(lit === null ? location.hash === href : page === lit) ? "page" : undefined}
             >
                 <LinkPicture icon={icon} picture={picture} />
-                <span>{text}</span>
-                {note !== "" && <span className="count">{note}</span>}
+                {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{[...text][0]}</span>}
+                <span className="words">{text}</span>
+                {note !== "" && <span className={/[\p{L}\p{N}]/u.test(note) ? "count" : "count sign"}>{note}</span>}
             </a>
         );
     };
     return (
-        <nav className="sidebar" inert={inert}>
-            <p className="name">{title}</p>
+        <nav className={folded ? "sidebar folded" : "sidebar"} ref={nav} inert={inert}>
+            <header>
+                <button type="button" aria-label="Sidebar" aria-expanded={!folded} title={folded ? "Open the sidebar" : "Fold the sidebar"} onClick={toggle}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16" /></svg>
+                </button>
+                <p className="name">{title}</p>
+            </header>
             {links.map(view)}
             {groups.map((group, index) => (
                 <div key={index} role="group" aria-label={group.title}>

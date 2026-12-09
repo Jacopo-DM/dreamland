@@ -423,7 +423,9 @@ How the parts follow the look:
 - An app does say what a card is for: `Section(kind="read")` is a hollow, and `kind="use"` is not.
 - Among cards that are next to each other, only one with `wide=True` is large and has an outline.
 - The main button and a normal label, such as Running, are purple in every card, because a gold "Running" would look like "Waiting". A ticked box and a slider have the colour of their card.
-- On the iPhone, the sidebar is a bar of tabs at the bottom.
+- On the iPhone, the sidebar is a bar of tabs at the bottom. In a narrow window on a computer, the user did not like that bar, and wanted a sidebar that folds into icons at any width, as in Firefox. There, a window of at most 900 pixels starts with the folded one, and the open one is drawn over the page. A press outside it, Escape or a link folds it again. `pointer: coarse` tells a phone from a narrow window.
+- The counts in the sidebar have boxes of one width, so that the numbers line up. A note with no letter or digit, such as a tick, has no box.
+- The button that changes the look is above the line of the header, also in a narrow window, where it once covered the line's end.
 - The sidebar has icons that say what each link is about, and grey boxes around the counts. A link can also show a `picture`, such as a logo. The font and the colours of look 237 stayed. A coloured stripe at each link, which the sidebar had since look 237, made every link look selected, and a dot next to a group looked stray. So both are gone.
 - A dark box inside a card that you use is for typing. A lighter one is a button.
 - Green means done, amber waiting and red an error.

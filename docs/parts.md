@@ -99,7 +99,11 @@ Page(
 The app's name, and links to its pages. The link to the open one is lit.
 
 * The groups come after the other links.
-* On a phone, the links are tabs at the bottom.
+* The button at its top folds it into a column of icons, and the app
+    remembers that. A link without an icon or a picture then shows its
+    first letter.
+* In a narrow window it starts folded, and opens over the page. On a
+    phone, the links are tabs at the bottom instead.
 * On a page that has no link of its own, `lit` is the page whose link is lit
     instead, with "" for the app's first page.
 

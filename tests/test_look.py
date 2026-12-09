@@ -45,6 +45,8 @@ DESK: ViewportSize = {"width": 1400, "height": 1000}
 MOST = 10
 # The limit of the sidebar's width.
 WIDEST = 300
+# The width of the folded one.
+FOLDED = "67px"
 PHONE: ViewportSize = {"width": 390, "height": 844}
 
 
@@ -500,7 +502,7 @@ def test_sidebar(browser: str, tmp_path: Path) -> None:
         await expect(links).to_have_text(["one1", "other", "other"])
         sizes = [await each.bounding_box() for each in await links.all()]
         assert len({size["width"] for size in sizes if size}) == 1
-        await expect(tab.locator("nav svg")).to_have_count(1)
+        await expect(tab.locator("nav a svg")).to_have_count(1)
         picture = tab.locator("nav img").first
         await expect(picture).to_have_attribute("src", "files/a%20b/logo.png")
         await expect(picture).to_have_css("width", "22px")
@@ -557,3 +559,122 @@ def test_unknown_lit() -> None:
         assert Sidebar("Sample", *links, lit=page).lit == page
     with pytest.raises(ValueError, match="'Sample' has no link to 'two'"):
         Sidebar("Sample", *links, lit="two")
+
+
+def grouped(_: Sample) -> dict[str, Page]:
+    sidebar = Sidebar(
+        "Sample",
+        Link("First", note="6", icon="folder"),
+        LinkGroup(
+            "More", Link("Plain", "two", note="19"), Link("Tick", note="✓")
+        ),
+    )
+    return {
+        "one": Page("One", sidebar=sidebar),
+        "two": Page("Two", sidebar=sidebar),
+    }
+
+
+@in_each_browser
+def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
+    """The sidebar folds into icons, and the app remembers that."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        await tab.evaluate("location.hash = 'one'")
+        button = tab.get_by_role("button", name="Sidebar")
+        await expect(button).to_have_attribute("aria-expanded", "true")
+        counts = tab.locator("nav .count")
+        boxes = [await each.bounding_box() for each in await counts.all()]
+        assert len({(box["x"], box["width"]) for box in boxes if box}) == 1
+        clear = "rgba(0, 0, 0, 0)"
+        await expect(counts.nth(0)).not_to_have_css("border-color", clear)
+        await expect(counts.nth(2)).to_have_css("border-color", clear)
+        await button.click()
+        nav = tab.locator("nav")
+        await expect(nav).to_have_css("width", FOLDED)
+        plain = tab.get_by_role("link", name="Plain")
+        await expect(plain.locator(".letter")).to_be_visible()
+        await expect(plain).to_have_attribute("title", "Plain")
+        await plain.click()
+        await expect(tab.get_by_role("heading", level=1)).to_have_text("Two")
+        await expect(nav).to_have_css("width", FOLDED)
+        await tab.reload()
+        await expect(nav).to_have_css("width", FOLDED)
+        await button.click()
+        await expect(button).to_have_attribute("aria-expanded", "true")
+        await tab.reload()
+        await expect(button).to_have_attribute("aria-expanded", "true")
+
+    run(browser, tmp_path, lambda _: [], check, grouped)
+
+
+@in_each_browser
+def test_sidebar_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
+    """It opens over the page, and folds after a press elsewhere or Escape."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(PHONE)
+        await tab.evaluate("location.hash = 'one'")
+        button = tab.get_by_role("button", name="Sidebar")
+        title = tab.get_by_role("heading", level=1)
+        await expect(button).to_have_attribute("aria-expanded", "false")
+        place = await title.bounding_box()
+        plain = tab.get_by_role("link", name="Plain")
+        for close in (
+            lambda: tab.keyboard.press("Escape"),
+            lambda: tab.mouse.click(PHONE["width"] - 10, PHONE["height"] - 10),
+            lambda: tab.evaluate("dispatchEvent(new Event('blur'))"),
+            plain.click,
+        ):
+            await button.click()
+            await expect(button).to_have_attribute("aria-expanded", "true")
+            assert await title.bounding_box() == place
+            await close()
+            await expect(button).to_have_attribute("aria-expanded", "false")
+        await expect(title).to_have_text("Two")
+        await tab.set_viewport_size(DESK)
+        await expect(button).to_have_attribute("aria-expanded", "true")
+
+    run(browser, tmp_path, lambda _: [], check, grouped)
+
+
+def test_sidebar_of_a_phone(tmp_path: Path) -> None:
+    """The links are tabs at the bottom."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        phone = await (await shared.browser("chromium")).new_context(
+            viewport=PHONE, is_mobile=True, has_touch=True
+        )
+        async with phone:
+            page = await phone.new_page()
+            await page.goto(f"{tab.url}#one")
+            button = page.get_by_role("button", name="Sidebar")
+            await expect(button).to_be_hidden()
+            await expect(page.get_by_text("Plain")).to_be_visible()
+            box = await page.locator("nav").bounding_box()
+            assert box
+            assert box["width"] == PHONE["width"]
+            assert box["y"] + box["height"] == PHONE["height"]
+
+    run("chromium", tmp_path, lambda _: [], check, grouped)
+
+
+@in_each_browser
+def test_look_switch_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
+    """The switch is above the line below the title."""
+
+    def pages(_: Sample) -> dict[str, Page]:
+        return {"one": Page("One", top=(Text("updated"),))}
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(PHONE)
+        await tab.evaluate("location.hash = 'one'")
+        title = tab.get_by_role("heading", name="One")
+        above = await tab.locator(".look").bounding_box()
+        line = await title.bounding_box()
+        assert above
+        assert line
+        assert above["y"] + above["height"] < line["y"] + line["height"] - 1
+
+    run(browser, tmp_path, lambda _: [], check, pages)

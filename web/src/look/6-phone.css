@@ -34,37 +34,17 @@
     .beside > aside { position: static; max-height: none; margin: var(--between) 0 0; padding: 0; overflow: visible; }
     .window > div { flex-direction: column; }
     .window aside { flex: 0 1 auto; max-height: 45%; }
-    main > header { margin-bottom: 20px; padding-bottom: 8px; }
+    main > header { margin-bottom: 20px; }
     /* Only the title makes space for the switch. */
     main:not(.window) > header { padding-right: 0; }
-    main:not(.window) > header > h1 { flex-basis: 100%; padding-right: var(--switch); }
+    main:not(.window) > header > h1 { flex-basis: 100%; padding: 6px var(--switch) 6px 0; }
     /* Only the title has the line. */
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
-        padding-bottom: 8px;
+        padding-bottom: 18px;
         background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
     }
     main > header > form { flex: 1 1 100%; }
-    .app { --bar: calc(var(--control) + 8px + env(safe-area-inset-bottom)); display: block; }
-    .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }
-    /* A bar of tabs. The cards would be drawn over it without the z-index. */
-    .sidebar {
-        position: fixed; z-index: 1; inset: auto 0 0; display: flex; gap: 4px; height: auto; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-        border-right: 0; background: var(--button); box-shadow: 0 -1px var(--edge), 0 -6px 14px rgb(from var(--shadow) r g b / .4);
-    }
-    .over, .messages { z-index: 2; }
-    body:has(.sidebar) .messages { padding-bottom: calc(var(--control) + 24px + env(safe-area-inset-bottom)); }
-    .sidebar > div { display: flex; flex: 1 0 auto; gap: 4px; }
-    .sidebar :is(.name, .label) { display: none; }
-    .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 14px; white-space: nowrap; }
-    .sidebar a + a { margin-top: 0; }
-    .sidebar a[aria-current]::before { content: none; }
-    .sidebar a > span:not(.count) { flex: none; }
-    .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
-    .sidebar a[aria-current]::after {
-        content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
-        box-shadow: 0 0 7px var(--jewel-bright);
-    }
     .choice > label, .choice:is(.list, .boxes) > label { min-width: var(--control); min-height: var(--control); justify-content: center; }
     .choice.list > label { justify-content: start; }
     .choice.boxes > label { justify-content: space-between; }
@@ -76,4 +56,27 @@
     .row > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
     a { padding: 10px 0; }
     .messages { padding-inline: 16px; }
+}
+
+/* A narrow window on a computer keeps its sidebar. */
+@media (max-width: 700px) and (pointer: coarse) {
+    .app { --bar: calc(var(--control) + 8px + env(safe-area-inset-bottom)); display: block; }
+    .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }
+    /* A bar of tabs. The cards would be drawn over it without the z-index. */
+    .sidebar, .sidebar:not(.folded) {
+        position: fixed; z-index: 1; inset: auto 0 0; display: flex; gap: 4px; width: auto; max-width: none; height: auto; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+        border-right: 0; background: var(--button); box-shadow: 0 -1px var(--edge), 0 -6px 14px rgb(from var(--shadow) r g b / .4);
+    }
+    body:has(.sidebar) .messages { padding-bottom: calc(var(--control) + 24px + env(safe-area-inset-bottom)); }
+    .sidebar > div { display: flex; flex: 1 0 auto; gap: 4px; }
+    .sidebar :is(header, .label) { display: none; }
+    .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 14px; white-space: nowrap; }
+    .sidebar a + a { margin-top: 0; }
+    .sidebar a[aria-current]::before { content: none; }
+    .sidebar a > .words { flex: none; }
+    .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
+    .sidebar a[aria-current]::after {
+        content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
+        box-shadow: 0 0 7px var(--jewel-bright);
+    }
 }
