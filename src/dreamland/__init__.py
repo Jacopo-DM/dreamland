@@ -54,6 +54,7 @@ from dreamland.parts import (
     TextKind,
     Tree,
     Twig,
+    copyable,
     quiet,
 )
 
@@ -144,6 +145,7 @@ __all__ = [
     "Twig",
     "UserError",
     "clock",
+    "copyable",
     "duration",
     "plural",
     "quiet",

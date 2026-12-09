@@ -116,3 +116,14 @@ def test_marks() -> None:
     assert dreamland.Link("Open").mark is None
     assert dreamland.Bullets("slow", mark="error").mark == "error"
     assert dreamland.Bullets("plain").mark is None
+
+
+def test_copyable() -> None:
+    """An error can carry a button that copies it."""
+    line = dreamland.copyable("Disk full")
+    assert line.parts == (
+        dreamland.Text("Disk full", kind="error"),
+        dreamland.CopyButton("Copy", "Disk full"),
+    )
+    warning = dreamland.copyable("Slow", kind="warning").parts[0]
+    assert warning == dreamland.Text("Slow", kind="warning")

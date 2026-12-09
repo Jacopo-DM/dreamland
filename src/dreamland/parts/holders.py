@@ -5,9 +5,29 @@ from typing import Literal
 
 from pydantic import SerializeAsAny
 
-from dreamland.parts.base import OnText, Part, Row, lines, row_parts
-from dreamland.parts.buttons import Icon
-from dreamland.parts.texts import Text, quiet
+from dreamland.parts.base import Line, OnText, Part, Row, lines, row_parts
+from dreamland.parts.buttons import CopyButton, Icon
+from dreamland.parts.texts import Text, TextKind, quiet
+
+
+def copyable(text: str, *, kind: TextKind = "error") -> Line:
+    """Give a text with a button beside it that copies the text.
+
+    The user can paste an error into a report without typing it out.
+
+    Parameters
+    ----------
+    text : str
+        What it says, and what the button copies.
+    kind : TextKind
+        The kind of the text, "error" unless the app says otherwise.
+
+    Returns
+    -------
+    Line
+        The text, then a button "Copy".
+    """
+    return Line((Text(text, kind=kind), CopyButton("Copy", text)))
 
 
 def or_empty(parts: tuple[Part, ...], empty: str | None) -> tuple[Part, ...]:

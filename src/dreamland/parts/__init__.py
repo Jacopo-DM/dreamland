@@ -32,6 +32,7 @@ from dreamland.parts.holders import (
     Post,
     Section,
     Table,
+    copyable,
 )
 from dreamland.parts.inputs import (
     Checkbox,
@@ -113,5 +114,6 @@ __all__ = [
     "TextKind",
     "Tree",
     "Twig",
+    "copyable",
     "quiet",
 ]
