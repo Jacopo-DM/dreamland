@@ -14,7 +14,7 @@ from playwright.async_api import FloatRect, Locator, Route, ViewportSize, expect
 from playwright.async_api import Page as Tab
 from sample import Sample, run
 
-from dreamland import Button, LocalApp, Page, Part, Text, session
+from dreamland import Button, LineChart, LocalApp, Page, Part, Text, session
 from dreamland.theme import Ivory, Silver, Theme
 
 DARK = "#21242b"
@@ -185,6 +185,26 @@ def test_text_size(browser: str, tmp_path: Path) -> None:
         await expect(text).to_have_css("font-size", "20px")
         await opener.click()
         await expect(size).to_have_value("20")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_text_size_chart(browser: str, tmp_path: Path) -> None:
+    """The space around a chart's lines grows with its letters."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [LineChart("Two", {"A": [0, 5]}, marks=["x", "y"])]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        line = tab.locator("polyline")
+        letters = tab.locator("svg text").first
+        await expect(line).to_have_attribute("points", "34,162 390,37")
+        await expect(letters).to_have_css("font-size", "11px")
+        await tab.get_by_role("button", name="Light or dark").click()
+        await tab.get_by_label("Text size").fill("28")
+        await expect(line).to_have_attribute("points", "68,174 390,49")
+        await expect(letters).to_have_css("font-size", "22px")
 
     run(browser, tmp_path, build, check)
 
