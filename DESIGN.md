@@ -297,11 +297,11 @@ match the answers by their order, as `examples/graph/stand_in.js` did. A bare te
 written before keep working. An object without a text id and a text string is left alone, like any other object.
 
 The map from element_51's colour keys (such as `card_border`) to dreamland's CSS variables (such as `--dreamland-line`)
-stays out of dreamland. element_51 depends on dreamland and not the reverse, so dreamland must not know element_51's
-keys. Today the map is in `examples/graph/stand_in.js`, and its home is element_51, which reads the `--dreamland-*`
+stays out of dreamland. dreamland never depends on element_51 (Rules that keep element_51's move possible), so it must
+not know element_51's keys. element_51 does not use dreamland yet (checked 2026-12-09): its move is proposed. Today the map is in `examples/graph/stand_in.js`, and its home is element_51, which reads the `--dreamland-*`
 variables that every frame gets.
 
-The user agreed on 2026-12-09 that the test of element_51's real canvas inside a dreamland frame belongs in element_51's own repo, which depends on dreamland and so fails there when a dreamland change breaks it. dreamland's own tests cover the frame from its side: the messages, the `--dreamland-*` variables and how a frame serves a page's files. Beyond that, dreamland is free to change, as long as element_51 can still use it.
+The user agreed on 2026-12-09 that the test of element_51's real canvas inside a dreamland frame belongs in element_51's own repo. Once element_51 uses dreamland, that test fails there when a dreamland change breaks it. dreamland's own tests cover the frame from its side: the messages, the `--dreamland-*` variables and how a frame serves a page's files. Beyond that, dreamland is free to change, as long as element_51 can still use it.
 
 ### Mistakes in an app's code during an install
 
