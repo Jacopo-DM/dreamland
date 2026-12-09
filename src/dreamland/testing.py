@@ -66,7 +66,8 @@ def start(app: LocalApp) -> SimpleQueue[str]:
     """Start an app's work in the background without a page, for a test.
 
     dreamland holds that work back until it shows the app, and this stands in
-    for that moment.
+    for that moment. It starts the work of `in_background` and the rounds of
+    `every`. Nothing stops the rounds, so they go on until the tests end.
 
     Parameters
     ----------

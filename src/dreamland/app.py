@@ -242,7 +242,18 @@ class Host:
         work : Callable[[], None]
             The work of one round. An error ends the round, not the rounds.
         """
-        self._begin(partial(self._rounds, seconds, work))
+
+        def rounds(on_error: Callable[[str], None]) -> None:
+            while True:
+                self._attempt(work, on_error)
+                time.sleep(
+                    seconds if isinstance(seconds, float | int) else seconds()
+                )
+
+        # An error in `seconds` ends the rounds, and shows like any other.
+        self._begin(
+            lambda on_error: self._attempt(partial(rounds, on_error), on_error)
+        )
 
     def _begin(self, job: Callable[[Callable[[str], None]], None]) -> None:
         with self.lock:
@@ -250,18 +261,6 @@ class Host:
                 self._waiting.append(job)
             else:
                 Thread(target=job, args=(self._on_error,), daemon=True).start()
-
-    def _rounds(
-        self,
-        seconds: float | Callable[[], float],
-        work: Callable[[], None],
-        on_error: Callable[[str], None],
-    ) -> None:
-        while True:
-            self._attempt(work, on_error)
-            time.sleep(
-                seconds if isinstance(seconds, float | int) else seconds()
-            )
 
     def _attempt(
         self, work: Callable[[], None], on_error: Callable[[str], None]

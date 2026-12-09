@@ -140,3 +140,16 @@ def test_every() -> None:
     found = sorted(errors.get(timeout=10) for _ in range(4))
     assert found == ["Not now.", "Not now.", "Not now.", "ValueError: oh no"]
     assert app.count == quick + 1
+
+
+def test_every_bad_wait() -> None:
+    """An error in the function that gives the wait shows on the page."""
+    app = Counter()
+
+    def wait() -> float:
+        msg = "no wait"
+        raise ValueError(msg)
+
+    app.every(wait, lambda: None)
+    errors = testing.start(app)
+    assert errors.get(timeout=10) == "ValueError: no wait"
