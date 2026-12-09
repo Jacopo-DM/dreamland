@@ -121,8 +121,9 @@ class Link(Part):
 
     `page` is the name that the page has in the app's `pages`. Without it, the
     link leads to the app's first page. `note` is a label next to the text, such
-    as a count. A link shows `icon` before its text, or instead a small
-    `picture`, which is a file as in `Picture`.
+    as a count. In a sidebar, a note of "✓" is a green tick. A link shows `icon`
+    before its text, or instead a small `picture`, which is a file as in
+    `Picture`.
     """
 
     part: Literal["link"] = "link"

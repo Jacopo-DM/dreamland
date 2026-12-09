@@ -35,7 +35,9 @@ class Theme(Model):
     error_fill: str = "#3b353c"
     good: str = "#6fdfa8"
     warning: str = "#ffc766"
-    font: str = "Verdana, Geneva, sans-serif"
+    # web/ has the first font. The others are for a frame, which cannot use it.
+    font: str = "'Atkinson Hyperlegible Next', Verdana, sans-serif"
+    badge_font: str = "Monaco, ui-monospace, monospace"
     card_corner: str = "9px"
     corner: str = "4px"
     padding: str = "20px"

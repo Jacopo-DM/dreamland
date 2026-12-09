@@ -82,8 +82,18 @@ function onNarrow(listener: () => void) {
     return () => narrowWindow.removeEventListener("change", listener);
 }
 
+function NoteView({ note }: { note: string }) {
+    if (note !== "\u2713" && note !== "\u2705") return <span className="count">{note}</span>;
+    return (
+        <span className="count tick">
+            <svg viewBox="0 0 24 24" role="img" aria-label={note}><path d="M4 12.5l5.5 5.5L20 7" /></svg>
+        </span>
+    );
+}
+
 function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sidebar: Sidebar; inert: boolean }) {
     const nav = useRef<HTMLElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
     const narrow = useSyncExternalStore(onNarrow, () => narrowWindow.matches);
     // In a wide window the app remembers it. In a narrow one the sidebar starts folded.
     const [kept, setKept] = useState(readFolded);
@@ -100,18 +110,22 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
     }
 
     useEffect(() => {
-        if (!narrow || !open) return;
+        // A window over the page takes the keys.
+        if (!narrow || !open || inert) return;
         const end = new AbortController();
         const close = () => setOpen(false);
         const { signal } = end;
-        addEventListener("pointerdown", (event) => {
+        const leave = (event: Event) => {
             if (!nav.current?.contains(event.target as Node)) close();
-        }, { signal });
+        };
+        addEventListener("pointerdown", leave, { signal });
+        addEventListener("focusin", leave, { signal });
         // Before the app's own keys.
         addEventListener("keydown", (event) => {
             if (event.key !== "Escape" || event.isComposing) return;
             event.stopPropagation();
             close();
+            button.current?.focus();
         }, { signal, capture: true });
         // A press in a frame only takes the focus from this window.
         addEventListener("blur", close, { signal });
@@ -119,7 +133,7 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
             end.abort();
             close();
         };
-    }, [narrow, open]);
+    }, [narrow, open, inert]);
 
     const view = ({ text, page, note, icon, picture }: Link, index: number) => {
         const href = page === "" ? "" : address(page);
@@ -131,14 +145,14 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
                 <LinkPicture icon={icon} picture={picture} />
                 {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{[...text][0]}</span>}
                 <span className="words">{text}</span>
-                {note !== "" && <span className={/[\p{L}\p{N}]/u.test(note) ? "count" : "count sign"}>{note}</span>}
+                {note !== "" && <NoteView note={note} />}
             </a>
         );
     };
     return (
         <nav className={folded ? "sidebar folded" : "sidebar"} ref={nav} inert={inert}>
             <header>
-                <button type="button" aria-label="Sidebar" aria-expanded={!folded} title={folded ? "Open the sidebar" : "Fold the sidebar"} onClick={toggle}>
+                <button ref={button} type="button" aria-label="Sidebar" aria-expanded={!folded} title={folded ? "Open the sidebar" : "Fold the sidebar"} onClick={toggle}>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16" /></svg>
                 </button>
                 <p className="name">{title}</p>

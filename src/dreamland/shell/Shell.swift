@@ -324,7 +324,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
     private static let types = [
         "css": "text/css; charset=utf-8", "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
         "json": "application/json", "mjs": "text/javascript; charset=utf-8", "png": "image/png", "svg": "image/svg+xml",
-        "wasm": "application/wasm",
+        "ttf": "font/ttf", "wasm": "application/wasm",
     ]
 
     func userContentController(

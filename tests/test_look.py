@@ -561,6 +561,31 @@ def test_unknown_lit() -> None:
         Sidebar("Sample", *links, lit="two")
 
 
+@in_each_browser
+def test_badges(browser: str, tmp_path: Path) -> None:
+    """Badges have one size, and the font is the one that the page brings."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        words = ("done", "working", "needs you")
+        return [tuple(Status(word, kind="main") for word in words)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        badges = tab.locator(".status")
+        await expect(badges).to_have_count(3)
+        boxes = [await each.bounding_box() for each in await badges.all()]
+        sizes = {(round(b["width"]), round(b["height"])) for b in boxes if b}
+        assert len(sizes) == 1
+        await expect(badges.first).to_have_css(
+            "font-family", re.compile(r"^Monaco")
+        )
+        loaded = "document.fonts.check(\"13px 'Atkinson Hyperlegible Next'\")"
+        await tab.wait_for_function(
+            f"[...document.fonts].some(f => f.status === 'loaded') && {loaded}"
+        )
+
+    run(browser, tmp_path, build, check)
+
+
 def grouped(_: Sample) -> dict[str, Page]:
     sidebar = Sidebar(
         "Sample",
@@ -590,6 +615,11 @@ def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
         clear = "rgba(0, 0, 0, 0)"
         await expect(counts.nth(0)).not_to_have_css("border-color", clear)
         await expect(counts.nth(2)).to_have_css("border-color", clear)
+        tick = await counts.nth(2).locator("svg").bounding_box()
+        assert tick
+        assert boxes[2]
+        middle = boxes[2]["x"] + boxes[2]["width"] / 2
+        assert abs(tick["x"] + tick["width"] / 2 - middle) < 1
         await button.click()
         nav = tab.locator("nav")
         await expect(nav).to_have_css("width", FOLDED)

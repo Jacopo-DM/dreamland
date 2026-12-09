@@ -424,13 +424,14 @@ How the parts follow the look:
 - Among cards that are next to each other, only one with `wide=True` is large and has an outline.
 - The main button and a normal label, such as Running, are purple in every card, because a gold "Running" would look like "Waiting". A ticked box and a slider have the colour of their card.
 - On the iPhone, the sidebar is a bar of tabs at the bottom. In a narrow window on a computer, the user did not like that bar, and wanted a sidebar that folds into icons at any width, as in Firefox. There, a window of at most 900 pixels starts with the folded one, and the open one is drawn over the page. A press outside it, Escape or a link folds it again. `pointer: coarse` tells a phone from a narrow window.
-- The counts in the sidebar have boxes of one width, so that the numbers line up. A note with no letter or digit, such as a tick, has no box.
+- The counts in the sidebar have boxes of one width, so that the numbers line up. A note of ✓ or ✅ is drawn as a green tick without a box, because Chromium draws the emoji about 2 pixels too far left.
 - The button that changes the look is above the line of the header, also in a narrow window, where it once covered the line's end.
 - The sidebar has icons that say what each link is about, and grey boxes around the counts. A link can also show a `picture`, such as a logo. The font and the colours of look 237 stayed. A coloured stripe at each link, which the sidebar had since look 237, made every link look selected, and a dot next to a group looked stray. So both are gone.
 - A dark box inside a card that you use is for typing. A lighter one is a button.
 - Green means done, amber waiting and red an error.
 - Wires on element_51's canvas keep the colours of their data types.
-- The font is Verdana. Code stays monospace.
+- The font is Atkinson Hyperlegible Next, and that of the badges and of the counts in the sidebar is Monaco. The user chose both from pictures on 2026-12-09. Before, all of it was Verdana. Macs do not have Atkinson, so `web/` has the file, under the SIL Open Font License. Code stays monospace.
+- Badges have one height, and one width if their label has at most nine letters.
 - On the iPhone, anything to tap is at least 44 points wide and high.
 
 ### Rules that keep element_51's move possible (proposed)
@@ -499,7 +500,7 @@ How the parts follow the look:
 
 - GitHub runs the tests on a Linux machine, without those that need a Mac and so without the coverage rule. This was chosen on 2026-12-07, because a Mac machine uses the free time about ten times as fast.
 - On Linux, WebKit saves a file `my note.json` as `my_note.json`, and the font is narrower than on the Mac. `tests/test_files.py` and `tests/test_look.py` allow for this.
-- GitHub's Linux also lacks the font Verdana, so text wraps differently there. The contrast tests in `tests/test_light.py` may then fail only on Linux, as it did for the note in a tree's circle. To see it on a Mac, set `--font` to Arial.
+- GitHub's Linux lacks some fonts of the Mac, such as Monaco, and until 2026-12-09 the look's main font, so text can wrap differently there. The contrast tests in `tests/test_light.py` may then fail only on Linux, as it did for the note in a tree's circle. To see it on a Mac, set `--font` to Arial.
 - On 2026-12-08 the simulator "iPhone 17" no longer showed its apps dark, for a reason that is not known, Apple's own Settings included, although `simctl ui <simulator> appearance` says `dark`. `testLook` in `tools/simulator/Tests.swift` failed there, and passed in a new simulator (`xcrun simctl create`).
 - `ruff format` also formats the Python code in `docs/parts.md`. There the examples are indented less than in `examples/gallery.py`, so Ruff may join lines that it splits in `gallery.py`, and `test_parts_page.py` fails. A comma after the last argument of that call, in `gallery.py`, keeps the lines apart in both.
 - No automatic test covers the window of a `LocalApp`'s Mac app. After a change there, try it by hand: run `uv run dreamland install examples/downloads.py mac`, turn off any program that quits apps without windows (see the entry on it below), start a pretend download and close the window.

@@ -9,6 +9,7 @@ from string import Template
 from dreamland.theme import Ivory, Silver, Theme
 
 PACKAGE = Path(__file__).parent
+FONT = "AtkinsonHyperlegibleNext.ttf"
 # The icon of an app without its own: a jewel. It is not a ring, which would
 # look as if the page were loading.
 ICON = (
@@ -39,7 +40,7 @@ def build(app_file: Path, pyodide: Path | None, folder: Path) -> None:
     folder : Path
         An empty folder for the page.
     """
-    for name in ("dreamland.js", "dreamland.css"):
+    for name in ("dreamland.js", "dreamland.css", FONT, f"{FONT}.LICENSE.txt"):
         shutil.copy(PACKAGE / "web" / name, folder)
     theme = Theme()
     own_files = app_file.with_suffix("")

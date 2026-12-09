@@ -29,6 +29,8 @@
     --between: 32px;
 }
 
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("AtkinsonHyperlegibleNext.ttf"); font-weight: 200 800; font-display: block; }
+
 * { box-sizing: border-box; }
 
 html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
@@ -124,12 +126,14 @@ main > header > form { flex: 0 1 260px; }
 .sidebar a > .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .sidebar .count {
-    flex: none; min-width: 36px; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
-    color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: bold; text-align: center;
+    flex: none; display: grid; place-items: center; min-width: 36px; height: 22px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
+    color: var(--muted); font: 11px var(--badge-font);
 }
 
-/* A sign, such as a tick, has no box. */
-.sidebar .count.sign { border-color: transparent; background: none; font-size: 13px; line-height: 1; }
+/* A tick is drawn, because browsers do not centre the emoji. */
+.sidebar .count.tick { border-color: transparent; background: none; }
+
+.sidebar .tick svg { width: 16px; fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
@@ -153,8 +157,8 @@ main > header > form { flex: 0 1 260px; }
     .sidebar.folded a > .letter { display: block; font-size: 16px; }
     /* Only for those who cannot see. */
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; padding: 0 3px; background: var(--button); font-size: 9px; line-height: 14px; }
-    .sidebar.folded .count.sign { background: none; }
+    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; height: 16px; padding: 0 3px; background: var(--button); font-size: 9px; }
+    .sidebar.folded .count.tick { background: none; }
 }
 
 /* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */

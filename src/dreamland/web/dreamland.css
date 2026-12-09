@@ -29,6 +29,8 @@
     --between: 32px;
 }
 
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("AtkinsonHyperlegibleNext.ttf"); font-weight: 200 800; font-display: block; }
+
 * { box-sizing: border-box; }
 
 html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
@@ -124,12 +126,14 @@ main > header > form { flex: 0 1 260px; }
 .sidebar a > .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .sidebar .count {
-    flex: none; min-width: 36px; padding: 2px 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
-    color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: bold; text-align: center;
+    flex: none; display: grid; place-items: center; min-width: 36px; height: 22px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 7px; background: rgb(from var(--light) r g b / .06);
+    color: var(--muted); font: 11px var(--badge-font);
 }
 
-/* A sign, such as a tick, has no box. */
-.sidebar .count.sign { border-color: transparent; background: none; font-size: 13px; line-height: 1; }
+/* A tick is drawn, because browsers do not centre the emoji. */
+.sidebar .count.tick { border-color: transparent; background: none; }
+
+.sidebar .tick svg { width: 16px; fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
@@ -153,8 +157,8 @@ main > header > form { flex: 0 1 260px; }
     .sidebar.folded a > .letter { display: block; font-size: 16px; }
     /* Only for those who cannot see. */
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; padding: 0 3px; background: var(--button); font-size: 9px; line-height: 14px; }
-    .sidebar.folded .count.sign { background: none; }
+    .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: 18px; height: 16px; padding: 0 3px; background: var(--button); font-size: 9px; }
+    .sidebar.folded .count.tick { background: none; }
 }
 
 /* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */
@@ -483,8 +487,9 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 .status {
     /* Not the card's own colour, which may be that of another kind. */
     --colour: var(--accent-bright);
-    flex: none; justify-self: start; padding: 2px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
-    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font-size: 11px;
+    /* Nine letters fit, so that most labels are equally wide. A longer one is wider. */
+    flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); padding: 3px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
+    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: 11px/16px var(--badge-font); text-align: center;
 }
 
 .card a > .status { margin-left: 8px; }
@@ -556,9 +561,6 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 .tile[aria-pressed=true] { box-shadow: var(--raised-small), 0 0 0 1px var(--jewel-bright), 0 0 14px var(--glow); }
 
 .count { color: var(--muted); }
-
-/* So that what follows it lines up. */
-.tree .status { min-width: 68px; }
 
 .tree > ul { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; min-width: 0; }
 
@@ -737,6 +739,9 @@ kbd {
     position: relative; justify-content: space-between; min-width: 0; min-height: 34px; padding: 0 12px; border: 1px solid var(--edge);
     border-radius: 4px; background: var(--button); font-size: 13px; cursor: pointer;
 }
+
+/* A count. */
+.choice.boxes .status { min-width: calc(3ch + 19px); }
 
 .choice.boxes > label > span:not(.status) { min-width: 0; overflow-wrap: anywhere; }
 
