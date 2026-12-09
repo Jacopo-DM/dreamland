@@ -7,7 +7,27 @@ from pydantic import SerializeAsAny
 
 from dreamland.parts.base import OnText, Part, Row, lines, row_parts
 from dreamland.parts.buttons import Icon
-from dreamland.parts.texts import Text
+from dreamland.parts.texts import Text, quiet
+
+
+def or_empty(parts: tuple[Part, ...], empty: str | None) -> tuple[Part, ...]:
+    """Give the parts, or a quiet text in their place if there are none.
+
+    Parameters
+    ----------
+    parts : tuple[Part, ...]
+        The parts.
+    empty : str | None
+        What to say if there are none. Without it, nothing.
+
+    Returns
+    -------
+    tuple[Part, ...]
+        The parts, or the text.
+    """
+    if parts or empty is None:
+        return parts
+    return (quiet(empty),)
 
 
 class Post(Part):
@@ -143,6 +163,9 @@ class Section(Part):
     * On a page, sections in a tuple are next to each other. Of those, a `wide`
         one gets more space.
     * If its title changes, a text that the user is typing in it is lost.
+    * With `empty`, a section without parts shows that text, quietly. A table
+        with no rows can be left out with `None`, as in
+        `Table(...) if rows else None`, so that `empty` shows in its place.
     """
 
     part: Literal["section"] = "section"
@@ -157,8 +180,10 @@ class Section(Part):
         *rows: Row,
         kind: Literal["use", "read"] = "use",
         wide: bool = False,
+        empty: str | None = None,
     ) -> None:
-        super().__init__(title=title, parts=lines(rows), kind=kind, wide=wide)
+        parts = or_empty(lines(rows), empty)
+        super().__init__(title=title, parts=parts, kind=kind, wide=wide)
 
 
 class Number(Part):
@@ -185,7 +210,8 @@ type PanelKind = Literal["normal", "warning"]
 class Panel(Part):
     """A box to read inside a card, with a small title.
 
-    One of kind "warning" holds something that the user should look at.
+    One of kind "warning" holds something that the user should look at. With
+    `empty`, a panel without parts shows that text, quietly.
     """
 
     part: Literal["panel"] = "panel"
@@ -194,6 +220,11 @@ class Panel(Part):
     kind: PanelKind
 
     def __init__(
-        self, title: str, *rows: Row, kind: PanelKind = "normal"
+        self,
+        title: str,
+        *rows: Row,
+        kind: PanelKind = "normal",
+        empty: str | None = None,
     ) -> None:
-        super().__init__(title=title, parts=lines(rows), kind=kind)
+        parts = or_empty(lines(rows), empty)
+        super().__init__(title=title, parts=parts, kind=kind)

@@ -102,6 +102,22 @@ class Heading(Part):
         super().__init__(text=text)
 
 
+def quiet(text: str) -> Text:
+    """Give a quiet text, such as a note or a time beside a title.
+
+    Parameters
+    ----------
+    text : str
+        What it says.
+
+    Returns
+    -------
+    Text
+        The same as `Text(text, kind="quiet")`.
+    """
+    return Text(text, kind="quiet")
+
+
 type StatusKind = Literal[
     "normal", "quiet", "main", "info", "good", "warning", "error"
 ]

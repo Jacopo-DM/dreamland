@@ -58,6 +58,7 @@ from dreamland.parts.texts import (
     StatusKind,
     Text,
     TextKind,
+    quiet,
 )
 from dreamland.parts.trees import Branch, Outline, Tree, Twig
 
@@ -112,4 +113,5 @@ __all__ = [
     "TextKind",
     "Tree",
     "Twig",
+    "quiet",
 ]

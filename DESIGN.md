@@ -457,6 +457,10 @@ How the parts follow the look:
 
 Apps show a time, a length of time and a count the same way through three functions that dreamland exports. `clock(time, now)` gives "14:05" for a time of the same day as `now` and "2026-12-08 14:05" for another day, in the computer's time zone. Without `now` it compares with the present moment. A time without a zone counts as one of the computer's zone. A list of times reads more easily when today's have no date, and the date stays where it is needed. `duration(65)` gives "1:05", and hours appear only from one hour on, as in "1:00:00" or "25:00:00". A length below 0, or one that is not a number, raises a `ValueError`. `plural(1234, "token")` gives "1,234 tokens", and `plural(1, "token")` gives "1 token". The names are those of the apps' own helpers that they replace, so that an app changes only its import. They are functions and not parts, because the text goes into parts of every kind: a `Text`, a `Status`, a row of a `List`.
 
+### Empty cards and quiet text
+
+A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it has no parts, as in `Section("Chats", *rows, empty="No chat yet.")`. Apps wrote the empty case by hand in several wordings, and each card had its own test of whether its list was empty. A `Table` has no `empty` of its own: a section shows its text in place of a table with no rows when the app writes `Table(...) if rows else None`, because a row that is None is left out. That settles the parked idea of `empty=` on a table without a second way of saying the same thing. `quiet(text)` is short for `Text(text, kind="quiet")`, which apps write more often than any other kind. It is a function and not a part, so that the page and `docs/parts.md` still have one `Text`.
+
 ### Rules that keep element_51's move possible (proposed)
 
 - The library never depends on element_51.

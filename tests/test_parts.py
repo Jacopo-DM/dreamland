@@ -90,3 +90,12 @@ def test_kinds_exported() -> None:
 
     found = warn("clock", "error", "warning", "warning")
     assert found.kind == "warning"
+
+
+def test_empty() -> None:
+    """A section or panel without parts shows its text for that, quietly."""
+    nothing = dreamland.Section("Chats", None, empty="No chat yet.")
+    assert nothing.parts == (dreamland.Text("No chat yet.", kind="quiet"),)
+    full = dreamland.Panel("Chats", dreamland.quiet("one"), empty="No chat.")
+    assert full.parts == (dreamland.Text("one", kind="quiet"),)
+    assert dreamland.Panel("Chats").parts == ()

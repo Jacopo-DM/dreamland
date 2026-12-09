@@ -124,6 +124,9 @@ A card of its own on the page, with a title.
 * On a page, sections in a tuple are next to each other. Of those, a `wide`
     one gets more space.
 * If its title changes, a text that the user is typing in it is lost.
+* With `empty`, a section without parts shows that text, quietly. A table
+    with no rows can be left out with `None`, as in
+    `Table(...) if rows else None`, so that `empty` shows in its place.
 
 ```python
 Section(
@@ -139,7 +142,8 @@ Section(
 
 A box to read inside a card, with a small title.
 
-One of kind "warning" holds something that the user should look at.
+One of kind "warning" holds something that the user should look at. With
+`empty`, a panel without parts shows that text, quietly.
 
 ```python
 Panel("Late", Text("Give it back today."), kind="warning")
