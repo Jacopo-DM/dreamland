@@ -2,7 +2,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { type Code, type Send } from "./types";
+import { type Code, type Mark, type Send } from "./types";
 
 // Scrolls a box, and not the page around it, until something in it is in sight.
 export function scrollTo(box: HTMLElement, inside: HTMLElement, where: "center" | "nearest") {
@@ -79,4 +79,14 @@ function colour({ text, language }: Code): Piece[] {
 
 function view([kind, text]: Piece, index: number): ReactNode {
     return kind === undefined ? text : <span key={index} className={kind}>{text}</span>;
+}
+
+// A tick or a cross is drawn, because browsers do not centre the emoji.
+export function MarkView({ mark }: { mark: Mark }) {
+    const path = mark === "good" ? "M4 12.5l5.5 5.5L20 7" : "M6 6l12 12M18 6L6 18";
+    return (
+        <svg className={`mark ${mark}`} viewBox="0 0 24 24" role="img" aria-label={mark === "good" ? "yes" : "no"}>
+            <path d={path} />
+        </svg>
+    );
 }

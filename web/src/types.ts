@@ -78,6 +78,7 @@ export interface Link {
     text: string;
     page: string;
     note: string;
+    mark: Mark | null;
     icon: Icon | null;
     picture: string | null;
 }
@@ -150,9 +151,12 @@ interface Text {
     kind: "normal" | "quiet" | "code" | "quote" | "good" | "warning" | "error";
 }
 
+export type Mark = "good" | "error";
+
 interface Bullets {
     part: "bullets";
     texts: string[];
+    mark: Mark | null;
 }
 
 export interface Code {
@@ -160,7 +164,7 @@ export interface Code {
     text: string;
     language: "python" | "other";
     on_line: number | null;
-    marks: [line: number, mark: "good" | "error"][];
+    marks: [line: number, mark: Mark][];
     show: number | null;
 }
 

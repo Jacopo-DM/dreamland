@@ -108,3 +108,11 @@ def test_empty_rows_left_out() -> None:
     assert dreamland.Panel("Chats", empty="No chat.").parts == (
         dreamland.quiet("No chat."),
     )
+
+
+def test_marks() -> None:
+    """A link and a list of bullets can carry a tick or a cross."""
+    assert dreamland.Link("Done", mark="good").mark == "good"
+    assert dreamland.Link("Open").mark is None
+    assert dreamland.Bullets("slow", mark="error").mark == "error"
+    assert dreamland.Bullets("plain").mark is None

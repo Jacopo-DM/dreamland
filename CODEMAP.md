@@ -39,9 +39,9 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | --- | --- | --- | --- |
 | `__init__.py` | the list of all that other modules use | the others | 117 |
 | `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key` and `File`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None | `model` | 125 |
-| `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base` | 146 |
+| `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base`, `texts` | 155 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
-| `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, and `quiet(text)`, a quiet `Text` | `base` | 138 |
+| `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart` and `BarChart`, and `check_share`, which refuses to show more than all of something | `base` | 123 |
 | `frame.py` | `Picture` and `Frame` | `base` | 77 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, and `or_empty`, which gives a quiet text in place of no parts | `base`, `buttons`, `texts` | 230 |
@@ -57,16 +57,16 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `python.ts` (46 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
-- `page.tsx` (278 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
-- `switch.tsx` (84 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
-- `parts.tsx` (398 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx` and `types.ts`.
+- `page.tsx` (271 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `code.tsx`, `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
+- `switch.tsx` (81 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
+- `parts.tsx` (399 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx` and `types.ts`.
 - `inputs.tsx` (311 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
-- `code.tsx` (82 lines) has `CodeView`, code with its colours, and `scrollTo`, which the tables use too. It uses `types.ts`.
+- `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (123 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
-- `types.ts` (369 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
-- `look/` is the look, in seven files with 983 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
+- `types.ts` (374 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
+- `look/` is the look, in seven files with 1006 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
 - `main.tsx` uses `computer.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
 
 ## Where languages and programs meet

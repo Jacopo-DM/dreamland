@@ -64,7 +64,7 @@ function pick({ page, pages }: View): Page {
     if (location.hash === "" || Object.keys(pages).length === 0) return page;
     const [, found] = Object.entries(pages).find(([name]) => address(name) === location.hash) ?? [];
     return found ?? {
-        title: "This page does not exist", parts: [{ part: "link", text: "To the first page", page: "", note: "", icon: null, picture: null }],
+        title: "This page does not exist", parts: [{ part: "link", text: "To the first page", page: "", note: "", mark: null, icon: null, picture: null }],
         top: [], sidebar: page.sidebar, fill: null, side: null, keys: [], over: null,
     };
 }

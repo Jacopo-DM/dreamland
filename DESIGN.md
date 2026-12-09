@@ -461,6 +461,10 @@ Apps show a time, a length of time and a count the same way through three functi
 
 A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it has no parts, as in `Section("Chats", *rows, empty="No chat yet.")`. Apps wrote the empty case by hand in several wordings, and each card had its own test of whether its list was empty. A `Table` has no `empty` of its own: a section shows its text in place of a table with no rows when the app writes `Table(...) if rows else None`, because a row that is None is left out. That settles the parked idea of `empty=` on a table without a second way of saying the same thing. `quiet(text)` is short for `Text(text, kind="quiet")`, which apps write more often than any other kind. It is a function and not a part, so that the page and `docs/parts.md` still have one `Text`.
 
+### Ticks and crosses
+
+`Link(..., mark="good")` ends a link with a green tick, and `mark="error"` with a red cross. `Bullets(..., mark=...)` puts the same mark in place of each dot, for the pros and the cons of a choice. The mark is drawn as a line in an SVG, because browsers do not centre an emoji such as ✅ in a label, and an emoji has no colour of the look. Before, a sidebar link with the note "✓" or "✅" turned into a tick. That rule went, so that a note is always the text that the app gave and a mark has one way of being said. One mark covers a whole list: pros and cons are two lists, and a list that mixes them would be harder to read.
+
 ### Rules that keep element_51's move possible (proposed)
 
 - The library never depends on element_51.

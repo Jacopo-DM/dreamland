@@ -599,7 +599,7 @@ def grouped(_: Sample) -> dict[str, Page]:
         "Sample",
         Link("First", note="6", icon="folder"),
         LinkGroup(
-            "More", Link("Plain", "two", note="190"), Link("Tick", note="✓")
+            "More", Link("Plain", "two", note="190"), Link("Tick", mark="good")
         ),
     )
     return {
@@ -763,3 +763,34 @@ def test_look_switch_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
         assert above["y"] + above["height"] < line["y"] + line["height"] - 1
 
     run(browser, tmp_path, lambda _: [], check, pages)
+
+
+@in_each_browser
+def test_marks(browser: str, tmp_path: Path) -> None:
+    """A tick is green and a cross red, in a list and after a link."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            Section(
+                "Choice",
+                Bullets("fast", "`cheap`", mark="good"),
+                Bullets("slow", mark="error"),
+                Link("Done", mark="good"),
+            )
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        good = tab.locator("main svg.mark.good")
+        await expect(good).to_have_count(3)
+        await expect(tab.locator("main li code")).to_have_text("cheap")
+        green = await good.first.evaluate("e => getComputedStyle(e).stroke")
+        red = await tab.locator("main svg.mark.error").evaluate(
+            "e => getComputedStyle(e).stroke"
+        )
+        assert green != red
+        bullets = tab.locator("main ul.bullets.marked").first
+        await expect(bullets).to_have_css("list-style-type", "none")
+        cross = tab.get_by_role("img", name="no")
+        await expect(cross).to_be_visible()
+
+    run(browser, tmp_path, build, check)

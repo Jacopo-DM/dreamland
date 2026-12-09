@@ -3,7 +3,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
-import { CodeView, scrollTo } from "./code";
+import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
 import { ChoiceView, CopyButtonView, MenuView, OpenButtonView, save, SliderView, TextBoxView } from "./inputs";
 import { address, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
@@ -109,6 +109,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
                     <LinkPicture icon={part.icon} picture={part.picture} />
                     {part.text}
                     {part.note !== "" && <span className="status">{part.note}</span>}
+                    {part.mark !== null && <MarkView mark={part.mark} />}
                 </a>
             );
         case "text_box":
@@ -159,7 +160,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
                 </div>
             );
         case "bullets":
-            return <ul className="bullets">{part.texts.map((text, index) => <li key={index}>{coded(text)}</li>)}</ul>;
+            return <ul className={part.mark === null ? "bullets" : "bullets marked"}>{part.texts.map((text, index) => <li key={index}>{part.mark !== null && <MarkView mark={part.mark} />}{coded(text)}</li>)}</ul>;
         case "code":
             return <CodeView part={part} send={send} />;
         case "post":

@@ -138,10 +138,7 @@ main > header > form { flex: 0 1 260px; }
     color: var(--muted); font: calc(13px * var(--scale)) var(--badge-font);
 }
 
-/* A tick is drawn, because browsers do not centre the emoji. */
-.sidebar .count.tick { border-color: transparent; background: none; }
-
-.sidebar .tick svg { width: 16px; fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar .count.marked { border-color: transparent; background: none; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
@@ -167,7 +164,7 @@ main > header > form { flex: 0 1 260px; }
     /* Only for those who cannot see. */
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: calc(18px * var(--grow)); height: calc(16px * var(--grow)); padding: 0 3px; background: var(--button); font-size: calc(9px * var(--scale)); }
-    .sidebar.folded .count.tick { background: none; }
+    .sidebar.folded .count.marked { background: none; }
 }
 
 /* In a narrow window, the open sidebar is over the page. page.tsx has the same width. */

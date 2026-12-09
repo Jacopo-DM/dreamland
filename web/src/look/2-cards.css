@@ -89,6 +89,11 @@ code:not(pre code) {
 
 .bullets { display: grid; gap: 4px; padding-left: calc(20px * var(--grow)); list-style: disc; }
 
+svg.mark { flex: none; width: calc(16px * var(--grow)); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+svg.mark.good { stroke: var(--good); }
+svg.mark.error { stroke: var(--error); }
+.bullets.marked { padding-left: 0; list-style: none; }
+.bullets.marked > li svg.mark { margin-right: 8px; }
 .bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
 
 pre {

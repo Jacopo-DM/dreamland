@@ -85,7 +85,7 @@ Page(
         "Library",
         Link("Home"),
         Link("Books", "Books", note="3"),
-        LinkGroup("Shelves", Link("Poems", "Texts")),
+        LinkGroup("Shelves", Link("Poems", "Texts", mark="good")),
     ),
     side=Section("Notes", Text("Who is Paul?")),
     keys={"Mod+s": self.save},
@@ -247,9 +247,9 @@ A text that leads to another page of the app.
 
 `page` is the name that the page has in the app's `pages`. Without it, the
 link leads to the app's first page. `note` is a label next to the text, such
-as a count. In a sidebar, a note of "✓" is a green tick. A link shows `icon`
-before its text, or instead a small `picture`, which is a file as in
-`Picture`.
+as a count. `mark` is "good", a green tick, or "error", a red cross, at the
+end of the link. A link shows `icon` before its text, or instead a small
+`picture`, which is a file as in `Picture`.
 
 ```python
 Link("Books", "Books", note="3")
@@ -436,6 +436,9 @@ Heading("Chapter 3")
 ### Bullets
 
 Short texts below each other, each after a dot.
+
+With `mark`, each text is after a green tick, for "good", or a red cross,
+for "error", such as the pros and the cons of a choice.
 
 ```python
 Bullets("Sand", "Worms", "Spice")

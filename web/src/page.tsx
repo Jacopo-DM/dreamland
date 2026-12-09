@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { MarkView } from "./code";
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
 import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
@@ -82,15 +83,6 @@ function onNarrow(listener: () => void) {
     return () => narrowWindow.removeEventListener("change", listener);
 }
 
-function NoteView({ note }: { note: string }) {
-    if (note !== "\u2713" && note !== "\u2705") return <span className="count">{note}</span>;
-    return (
-        <span className="count tick">
-            <svg viewBox="0 0 24 24" role="img" aria-label={note}><path d="M4 12.5l5.5 5.5L20 7" /></svg>
-        </span>
-    );
-}
-
 function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sidebar: Sidebar; inert: boolean }) {
     const nav = useRef<HTMLElement>(null);
     const button = useRef<HTMLButtonElement>(null);
@@ -135,7 +127,7 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
         };
     }, [narrow, open, inert]);
 
-    const view = ({ text, page, note, icon, picture }: Link, index: number) => {
+    const view = ({ text, page, note, mark, icon, picture }: Link, index: number) => {
         const href = page === "" ? "" : address(page);
         return (
             <a
@@ -145,7 +137,8 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
                 <LinkPicture icon={icon} picture={picture} />
                 {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{[...text][0]}</span>}
                 <span className="words">{text}</span>
-                {note !== "" && <NoteView note={note} />}
+                {note !== "" && <span className="count">{note}</span>}
+                {mark !== null && <span className="count marked"><MarkView mark={mark} /></span>}
             </a>
         );
     };

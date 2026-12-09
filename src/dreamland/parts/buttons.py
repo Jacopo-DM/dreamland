@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from dreamland.parts.base import File, Key, OnPress, OnText, Part
+from dreamland.parts.texts import Mark
 
 
 class Button(Part):
@@ -121,27 +122,34 @@ class Link(Part):
 
     `page` is the name that the page has in the app's `pages`. Without it, the
     link leads to the app's first page. `note` is a label next to the text, such
-    as a count. In a sidebar, a note of "✓" is a green tick. A link shows `icon`
-    before its text, or instead a small `picture`, which is a file as in
-    `Picture`.
+    as a count. `mark` is "good", a green tick, or "error", a red cross, at the
+    end of the link. A link shows `icon` before its text, or instead a small
+    `picture`, which is a file as in `Picture`.
     """
 
     part: Literal["link"] = "link"
     text: str
     page: str
     note: str
+    mark: Mark | None
     icon: Icon | None
     picture: File | None
 
-    def __init__(
+    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
         self,
         text: str,
         page: str = "",
         *,
         note: str = "",
+        mark: Mark | None = None,
         icon: Icon | None = None,
         picture: str | None = None,
     ) -> None:
         super().__init__(
-            text=text, page=page, note=note, icon=icon, picture=picture
+            text=text,
+            page=page,
+            note=note,
+            mark=mark,
+            icon=icon,
+            picture=picture,
         )

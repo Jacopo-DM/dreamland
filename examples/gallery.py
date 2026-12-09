@@ -153,7 +153,7 @@ class Gallery(LocalApp):
                     "Library",
                     Link("Home"),
                     Link("Books", "Books", note="3"),
-                    LinkGroup("Shelves", Link("Poems", "Texts")),
+                    LinkGroup("Shelves", Link("Poems", "Texts", mark="good")),
                 ),
                 side=Section("Notes", Text("Who is Paul?")),
                 keys={"Mod+s": self.save},

@@ -26,17 +26,22 @@ class Text(Part):
         super().__init__(text=text, kind=kind)
 
 
+type Mark = Literal["good", "error"]
+
+
 class Bullets(Part):
-    """Short texts below each other, each after a dot."""
+    """Short texts below each other, each after a dot.
+
+    With `mark`, each text is after a green tick, for "good", or a red cross,
+    for "error", such as the pros and the cons of a choice.
+    """
 
     part: Literal["bullets"] = "bullets"
     texts: tuple[str, ...]
+    mark: Mark | None
 
-    def __init__(self, *texts: str) -> None:
-        super().__init__(texts=texts)
-
-
-type Mark = Literal["good", "error"]
+    def __init__(self, *texts: str, mark: Mark | None = None) -> None:
+        super().__init__(texts=texts, mark=mark)
 
 
 class Code(Part):
