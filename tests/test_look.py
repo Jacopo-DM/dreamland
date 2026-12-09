@@ -591,7 +591,7 @@ def grouped(_: Sample) -> dict[str, Page]:
         "Sample",
         Link("First", note="6", icon="folder"),
         LinkGroup(
-            "More", Link("Plain", "two", note="19"), Link("Tick", note="✓")
+            "More", Link("Plain", "two", note="190"), Link("Tick", note="✓")
         ),
     )
     return {
