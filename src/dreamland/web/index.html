@@ -20,8 +20,9 @@
         if (look === "device") look = light.matches ? kept("light") ?? "silver" : "dark";
         if (look === "dark") delete dataset.look;
         else dataset.look = look;
-        const size = kept("size");
-        if (size) style.setProperty("--letters", size);
+        const size = Number(kept("size"));
+        // The sizes that the menu can give, as in store.ts.
+        if (Number.isInteger(size) && size >= 5 && size <= 40) style.setProperty("--letters", size);
         else style.removeProperty("--letters");
     };
     light.addEventListener("change", follow);

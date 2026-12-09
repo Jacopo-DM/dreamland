@@ -3,7 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 
 import { PopupView } from "./inputs";
-import { readLook, readSize, subscribeLook, writeLook, writeSize } from "./store";
+import { largest, readLook, readSize, smallest, subscribeLook, writeLook, writeSize } from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
 const looks: [look: string, text: string, icon: string][] = [
@@ -17,9 +17,6 @@ function choose(look: string) {
     writeLook(look);
     dispatchEvent(new Event("look"));
 }
-
-const smallest = 5;
-const largest = 40;
 
 function resize(size: number) {
     writeSize(Math.min(largest, Math.max(smallest, Math.round(size))));

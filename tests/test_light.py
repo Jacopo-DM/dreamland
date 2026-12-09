@@ -36,6 +36,11 @@ RIGHT_OF_TITLE = """() => {
     return range.getBoundingClientRect().right;
 }"""
 
+DAMAGE_SIZE = """size => {
+    const { app } = document.documentElement.dataset;
+    localStorage.setItem(`dreamland-size:${app}`, size);
+}"""
+
 
 class Wide(Framed):
     """An app whose header has more than one line."""
@@ -185,6 +190,13 @@ def test_text_size(browser: str, tmp_path: Path) -> None:
         await expect(text).to_have_css("font-size", "20px")
         await opener.click()
         await expect(size).to_have_value("20")
+        # The menu cannot have saved these.
+        for damaged in ("abc", "", "0", "41", "14.5"):
+            await tab.evaluate(DAMAGE_SIZE, damaged)
+            await tab.reload()
+            await expect(text).to_have_css("font-size", "14px")
+            await opener.click()
+            await expect(size).to_have_value("14")
 
     run(browser, tmp_path, build, check)
 

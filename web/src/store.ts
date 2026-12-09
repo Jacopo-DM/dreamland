@@ -54,10 +54,13 @@ export function writeLook(look: string) {
     }
 }
 
+export const smallest = 5;
+export const largest = 40;
+
 export function readSize(): number {
-    const size = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("size")) : window.dreamlandLook.size;
-    // The default in 1-page.css too.
-    return Number(size ?? 14);
+    const size = Number(window.dreamlandLook === undefined ? localStorage.getItem(lookKey("size")) : window.dreamlandLook.size);
+    // Without a size that the menu can give, the default in 1-page.css, as in index.html.
+    return Number.isInteger(size) && size >= smallest && size <= largest ? size : 14;
 }
 
 export function writeSize(size: number) {
