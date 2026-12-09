@@ -100,16 +100,14 @@ main > header > form { flex: 0 1 260px; }
 }
 
 .sidebar header {
-    display: flex; gap: 4px; height: calc(12px + calc(40px * var(--grow))); margin: 0 0 12px;
+    display: flex; gap: 12px; height: calc(12px + calc(40px * var(--grow))); margin: 0 0 12px;
     background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
 }
 
 .sidebar .name { min-width: 0; margin: 0; overflow: hidden; font-size: calc(18px * var(--scale)); line-height: calc(40px * var(--grow)); text-overflow: ellipsis; white-space: nowrap; }
 
-/* Its icon is above those of the links. */
-.sidebar header button { flex: none; display: grid; place-items: center; width: 50px; min-width: 0; height: 100%; max-height: var(--control); padding: 0; background: none; box-shadow: none; }
-
-.sidebar header button:hover { background: rgb(from var(--light) r g b / .04); }
+/* The button that folds the sidebar looks like the one for the look: a raised square. */
+.sidebar header button { flex: none; display: grid; place-items: center; width: var(--control); height: var(--control); padding: 0; }
 
 .sidebar header svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -157,7 +155,7 @@ main > header > form { flex: 0 1 260px; }
 @media not all and (max-width: 700px) and (pointer: coarse) {
     .sidebar.folded { min-width: 0; width: var(--folded); padding-inline: 8px; scrollbar-width: none; }
     .folded .name { display: none; }
-    .sidebar.folded header button { width: 100%; }
+    .sidebar.folded header { justify-content: center; }
     .folded .label { margin: 12px 0; padding: 0; font-size: 0; }
     .sidebar.folded a { justify-content: center; padding: 0; }
     .sidebar.folded a > .letter { display: block; font-size: calc(16px * var(--scale)); }
