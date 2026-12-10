@@ -15,6 +15,8 @@ to-do app is `examples/todo.py`:
 :language: python
 ```
 
+Save it as `todo.py` in your own project and run it:
+
 ```console
 $ uv run dreamland run todo.py
 ```
