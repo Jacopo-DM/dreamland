@@ -60,21 +60,21 @@ and `self.save` one of its functions.
 
 One screen of an app.
 
-* Parts that are in no section share a card.
-* The parts given as `top` are in the header, next to the title.
-* `sidebar` has links to the app's pages. Give each page the same one.
-* A frame given as `fill` fills the window, below a bar with the title and
+*   Parts that are in no section share a card.
+*   The parts given as `top` are in the header, next to the title.
+*   `sidebar` has links to the app's pages. Give each page the same one.
+*   A frame given as `fill` fills the window, below a bar with the title and
     the other parts.
-* A section given as `side` is a side panel. On a phone it is below the
+*   A section given as `side` is a side panel. On a phone it is below the
     rest.
-* `keys` is a dict from keys to functions, as in
+*   `keys` is a dict from keys to functions, as in
     `{"Delete": self.delete, "Mod+k": self.find}`. Mod is Command on a Mac,
     and Control elsewhere. Alt is Option on a Mac, and there it needs a
     letter or a digit. Two uses of one key on a page are an error.
     The names of the keys are those of the browser, such as "ArrowUp", but
     the space bar is "Space". They also work in a frame, and not while the
     user types in a text box.
-* `over` is a question or a search box over the page.
+*   `over` is a question or a search box over the page.
 
 ```python
 Page(
@@ -99,14 +99,14 @@ Page(
 
 The app's name, and links to its pages. The link to the open one is lit.
 
-* The groups come after the other links.
-* The button at its top folds it into a column of icons, and the app
+*   The groups come after the other links.
+*   The button at its top folds it into a column of icons, and the app
     remembers that. A link without an icon or a picture then shows its
     first letter.
-* In a narrow window it starts folded, and opens over the page. On a
+*   In a narrow window it starts folded, and opens over the page. On a
     phone, the links are tabs at the bottom instead.
-* On a page that has no link of its own, `lit` is the page whose link is lit
-    instead, with "" for the app's first page.
+*   On a page that has no link of its own, `lit` is the page whose link is
+    lit instead, with "" for the app's first page.
 
 The example of [Page](#page) has one.
 
@@ -120,12 +120,12 @@ The example of [Page](#page) has one.
 
 A card of its own on the page, with a title.
 
-* One of kind "read", such as a chart or a table, is sunk into the page.
+*   One of kind "read", such as a chart or a table, is sunk into the page.
     One of kind "use", such as a form, stands out.
-* On a page, sections in a tuple are next to each other. Of those, a `wide`
-    one gets more space.
-* If its title changes, a text that the user is typing in it is lost.
-* With `empty`, a section without parts shows that text, quietly. A table
+*   On a page, sections in a tuple are next to each other. Of those, a
+    `wide` one gets more space.
+*   If its title changes, a text that the user is typing in it is lost.
+*   With `empty`, a section without parts shows that text, quietly. A table
     with no rows can be left out with `None`, as in
     `Table(...) if rows else None`, so that `empty` shows in its place.
 
@@ -237,10 +237,10 @@ Search(
 
 Something to press.
 
-* One of kind "main" is the most important on the page. One of kind "quiet"
-    is drawn as a text, one of kind "delete" in red, and one of kind
+*   One of kind "main" is the most important on the page. One of kind
+    "quiet" is drawn as a text, one of kind "delete" in red, and one of kind
     "remove" as a cross.
-* `key` is a key that also presses it, as in `Page`.
+*   `key` is a key that also presses it, as in `Page`.
 
 ```python
 Button("Save", self.save, kind="main")
@@ -321,17 +321,17 @@ OpenButton("Open a file", self.set_title)
 
 A box to type in.
 
-* Without `text`, it is for something new: the box is empty again after
+*   Without `text`, it is for something new: the box is empty again after
     the text went to `on_enter`.
-* With `text`, it is for something that the app already has. The box shows
+*   With `text`, it is for something that the app already has. The box shows
     `text`, and keeps what the user types over it until the app has it.
-* `on_enter` gets the text when the user presses Enter or the button, or,
+*   `on_enter` gets the text when the user presses Enter or the button, or,
     in a box without a button, when the user leaves the box.
-* `on_type` gets it at each key, as for a search.
-* `hint` is what the empty box shows, if not its label.
-* `key` is the key that puts the cursor in the box, as in `Page`. Escape
+*   `on_type` gets it at each key, as for a search.
+*   `hint` is what the empty box shows, if not its label.
+*   `key` is the key that puts the cursor in the box, as in `Page`. Escape
     then leaves the box.
-* One of kind "password" hides the text, and one of kind "lines" has
+*   One of kind "password" hides the text, and one of kind "lines" has
     several lines, where Enter starts a new line.
 
 ```python
@@ -381,15 +381,15 @@ Dropdown(
 
 A choice of one of a few options, all of which the user sees.
 
-* `options` and `on_choose` are as in `Dropdown`. Without `on_choose`, each
-    option is the name of one of the app's `pages`, which opens when the
-    user chooses it.
-* One of kind "list" has the options below each other, one of kind
+*   `options` and `on_choose` are as in `Dropdown`. Without `on_choose`,
+    each option is the name of one of the app's `pages`, which opens when
+    the user chooses it.
+*   One of kind "list" has the options below each other, one of kind
     "buttons" in a box, and one of kind "tabs" above a line. One of kind
     "boxes" has each option in a box of its own, all of one width, in as
     many rows as it needs. In no section, it stands on the page without a
     card.
-* `counts` has the number that stands next to an option, such as how many
+*   `counts` has the number that stands next to an option, such as how many
     messages wait there.
 
 ```python
@@ -436,9 +436,9 @@ Field(
 
 A text to read.
 
-* A word between backticks is shown as code, but not in a text of kind
+*   A word between backticks is shown as code, but not in a text of kind
     "code". The titles of parts, and bullets, show it too.
-* `quiet(text)` is short for `Text(text, kind="quiet")`.
+*   `quiet(text)` is short for `Text(text, kind="quiet")`.
 
 ```python
 Text("The desert planet is called Arrakis.")
@@ -473,11 +473,11 @@ Bullets("Sand", "Worms", "Spice")
 
 Lines of code. Those of Python are coloured.
 
-* `on_line` makes each line a button, and gets the number of the line. The
+*   `on_line` makes each line a button, and gets the number of the line. The
     first line is 1.
-* `marks` is a dict from the numbers of lines to "good", which makes a line
-    green, or "error", which makes it red.
-* `show` is the number of a line to scroll to.
+*   `marks` is a dict from the numbers of lines to "good", which makes a
+    line green, or "error", which makes it red.
+*   `show` is the number of a line to scroll to.
 
 With any of these, the lines have numbers, and long code scrolls in its box.
 
@@ -585,9 +585,10 @@ AreaChart("Pages a day", (10, 14, 12, 25, 31, 28, 40))
 
 How up to three numbers changed, with their scale.
 
-* `lines` is a dict from the name of each number to its values. The first
+*   `lines` is a dict from the name of each number to its values. The first
     one is the main one.
-* `marks` are the texts below the values, such as days. A text may be empty.
+*   `marks` are the texts below the values, such as days. A text may be
+    empty.
 
 ```python
 LineChart(
@@ -631,10 +632,10 @@ List((
 
 Rows and columns.
 
-* `columns` are the titles, or a dict from each title to what is below it:
+*   `columns` are the titles, or a dict from each title to what is below it:
     "text", "number", which lines up at the right, or "wide", a text that
     gets the space that is left. A cell is a part or a text.
-* With `on_choose`, the user can choose a row, also with the arrow keys.
+*   With `on_choose`, the user can choose a row, also with the arrow keys.
     Then `rows` is a dict from the id of each row to the row. `on_choose`
     gets the id, and `chosen` is the id of the chosen row. A long table
     scrolls in its box.
@@ -686,10 +687,10 @@ The example of [Outline](#outline) has one.
 
 Tiles that grow out of one circle, of which the user can select one.
 
-* The circle shows `title`, the large `text` and the smaller `note`. With
+*   The circle shows `title`, the large `text` and the smaller `note`. With
     `done` and `total`, its edge shows how much of the whole is done.
-* `branches` is a dict from the id of each tile to the tile.
-* `selected` is the id of the tile that is selected when the page opens.
+*   `branches` is a dict from the id of each tile to the tile.
+*   `selected` is the id of the tile that is selected when the page opens.
 
 ```python
 Tree(
@@ -728,10 +729,10 @@ The example of [Tree](#tree) has one.
 
 A picture.
 
-* `label` says what is on it, for those who cannot see it.
-* `file` is the path of the file in the app's own folder, as in `Frame`, or
-    a web address that starts with `https://`.
-* One of kind "small" is as large as others of its kind, as in a list.
+*   `label` says what is on it, for those who cannot see it.
+*   `file` is the path of the file in the app's own folder, as in `Frame`,
+    or a web address that starts with `https://`.
+*   One of kind "small" is as large as others of its kind, as in a list.
     What does not fit is cut off.
 
 ```python
@@ -747,17 +748,17 @@ An HTML page of the app, shown inside the page.
 `file` is the path of the file in the app's own folder. dreamland does not
 look into the texts that the app and the page in the frame send each other:
 
-* `text` goes to the page in the frame when it has loaded, and again when
+*   `text` goes to the page in the frame when it has loaded, and again when
     `text` changes.
-* `messages` is a dict from an id to a text, for small changes. Each text
+*   `messages` is a dict from an id to a text, for small changes. Each text
     goes to the page in the frame when its id is new or the text has
     changed. After each `text`, all of them go there again.
-* A text that the page in the frame posts to its parent goes to
+*   A text that the page in the frame posts to its parent goes to
     `on_message`. The answer is `true`, and then the page in the frame
     must show the change itself, because it does not get the new `text`.
     Or, if the app did not do what was asked, the answer is `false`,
     followed by `text`.
-* The page in the frame may also post `{id, text}`, with an id of its
+*   The page in the frame may also post `{id, text}`, with an id of its
     own choosing. `text` goes to `on_message` as above, and the answer
     is `{id, accepted}`, so the page need not match answers by order.
 
