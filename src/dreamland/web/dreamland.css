@@ -670,11 +670,11 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot-menu input[type=number] { width: 84px; }
 
-.choice-of-two { display: inline-flex; }
+.scale-choice { display: inline-flex; }
 
-.choice-of-two > button { border-radius: 0; }
+.scale-choice > button { border-radius: 0; }
 
-.choice-of-two > button[aria-pressed=true] { background: var(--jewel); color: var(--text); }
+.scale-choice > button[aria-pressed=true] { background: var(--jewel); color: var(--text); }
 
 /* A plain button is at least --control high, which would make a swatch an oval. */
 .swatch { flex: none; width: 22px; min-width: 0; height: 22px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: none; }

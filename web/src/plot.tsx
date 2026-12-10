@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { PopupView } from "./inputs";
+import { PopupView, Problem } from "./inputs";
 import { readLook, readSize, subscribeLook } from "./store";
-import { type Plot, type PlotLine } from "./types";
+import { type Plot, type PlotLine, type Scale } from "./types";
 
 type Bounds = [low: number | null, high: number | null];
 
-/** What the user changed in the menu. What is not here comes from the app. */
+/** What the user changed in the menu. What is not here comes from the app. A zoom by dragging is not kept. */
 interface Changes {
-    log?: boolean;
+    scale?: Scale;
     x?: Bounds;
     y?: Bounds;
     colours?: Record<string, string>;
 }
 
 interface Shown {
-    log: boolean;
+    scale: Scale;
     x: Bounds;
     y: Bounds;
     colours: Record<string, string>;
@@ -40,13 +40,35 @@ const variable = (accent: string) => (accent === "purple" ? "--accent-bright" : 
 // Every app has the same address, so each keeps its plots under its own name.
 const changesKey = (label: string) => `dreamland-plot:${document.documentElement.dataset.app}:${label}`;
 
-function readChanges(label: string): Changes {
+/** The kept changes, or null if they could not be read, which also deletes them. */
+function readChanges(label: string): Changes | null {
     const kept = localStorage.getItem(changesKey(label));
-    return kept === null ? {} : (JSON.parse(kept) as Changes);
+    if (kept === null) return {};
+    let read: unknown = null;
+    try {
+        read = JSON.parse(kept);
+    } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+    }
+    if (isChanges(read)) return read;
+    localStorage.removeItem(changesKey(label));
+    return null;
+}
+
+function isChanges(read: unknown): read is Changes {
+    if (typeof read !== "object" || read === null || Array.isArray(read)) return false;
+    const { scale, x, y, colours, ...rest } = read as Record<string, unknown>;
+    const bounds = (value: unknown) =>
+        value === undefined || (Array.isArray(value) && value.length === 2 && value.every((end) => end === null || typeof end === "number"));
+    return Object.keys(rest).length === 0
+        && (scale === undefined || scale === "linear" || scale === "log" || scale === "symlog")
+        && bounds(x) && bounds(y)
+        && (colours === undefined || (typeof colours === "object" && colours !== null && !Array.isArray(colours)
+            && Object.values(colours).every((colour) => typeof colour === "string")));
 }
 
 function writeChanges(label: string, changes: Changes) {
-    if (Object.keys(changes).length === 0) localStorage.removeItem(changesKey(label));
+    if (Object.values(changes).every((value) => value === undefined)) localStorage.removeItem(changesKey(label));
     else localStorage.setItem(changesKey(label), JSON.stringify(changes));
 }
 
@@ -63,6 +85,8 @@ function columns(part: Plot, paper: boolean): uPlot.AlignedData {
 interface Style {
     text: string;
     grid: string;
+    // The colour of the X that marks a missing value.
+    gap: string;
     font: number;
     paper: boolean;
 }
@@ -94,43 +118,100 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
             bands.push({ series: [index + 2, index + 1], fill: `${colour(line)}2e` });
         }
     }
-    const bound = (bounds: Bounds, log: boolean) => (_: uPlot, low: number | null, high: number | null): uPlot.Range.MinMax => {
+    const log = shown.scale === "log";
+    const bound = (bounds: Bounds) => (_: uPlot, low: number | null, high: number | null): uPlot.Range.MinMax => {
         const [lo, hi] = [low ?? 1, high ?? 1];
         // uPlot's own log range runs out to whole powers of 10, which can leave half the plot empty.
         const auto: uPlot.Range.MinMax = log ? [lo / 1.25, hi * 1.25] : uPlot.rangeNum(lo, hi, 0.1, true);
-        return [bounds[0] ?? auto[0], bounds[1] ?? auto[1]];
+        // A log axis has no place for 0 or less, such as the 0 of an app's range set for the linear scale.
+        const usable = (end: number | null) => (end !== null && (!log || end > 0) ? end : null);
+        return [usable(bounds[0]) ?? auto[0], usable(bounds[1]) ?? auto[1]];
     };
     const marks = series.map((one) => (typeof one.stroke === "string" ? one.stroke : ""));
     return {
         width: size[0], height: size[1], series, bands,
         scales: {
             x: { time: false, range: (_, low, high) => [shown.x[0] ?? low, shown.x[1] ?? high] },
-            y: { distr: shown.log ? 3 : 1, log: 10, range: bound(shown.y, shown.log) },
+            y: { distr: DISTRIBUTION[shown.scale], log: 10, asinh: 1, range: bound(shown.y) },
         },
-        axes: [axis(part.x_label, 6, 3), axis(part.y_label, 3, 4, shown.log)],
+        axes: [axis(part.x_label, 6, 3), axis(part.y_label, 3, 4, log)],
+        hooks: { draw: [(drawn) => markGaps(drawn, part, style)] },
         // uPlot turns each stroke into a function, so the marks read the colours from here.
         legend: { show: !style.paper, markers: { width: 0, fill: (_, index) => marks[index]! } },
         cursor: { show: !style.paper, drag: { x: true, y: false, setScale: false }, points: { size: 8 } },
     };
 }
 
+// uPlot's numbers for the spacing of an axis. Its symlog is the inverse hyperbolic sine, which is linear near 0.
+const DISTRIBUTION = { linear: 1, log: 3, symlog: 4 } as const;
+
+/** Each value of a line in the order of uPlot's series, with its band. */
+const readings = (line: PlotLine) => [line.values, ...(line.band ?? [])];
+
+/** Whether every value is above 0, so that a log scale can show it. */
+const positive = (part: Plot) => part.lines.every((line) => readings(line).every((values) => values.every((value) => value === null || value > 0)));
+
+/** A red X where a line has no value, at the height of the value before it, so that a gap is not missed. */
+function markGaps(drawn: uPlot, part: Plot, style: Style) {
+    const { ctx } = drawn;
+    const arm = (style.paper ? style.font / 3 : 4) * devicePixelRatio;
+    ctx.save();
+    // A gap outside a zoom would otherwise be drawn over the axes.
+    ctx.beginPath();
+    ctx.rect(drawn.bbox.left, drawn.bbox.top, drawn.bbox.width, drawn.bbox.height);
+    ctx.clip();
+    ctx.strokeStyle = style.gap;
+    ctx.lineWidth = arm / 2;
+    for (const line of part.lines) {
+        let last: number | null = null;
+        for (const [index, value] of line.values.entries()) {
+            if (value !== null) {
+                last = value;
+                continue;
+            }
+            const near = last ?? line.values.find((other) => other !== null) ?? null;
+            const x = drawn.valToPos(part.x[index]!, "x", true);
+            const y = near === null ? drawn.bbox.top + drawn.bbox.height / 2 : drawn.valToPos(near, "y", true);
+            ctx.beginPath();
+            ctx.moveTo(x - arm, y - arm);
+            ctx.lineTo(x + arm, y + arm);
+            ctx.moveTo(x + arm, y - arm);
+            ctx.lineTo(x - arm, y + arm);
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
 export function PlotView({ part }: { part: Plot }) {
     const box = useRef<HTMLDivElement>(null);
     const chart = useRef<uPlot | null>(null);
-    const [changes, setChanges] = useState<Changes>(() => readChanges(part.label));
+    const [kept] = useState(() => readChanges(part.label));
+    const [changes, setChanges] = useState<Changes>(kept ?? {});
+    const [problem, setProblem] = useState(kept === null
+        ? "The changes that this browser kept for this plot could not be read, so they were deleted. The plot shows the app's settings."
+        : "");
+    // A zoom by dragging lasts until a reload, so that a live plot shows its new values again.
+    const [zoom, setZoom] = useState<Bounds | null>(null);
     // Counts the changes that did not come from typing, so the menu's fields show them.
     const [version, setVersion] = useState(0);
     // The colours of the look, read again when the user changes it.
     const look = useSyncExternalStore(subscribeLook, () => `${readLook()} ${readSize()}`);
     const themed = (accent: string) => getComputedStyle(box.current ?? document.documentElement).getPropertyValue(variable(accent)).trim();
     const named = (line: PlotLine, index: number) => line.colour ?? ACCENTS[index % ACCENTS.length]!;
+    const scale = changes.scale ?? part.scale;
     const shown: Shown = {
-        log: changes.log ?? part.log,
-        x: changes.x ?? part.x_range,
+        // Values can fall to 0 or less while a run goes on, and a log axis cannot show them.
+        scale: scale === "log" && !positive(part) ? "linear" : scale,
+        x: zoom ?? changes.x ?? part.x_range,
         y: changes.y ?? part.y_range,
         colours: Object.fromEntries(part.lines.map((line, index) => [line.name, changes.colours?.[line.name] ?? themed(named(line, index))])),
     };
+    // What the menu's fields show: the bounds without the zoom.
+    const limits = { x: changes.x ?? part.x_range, y: shown.y };
     const change = (more: Changes, typed = false) => {
+        // Typed bounds would not show under a zoom.
+        if ("x" in more) setZoom(null);
         const next = { ...changes, ...more };
         writeChanges(part.label, next);
         setChanges(next);
@@ -138,23 +219,19 @@ export function PlotView({ part }: { part: Plot }) {
     };
     const colour = (line: PlotLine) => shown.colours[line.name]!;
     // What needs a new chart: anything but the values and the bounds.
-    const shape = JSON.stringify([part.lines.map((line) => [line.name, line.band !== null]), part.x_label, part.y_label, shown.log, shown.colours, look]);
-    const latest = useRef({ part, shown, change });
-    latest.current = { part, shown, change };
+    const shape = JSON.stringify([part.lines.map((line) => [line.name, line.band !== null]), part.x_label, part.y_label, shown.scale, shown.colours, look]);
 
     useEffect(() => {
         const element = box.current!;
         const text = getComputedStyle(element).getPropertyValue("--muted").trim();
         const grid = getComputedStyle(element).getPropertyValue("--edge").trim();
-        const made = new uPlot(
-            options(part, shown, colour, { text, grid, font: 11 * Math.max(1, readSize() / 14), paper: false }, [element.clientWidth, 260]),
-            columns(part, false), element,
-        );
-        made.over.addEventListener("dblclick", () => latest.current.change({ x: [null, null] }));
+        const style = { text, grid, gap: themed("ruby"), font: 11 * Math.max(1, readSize() / 14), paper: false };
+        const made = new uPlot(options(part, shown, colour, style, [element.clientWidth, 260]), columns(part, false), element);
+        made.over.addEventListener("dblclick", () => setZoom(null));
         made.hooks.setSelect = [(drawn) => {
             const { left, width } = drawn.select;
             const at = (position: number) => Number(drawn.posToVal(position, "x").toPrecision(4));
-            if (width > 4) latest.current.change({ x: [at(left), at(left + width)] });
+            if (width > 4) setZoom([at(left), at(left + width)]);
             drawn.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
         }];
         chart.current = made;
@@ -172,7 +249,7 @@ export function PlotView({ part }: { part: Plot }) {
         const drawn = chart.current;
         if (drawn === null) return;
         // The scales read their bounds from `shown` when they are set again.
-        const scales = options(part, shown, colour, { text: "", grid: "", font: 11, paper: false }, [0, 0]).scales!;
+        const scales = options(part, shown, colour, { text: "", grid: "", gap: "", font: 11, paper: false }, [0, 0]).scales!;
         drawn.scales.x!.range = scales.x!.range!;
         drawn.scales.y!.range = scales.y!.range!;
         drawn.setData(columns(part, false));
@@ -184,16 +261,18 @@ export function PlotView({ part }: { part: Plot }) {
                 <span>{part.label}</span>
                 <PopupView
                     label={`Settings of ${part.label}`} face={GEAR} className="plot-settings"
-                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} change={change} themed={themed} close={close} reset={() => {
+                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} limits={limits} change={change} themed={themed} close={close} reset={() => {
                         writeChanges(part.label, {});
                         setChanges({});
+                        setZoom(null);
                     }} />}
                 />
             </figcaption>
+            {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
             <div className="plot-chart" ref={box} />
             <footer>
-                <span>{shown.log ? "log scale" : "linear scale"}{part.lines.some((line) => line.band !== null) ? " · shaded: the band of each line" : ""}</span>
-                <button type="button" onClick={() => savePng(part, shown, colour)}>Save PNG</button>
+                <span>{shown.scale} scale{part.lines.some((line) => line.band !== null) ? " · shaded: the band of each line" : ""}</span>
+                <button type="button" onClick={() => savePng(part, shown, colour, themed("ruby"), setProblem)}>Save PNG</button>
             </footer>
         </figure>
     );
@@ -202,19 +281,25 @@ export function PlotView({ part }: { part: Plot }) {
 interface Menu {
     part: Plot;
     shown: Shown;
+    limits: { x: Bounds; y: Bounds };
     change: (more: Changes, typed?: boolean) => void;
     themed: (accent: string) => string;
     close: () => void;
     reset: () => void;
 }
 
-function PlotMenu({ part, shown, change, themed, close, reset }: Menu) {
+function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
+    const canLog = positive(part);
+    // A new scale clears only the bounds that the user typed, so the app's own y range comes back.
+    const scaleButton = (scale: Scale, name: string, enabled = true) => (
+        <button type="button" aria-pressed={shown.scale === scale} disabled={!enabled} onClick={() => change({ scale, y: undefined })}>{name}</button>
+    );
     const bound = (axis: "x" | "y", end: 0 | 1) => (
         <input
             type="number" step="any" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
-            defaultValue={shown[axis][end] ?? ""}
+            defaultValue={limits[axis][end] ?? ""}
             onChange={(event) => {
-                const bounds: Bounds = [...shown[axis]];
+                const bounds: Bounds = [...limits[axis]];
                 bounds[end] = event.target.value === "" ? null : Number(event.target.value);
                 change({ [axis]: bounds }, true);
             }}
@@ -225,15 +310,17 @@ function PlotMenu({ part, shown, change, themed, close, reset }: Menu) {
             <h3>Y axis</h3>
             <div className="row">
                 <span>Scale</span>
-                <div className="choice-of-two">
-                    <button type="button" aria-pressed={!shown.log} onClick={() => change({ log: false, y: [null, null] })}>Linear</button>
-                    <button type="button" aria-pressed={shown.log} onClick={() => change({ log: true, y: [null, null] })}>Log</button>
+                <div className="scale-choice">
+                    {scaleButton("linear", "Linear")}
+                    {scaleButton("log", "Log", canLog)}
+                    {scaleButton("symlog", "Symlog")}
                 </div>
             </div>
+            {!canLog && <p>Log needs every value above 0. Symlog also shows 0 and values below it.</p>}
             <div className="row"><span>From, to</span>{bound("y", 0)}{bound("y", 1)}</div>
             <h3>X axis{part.x_label === "" ? "" : ` (${part.x_label})`}</h3>
             <div className="row"><span>From, to</span>{bound("x", 0)}{bound("x", 1)}</div>
-            <p>Empty means automatic. Dragging across the plot fills these in, and a double click empties them.</p>
+            <p>Empty means automatic. Dragging across the plot zooms in until the page is reloaded, and a double click zooms out.</p>
             <h3>Lines</h3>
             {part.lines.map((line) => (
                 <div className="row" key={line.name}>
@@ -265,7 +352,7 @@ function PlotMenu({ part, shown, change, themed, close, reset }: Menu) {
 // A figure for a paper: 1920 by 1140 pixels, white, with the axis titles and a legend, and no glow.
 const PAPER = { width: 640, height: 380, scale: 3 };
 
-function savePng(part: Plot, shown: Shown, colour: (line: PlotLine) => string) {
+function savePng(part: Plot, shown: Shown, colour: (line: PlotLine) => string, gap: string, fail: (problem: string) => void) {
     // uPlot draws at the screen's pixel ratio, so the sizes make up for it.
     const grow = PAPER.scale / devicePixelRatio;
     const font = 13 * grow;
@@ -273,7 +360,8 @@ function savePng(part: Plot, shown: Shown, colour: (line: PlotLine) => string) {
     const holder = document.createElement("div");
     holder.style.cssText = "position: fixed; left: -100000px; top: 0";
     document.body.append(holder);
-    const settings = options(part, shown, darker, { text: "#222222", grid: "rgba(0, 0, 0, .12)", font, paper: true }, [PAPER.width * grow, PAPER.height * grow]);
+    const style = { text: "#222222", grid: "rgba(0, 0, 0, .12)", gap, font, paper: true };
+    const settings = options(part, shown, darker, style, [PAPER.width * grow, PAPER.height * grow]);
     settings.hooks = {
         drawClear: [(drawn) => {
             drawn.ctx.fillStyle = "#ffffff";
@@ -281,18 +369,28 @@ function savePng(part: Plot, shown: Shown, colour: (line: PlotLine) => string) {
         }],
         // uPlot sizes and draws the canvas only after it is made, so the PNG waits for the first drawing.
         draw: [(drawn) => {
+            markGaps(drawn, part, style);
             drawLegend(drawn, part, darker, font * devicePixelRatio);
-            download(drawn, holder, part.label);
+            download(drawn, holder, part.label, fail);
         }],
     };
-    new uPlot(settings, columns(part, true), holder);
+    try {
+        new uPlot(settings, columns(part, true), holder);
+    } catch (error) {
+        holder.remove();
+        if (!(error instanceof Error)) throw error;
+        fail(`The PNG of ${part.label} could not be drawn: ${error.message}`);
+    }
 }
 
-function download(drawn: uPlot, holder: HTMLElement, label: string) {
+function download(drawn: uPlot, holder: HTMLElement, label: string, fail: (problem: string) => void) {
     drawn.ctx.canvas.toBlob((png) => {
         drawn.destroy();
         holder.remove();
-        if (png === null) throw new Error(`The browser could not make a PNG of ${label}`);
+        if (png === null) {
+            fail(`The browser could not make a PNG of ${label}.`);
+            return;
+        }
         const link = document.createElement("a");
         link.href = URL.createObjectURL(png);
         link.download = `${label}.png`;

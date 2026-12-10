@@ -220,10 +220,13 @@ export interface LineChart {
 
 export interface PlotLine {
     name: string;
-    values: number[];
-    band: [low: number[], high: number[]] | null;
+    // null where the measurement is missing.
+    values: (number | null)[];
+    band: [low: (number | null)[], high: (number | null)[]] | null;
     colour: "purple" | "blue" | "emerald" | "gold" | "ruby" | null;
 }
+
+export type Scale = "linear" | "log" | "symlog";
 
 export interface Plot {
     part: "plot";
@@ -232,7 +235,7 @@ export interface Plot {
     lines: PlotLine[];
     x_label: string;
     y_label: string;
-    log: boolean;
+    scale: Scale;
     x_range: [low: number | null, high: number | null];
     y_range: [low: number | null, high: number | null];
 }

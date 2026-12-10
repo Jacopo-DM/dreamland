@@ -467,6 +467,27 @@ How the parts follow the look:
   under the key `dreamland-plot:<app>:<label>`, where `<label>` is the plot's `label`,
   until the user presses Reset.
   The user chose this on 2026-12-10.
+- A `Plot` keeps going when a run goes wrong, because a run whose loss turns into NaN
+  is the moment the user most needs to watch. `PlotLine` turns NaN, inf and None into
+  a missing value, which leaves a gap in the line with a red X at the height of the
+  value before it, so that even a gap of one point is seen. The user chose this on
+  2026-12-10, over the error that stopped the app before.
+- The y axis has three scales: linear, log and symlog. Symlog is uPlot's inverse
+  hyperbolic sine (`distr: 4`), which is linear near 0 and logarithmic further out, so
+  it shows values of both signs. Where a value is 0 or below, the menu greys out Log
+  and says why, and a plot that the app set to log shows linear once a value falls to
+  0 or below. Python refuses `scale="log"` with such values when the plot is made. A
+  new scale clears only the y bounds that the user typed, so the app's `y_range` comes
+  back, without an end at 0 or below on a log axis. The user chose these on
+  2026-12-10.
+- A zoom by dragging is not kept: it lasts until a reload or a double click, so that a
+  live plot shows its new points again after a reload. Only the bounds typed in the
+  menu are kept. The user chose this on 2026-12-10, after a dragged zoom kept a live
+  plot on old epochs.
+- If the changes that the browser kept for a plot cannot be read, the plot deletes them
+  and says so in a message with a Dismiss button, and shows the app's settings. One
+  bad entry in `localStorage` used to leave the whole page blank. The user chose this
+  on 2026-12-10.
 - The PNG that Save PNG makes is the same in every look, because it goes into a paper:
   640 by 380 at three times the pixels, so 1920 by 1140, white, with the axis titles
   and a legend, no glow. Each colour's red, green and blue are multiplied by 0.62, a

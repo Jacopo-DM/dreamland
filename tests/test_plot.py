@@ -52,8 +52,8 @@ def test_fields() -> None:
     assert train.band == ((3.0, 1.0, 0.5, 0.2), (5.0, 3.0, 2.0, 1.0))
     assert change.band is None
     assert change.colour == "ruby"
-    assert (plot.log, plot.x_range, plot.y_range) == (
-        False,
+    assert (plot.scale, plot.x_range, plot.y_range) == (
+        "linear",
         (None, None),
         (None, None),
     )
@@ -77,7 +77,7 @@ def test_fields() -> None:
             "The line 'a' of the plot 'P' needs one value for each x",
         ),
         (
-            lambda: Plot("P", [1, 2], [PlotLine("a", [1, 0])], log=True),
+            lambda: Plot("P", [1, 2], [PlotLine("a", [1, 0])], scale="log"),
             (
                 "The plot 'P' has a log scale, so the line 'a' needs values"
                 " above 0"
@@ -88,7 +88,7 @@ def test_fields() -> None:
                 "P",
                 [1, 2],
                 [PlotLine("a", [1, 2], low=[-1, 1], high=[2, 3])],
-                log=True,
+                scale="log",
             ),
             (
                 "The plot 'P' has a log scale, so the line 'a' needs values"
@@ -117,7 +117,6 @@ def test_mistakes(make: object, message: str) -> None:
 @pytest.mark.parametrize(
     "make",
     [
-        lambda: PlotLine("a", [float("nan")]),
         # As if the colour came from a file, where no type checker sees it.
         lambda: PlotLine("a", [1], colour=json.loads('"pink"')),
         lambda: Plot("P", [float("inf")], []),
@@ -125,10 +124,20 @@ def test_mistakes(make: object, message: str) -> None:
     ],
 )
 def test_wrong_types(make: object) -> None:
-    """A value that is not a finite number, or an unknown colour, stops it."""
+    """An unknown colour, or an x or bound that is not a number, stops it."""
     assert callable(make)
     with pytest.raises(ValidationError):
         make()
+
+
+def test_missing() -> None:
+    """NaN, inf and None are missing values, which a log scale leaves out."""
+    nan, inf = float("nan"), float("inf")
+    line = PlotLine("a", [1, nan, inf, None], low=[0, nan, 0, 0], high=[2] * 4)
+    assert line.values == (1.0, None, None, None)
+    assert line.band == ((0.0, None, 0.0, 0.0), (2.0, 2.0, 2.0, 2.0))
+    plot = Plot("P", [1, 2], [PlotLine("a", [None, 2])], scale="log")
+    assert plot.lines[0].values == (None, 2.0)
 
 
 @given(
@@ -142,13 +151,15 @@ def test_any_values(values: list[float], start: float, *, log: bool) -> None:
     if any(after <= before for before, after in itertools.pairwise(x)):
         # Too large for a step of 1 to show in a float.
         with pytest.raises(ValueError, match="must go up"):
-            Plot("P", x, [PlotLine("a", values)], log=log)
+            Plot("P", x, [PlotLine("a", values)], scale="linear")
         return
     if log and min(values) <= 0:
         with pytest.raises(ValueError, match="log scale"):
-            Plot("P", x, [PlotLine("a", values)], log=log)
+            Plot("P", x, [PlotLine("a", values)], scale="log")
         return
-    plot = Plot("P", x, [PlotLine("a", values)], log=log)
+    plot = Plot(
+        "P", x, [PlotLine("a", values)], scale="log" if log else "linear"
+    )
     assert plot.lines[0].values == tuple(values)
 
 
@@ -219,10 +230,15 @@ def test_menu_kept(browser: str, tmp_path: Path) -> None:
         await expect(
             menu.get_by_role("button", name="gold").first
         ).to_have_attribute("aria-pressed", "true")
-        await menu.get_by_role("button", name="Log").click()
+        # The line "change" is below 0, where a log scale has no place.
+        await expect(
+            menu.get_by_role("button", name="Log", exact=True)
+        ).to_be_disabled()
+        await expect(menu).to_contain_text("Log needs every value above 0")
+        await menu.get_by_role("button", name="Symlog").click()
         await expect(
             tab.get_by_role("figure").locator("footer")
-        ).to_contain_text("log scale")
+        ).to_contain_text("symlog scale")
         # A new scale starts with automatic bounds.
         await expect(menu.get_by_label("y from")).to_have_value("")
         await menu.get_by_role(
@@ -244,31 +260,143 @@ def test_menu_kept(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+async def x_at_left(tab: Tab) -> str:
+    """Point at the left edge of the plot, and read the x of the legend.
+
+    Returns
+    -------
+    str
+        The x value that the legend shows.
+    """
+    plot = tab.get_by_role("figure")
+    box = await plot.locator(".u-over").bounding_box()
+    assert box is not None
+    await tab.mouse.move(box["x"] + 2, box["y"] + box["height"] / 2)
+    return await plot.locator(".u-legend tr").first.inner_text()
+
+
 @in_each_browser
 def test_zoom(browser: str, tmp_path: Path) -> None:
-    """A drag across the plot zooms in, and a double click zooms out."""
+    """A drag zooms in until a double click or a reload, and is not kept."""
 
     async def check(tab: Tab, _: Sample) -> None:
         over = tab.get_by_role("figure").locator(".u-over")
         box = await over.bounding_box()
         assert box is not None
+        assert "1" in await x_at_left(tab)
         middle = box["y"] + box["height"] / 2
         await tab.mouse.move(box["x"] + box["width"] * 0.25, middle)
         await tab.mouse.down()
         await tab.mouse.move(box["x"] + box["width"] * 0.75, middle, steps=5)
         await tab.mouse.up()
+        # From about 1.75, so the nearest x at the left edge is 2.
+        assert "2" in await x_at_left(tab)
         settings = tab.get_by_role("button", name="Settings of Loss")
         await settings.click()
         menu = tab.get_by_role("group", name="Settings of Loss")
-        low = float(await menu.get_by_label("x from").input_value())
-        high = float(await menu.get_by_label("x to").input_value())
-        # A quarter and three quarters of the way from 1 to 4.
-        assert low == pytest.approx(1.75, abs=0.1)
-        assert high == pytest.approx(3.25, abs=0.1)
-        await tab.keyboard.press("Escape")
-        await over.dblclick()
-        await settings.click()
         await expect(menu.get_by_label("x from")).to_have_value("")
+        # A typed bound ends the zoom, so that it shows.
+        await menu.get_by_label("x from").fill("1")
+        await tab.keyboard.press("Escape")
+        assert "1" in await x_at_left(tab)
+        await settings.click()
+        await menu.get_by_label("x from").fill("")
+        await tab.keyboard.press("Escape")
+        await tab.mouse.move(box["x"] + box["width"] * 0.25, middle)
+        await tab.mouse.down()
+        await tab.mouse.move(box["x"] + box["width"] * 0.75, middle, steps=5)
+        await tab.mouse.up()
+        await over.dblclick()
+        assert "1" in await x_at_left(tab)
+        await tab.mouse.move(box["x"] + box["width"] * 0.25, middle)
+        await tab.mouse.down()
+        await tab.mouse.move(box["x"] + box["width"] * 0.75, middle, steps=5)
+        await tab.mouse.up()
+        await tab.reload()
+        assert "1" in await x_at_left(tab)
+
+    run(browser, tmp_path, build, check)
+
+
+def ranged(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot with a y range from the app in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine("a", [1, -2, 3])
+    return [Section("S", Plot("Loss", [1, 2, 3], [line], y_range=(-3, None)))]
+
+
+@in_each_browser
+def test_scale_keeps_range(browser: str, tmp_path: Path) -> None:
+    """A new scale clears the typed y bounds, and the app's range is back."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        menu = tab.get_by_role("group", name="Settings of Loss")
+        start = menu.get_by_label("y from")
+        await expect(start).to_have_value("-3")
+        await start.fill("1")
+        await menu.get_by_role("button", name="Symlog").click()
+        await expect(start).to_have_value("-3")
+
+    run(browser, tmp_path, ranged, check)
+
+
+def gapped(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot whose line misses a value in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine("a", [1, 2, float("nan"), 4, 5])
+    return [Section("S", Plot("Loss", [1, 2, 3, 4, 5], [line]))]
+
+
+# Counts the pixels of the plot's canvas that have the look's ruby colour.
+RUBY_PIXELS = (Path(__file__).parent / "ruby_pixels.js").read_text()
+
+# An X of two strokes 8 pixels long has more than this.
+X_PIXELS = 20
+
+
+@in_each_browser
+def test_gap(browser: str, tmp_path: Path) -> None:
+    """A missing value leaves a gap, marked with a red X."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect(
+            tab.get_by_role("figure").locator("canvas")
+        ).to_be_visible()
+        assert await tab.evaluate(RUBY_PIXELS) > X_PIXELS
+
+    run(browser, tmp_path, gapped, check)
+
+
+@in_each_browser
+@pytest.mark.parametrize("kept", ["{broken", '{"x": 5}', "[]"])
+def test_unreadable(browser: str, tmp_path: Path, kept: str) -> None:
+    """Kept changes that cannot be read are deleted, with a message."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        app = await tab.evaluate("() => document.documentElement.dataset.app")
+        key = f"dreamland-plot:{app}:Loss"
+        await tab.evaluate(
+            "([key, kept]) => localStorage.setItem(key, kept)", [key, kept]
+        )
+        await tab.reload()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("could not be read")
+        assert (
+            await tab.evaluate(f"() => localStorage.getItem('{key}')") is None
+        )
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_be_hidden()
 
     run(browser, tmp_path, build, check)
 

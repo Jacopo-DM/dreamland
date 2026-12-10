@@ -123,7 +123,7 @@ export function SliderView({ part, send }: { part: Slider; send: Send }) {
 }
 
 // Says what went wrong on the page itself, below a button.
-function Problem({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+export function Problem({ text, onDismiss }: { text: string; onDismiss: () => void }) {
     return (
         <div className="message error" role="alert">
             <p>{text}</p>

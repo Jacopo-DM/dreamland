@@ -96,7 +96,7 @@ class Experiment(LocalApp):
                     ],
                     x_label="epoch",
                     y_label="cross-entropy loss",
-                    log=True,
+                    scale="log",
                 ),
                 Plot(
                     "Reward",

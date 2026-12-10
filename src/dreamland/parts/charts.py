@@ -1,6 +1,7 @@
 """Charts, plots, and what shows how much is done."""
 
 import itertools
+import math
 from collections.abc import Iterable, Mapping
 from typing import Annotated, Literal
 
@@ -128,41 +129,59 @@ class BarChart(Part):
 # A number in a plot, which may be below 0.
 type Measured = Annotated[float, AllowInfNan(allow_inf_nan=False)]
 
+# A value of a line, or None where the measurement is missing.
+type Reading = Measured | None
+
 # The accent colours of the look. The theme decides their shades.
 type Accent = Literal["purple", "blue", "emerald", "gold", "ruby"]
+
+# How the y axis is spaced. Symlog is linear near 0 and logarithmic further
+# out, so it shows values of both signs.
+type Scale = Literal["linear", "log", "symlog"]
+
+
+def _readings(values: Iterable[float | None]) -> tuple[Reading, ...]:
+    # A diverged run gives NaN or inf. The plot shows a gap there.
+    return tuple(
+        None if value is None or not math.isfinite(value) else value
+        for value in values
+    )
 
 
 class PlotLine(Part):
     """One line of a `Plot`.
 
-    * `values` has one value for each x of the plot.
+    * `values` has one value for each x of the plot. None, NaN and inf are
+        missing values, which leave a gap marked with a red X.
     * `low` and `high`, if given, are the edges of a shaded band around the
         line, such as the spread over several runs.
     * `colour` names an accent colour. Without it, the line gets the next one.
     """
 
     name: str
-    values: tuple[Measured, ...]
-    band: tuple[tuple[Measured, ...], tuple[Measured, ...]] | None
+    values: tuple[Reading, ...]
+    band: tuple[tuple[Reading, ...], tuple[Reading, ...]] | None
     colour: Accent | None
 
     def __init__(
         self,
         name: str,
-        values: Iterable[float],
+        values: Iterable[float | None],
         *,
-        low: Iterable[float] | None = None,
-        high: Iterable[float] | None = None,
+        low: Iterable[float | None] | None = None,
+        high: Iterable[float | None] | None = None,
         colour: Accent | None = None,
     ) -> None:
         if (low is None) != (high is None):
             message = f"The line {name!r} needs both low and high, or neither"
             raise ValueError(message)
         band = (
-            None if low is None or high is None else (tuple(low), tuple(high))
+            None
+            if low is None or high is None
+            else (_readings(low), _readings(high))
         )
         super().__init__(
-            name=name, values=tuple(values), band=band, colour=colour
+            name=name, values=_readings(values), band=band, colour=colour
         )
 
 
@@ -174,7 +193,8 @@ class Plot(Part):
     PNG for a paper. The browser keeps what the user changed.
 
     * `x` holds the x values, in ascending order, such as epochs or seconds.
-    * `log` puts the y axis on a log scale, so every value must be above 0.
+    * `scale` spaces the y axis: "linear", "log", where every value must be
+        above 0, or "symlog", which also shows values at or below 0.
     * `x_range` and `y_range` are the bounds that the plot starts with. A
         bound that is None follows the values.
     """
@@ -185,7 +205,7 @@ class Plot(Part):
     lines: tuple[PlotLine, ...]
     x_label: str
     y_label: str
-    log: bool
+    scale: Scale
     x_range: tuple[Measured | None, Measured | None]
     y_range: tuple[Measured | None, Measured | None]
 
@@ -197,20 +217,20 @@ class Plot(Part):
         *,
         x_label: str = "",
         y_label: str = "",
-        log: bool = False,
+        scale: Scale = "linear",
         x_range: tuple[float | None, float | None] = (None, None),
         y_range: tuple[float | None, float | None] = (None, None),
     ) -> None:
         xs = tuple(x)
         given = tuple(lines)
-        _check_plot(label, xs, given, log=log)
+        _check_plot(label, xs, given, log=scale == "log")
         super().__init__(
             label=label,
             x=xs,
             lines=given,
             x_label=x_label,
             y_label=y_label,
-            log=log,
+            scale=scale,
             x_range=x_range,
             y_range=y_range,
         )
@@ -230,7 +250,11 @@ def _check_plot(
                 " for each x"
             )
             raise ValueError(message)
-        if log and any(value <= 0 for values in series for value in values):
+        if log and any(
+            value is not None and value <= 0
+            for values in series
+            for value in values
+        ):
             message = (
                 f"The plot {label!r} has a log scale, so the line"
                 f" {line.name!r} needs values above 0"

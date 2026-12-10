@@ -619,7 +619,8 @@ scale, the bounds and the colours in the chart's menu, and save it as a
 PNG for a paper. The browser keeps what the user changed.
 
 * `x` holds the x values, in ascending order, such as epochs or seconds.
-* `log` puts the y axis on a log scale, so every value must be above 0.
+* `scale` spaces the y axis: "linear", "log", where every value must be
+    above 0, or "symlog", which also shows values at or below 0.
 * `x_range` and `y_range` are the bounds that the plot starts with. A
     bound that is None follows the values.
 
@@ -647,7 +648,8 @@ Plot(
 
 One line of a `Plot`.
 
-* `values` has one value for each x of the plot.
+* `values` has one value for each x of the plot. None, NaN and inf are
+    missing values, which leave a gap marked with a red X.
 * `low` and `high`, if given, are the edges of a shaded band around the
     line, such as the spread over several runs.
 * `colour` names an accent colour. Without it, the line gets the next one.
