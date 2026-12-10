@@ -631,6 +631,37 @@ def test_printed_colours(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_save_settings(browser: str, tmp_path: Path) -> None:
+    """The save menu has the plot's settings, which change page and figure."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        blue = menu.get_by_role("button", name="blue").first
+        # On paper a swatch shows the printed colour: #0072B2.
+        await expect(blue).to_have_css("background-color", "rgb(0, 114, 178)")
+        await blue.click()
+        await menu.get_by_role("button", name="Symlog").click()
+        await expect(
+            menu.get_by_role("button", name="Symlog")
+        ).to_have_attribute("aria-pressed", "true")
+        assert 'stroke="#0072B2"' in await preview(tab)
+        plot = tab.get_by_role("figure")
+        await expect(plot.locator("footer > span")).to_contain_text(
+            "symlog scale"
+        )
+        await menu.get_by_role(
+            "button", name="Reset to the app's settings"
+        ).click()
+        await expect(plot.locator("footer > span")).to_contain_text(
+            "linear scale"
+        )
+        assert 'stroke="#CC79A7"' in await preview(tab)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_paper_kept(browser: str, tmp_path: Path) -> None:
     """The size of the saved figure stays after a reload, until Reset."""
 

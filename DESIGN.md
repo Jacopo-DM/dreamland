@@ -520,7 +520,10 @@ How the parts follow the look:
   a colour that the user typed stays as typed. The menu keeps a picked accent as the
   look's hex value, so an accent picked in another look counts as typed. The X of a
   missing value is ruby's #D55E00. The browser keeps the size for each plot, as it
-  keeps the menu's other changes.
+  keeps the menu's other changes. Below the size, the save menu has the settings of the
+  gear's menu too, the scale, the bounds and the colours, because the user wanted to
+  set the figure in one place (2026-12-10). They are the same settings, so a change
+  there changes the page as well. Its swatches show the printed colours.
 
 ### Times, durations and counts
 

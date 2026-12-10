@@ -1,6 +1,6 @@
 // The menu of a plot that saves its figure for a paper, and shows it first.
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { DPI, FORMATS, figurePng, HEIGHTS, type Paper, pixels, TEXTS, WIDTHS } from "./figure";
 import { type Plot } from "./types";
@@ -21,10 +21,13 @@ interface Save {
     change: (paper: Paper, typed?: boolean) => void;
     fail: (problem: string) => void;
     close: () => void;
+    reset: () => void;
+    // The plot's own settings, which change the figure as they change the page.
+    settings: ReactNode;
 }
 
 /** What Save downloads, shown before it does, with the size of the figure. */
-export function SaveMenu({ label, open, paper, shape, table, draw, change, fail, close }: Save) {
+export function SaveMenu({ label, open, paper, shape, table, draw, change, fail, close, reset, settings }: Save) {
     const [svg, setSvg] = useState("");
     const preview = useObjectUrl(svg, "image/svg+xml");
     // The figure follows the values while the menu is open.
@@ -78,6 +81,7 @@ export function SaveMenu({ label, open, paper, shape, table, draw, change, fail,
             <p>{paper.format === "png"
                 ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
                 : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
+            {settings}
             </>}
             <div className="row end">
                 <button type="button" disabled={paper.format !== "csv" && svg === ""} onClick={() => {
@@ -95,6 +99,7 @@ export function SaveMenu({ label, open, paper, shape, table, draw, change, fail,
                         fail(`The ${paper.format.toUpperCase()} of ${label} could not be made: ${error.message}`);
                     });
                 }}>Download {paper.format.toUpperCase()}</button>
+                <button type="button" onClick={reset}>Reset to the app's settings</button>
                 <button type="button" onClick={close}>Close</button>
             </div>
         </div>

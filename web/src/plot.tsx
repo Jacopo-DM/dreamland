@@ -36,6 +36,7 @@ const GEAR = (
 );
 
 const ACCENTS = ["purple", "gold", "ruby", "blue", "emerald"] as const;
+type Accent = (typeof ACCENTS)[number];
 
 // purple is the look's own accent, so its variable has another name.
 const variable = (accent: string) => (accent === "purple" ? "--accent-bright" : `--${accent}-bright`);
@@ -233,6 +234,13 @@ export function PlotView({ part }: { part: Plot }) {
         return [line.name, accent === undefined ? kept! : PRINTED[accent]];
     }));
     const printed = (line: PlotLine) => paperColours[line.name]!;
+    const reset = () => {
+        writeChanges(part.label, {});
+        setChanges({});
+        setZoom(null);
+        // So that the fields of both menus show the app's settings.
+        setVersion((count) => count + 1);
+    };
     // What needs a new chart: anything but the values and the bounds.
     const shape = JSON.stringify([part.lines.map((line) => [line.name, line.band !== null]), part.x_label, part.y_label, shown.scale, shown.colours, look]);
 
@@ -276,13 +284,7 @@ export function PlotView({ part }: { part: Plot }) {
                 <span>{part.label}</span>
                 <PopupView
                     label={`Settings of ${part.label}`} face={GEAR} className="plot-settings"
-                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} limits={limits} change={change} themed={themed} close={close} reset={() => {
-                        writeChanges(part.label, {});
-                        setChanges({});
-                        setZoom(null);
-                        // So that the fields of both menus show the app's settings.
-                        setVersion((count) => count + 1);
-                    }} />}
+                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} limits={limits} change={change} themed={themed} close={close} reset={reset} />}
                 />
             </figcaption>
             {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
@@ -295,7 +297,13 @@ export function PlotView({ part }: { part: Plot }) {
                         <SaveMenu
                             key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)}
                             draw={(paper, outer) => figure(part, shown, printed, PRINTED.ruby, paper, outer)}
-                            change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close}
+                            change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close} reset={reset}
+                            settings={
+                                <PlotSettings
+                                    part={part} shown={shown} limits={limits} change={change} themed={themed}
+                                    face={(accent) => PRINTED[accent]} painted={printed}
+                                />
+                            }
                         />
                     )}
                 />
@@ -314,10 +322,41 @@ interface Menu {
     reset: () => void;
 }
 
+interface Settings {
+    part: Plot;
+    shown: Shown;
+    limits: { x: Bounds; y: Bounds };
+    change: (more: Changes, typed?: boolean) => void;
+    themed: (accent: string) => string;
+    // The colour that a swatch shows, which on paper is the printed one.
+    face: (accent: Accent) => string;
+    // The colour that a line's colour field shows.
+    painted: (line: PlotLine) => string;
+}
+
 // The characters that a number can have, such as "-1.5e3".
 const NUMBER_KEYS = /^[-+.\deE]*$/;
 
 function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
+    return (
+        <div className="plot-menu">
+            <PlotSettings
+                part={part} shown={shown} limits={limits} change={change} themed={themed} face={themed}
+                painted={(line) => shown.colours[line.name]!}
+            />
+            <div className="row end">
+                <button type="button" onClick={() => {
+                    reset();
+                    close();
+                }}>Reset to the app's settings</button>
+                <button type="button" onClick={close}>Close</button>
+            </div>
+        </div>
+    );
+}
+
+/** The scale, the bounds and the colours of a plot, which the settings and the save menu both show. */
+function PlotSettings({ part, shown, limits, change, themed, face, painted }: Settings) {
     const canLog = positive(part);
     // A new scale clears only the bounds that the user typed, so the app's own y range comes back.
     const scaleButton = (scale: Scale, name: string, enabled = true) => (
@@ -350,7 +389,7 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
         <button type="button" aria-label={`Automatic ${axis} bounds`} disabled={limits[axis].every((end) => end === null)} onClick={() => change({ [axis]: [null, null] })}>Auto</button>
     );
     return (
-        <div className="plot-menu">
+        <>
             <h3>Y axis</h3>
             <div className="row">
                 <span>Scale</span>
@@ -375,24 +414,17 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
                     {ACCENTS.map((accent) => (
                         <button
                             type="button" key={accent} className="swatch" aria-label={accent} aria-pressed={shown.colours[line.name] === themed(accent)}
-                            style={{ background: themed(accent) }}
+                            style={{ background: face(accent) }}
                             onClick={() => change({ colours: { ...shown.colours, [line.name]: themed(accent) } })}
                         />
                     ))}
                     <input
-                        type="color" aria-label={`Any colour for ${line.name}`} value={shown.colours[line.name]}
+                        type="color" aria-label={`Any colour for ${line.name}`} value={painted(line)}
                         onChange={(event) => change({ colours: { ...shown.colours, [line.name]: event.target.value } }, true)}
                     />
                 </div>
             ))}
-            <div className="row end">
-                <button type="button" onClick={() => {
-                    reset();
-                    close();
-                }}>Reset to the app's settings</button>
-                <button type="button" onClick={close}>Close</button>
-            </div>
-        </div>
+        </>
     );
 }
 
