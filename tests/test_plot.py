@@ -598,6 +598,26 @@ def test_png(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_save_centred(browser: str, tmp_path: Path) -> None:
+    """The save menu opens in the middle of the window, not by its button."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        await expect(menu.get_by_role("img")).to_be_visible()
+        box = await menu.bounding_box()
+        size = tab.viewport_size
+        assert box is not None
+        assert size is not None
+        middle = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        assert abs(middle[0] - size["width"] / 2) <= 1
+        assert abs(middle[1] - size["height"] / 2) <= 1
+        await tab.screenshot(path=tmp_path / "centred.png")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_svg(browser: str, tmp_path: Path) -> None:
     """Save gives an SVG in millimetres, whose text is text, as previewed."""
 

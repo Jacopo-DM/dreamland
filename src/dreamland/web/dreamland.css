@@ -797,6 +797,11 @@ button.opener {
     color: var(--text); overflow: auto;
 }
 
+/* The CSS centres it, so that it stays in the middle when the preview changes its height. */
+.menu.centred { inset: 0; height: fit-content; margin: auto; }
+
+.menu.centred::backdrop { background: rgb(0 0 0 / .45); }
+
 .menu > button {
     display: flex; justify-content: space-between; align-items: center; gap: 24px; width: 100%; padding: 0 10px; border: 0;
     background: none; box-shadow: none; color: var(--text); text-align: left;

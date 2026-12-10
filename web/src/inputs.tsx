@@ -13,9 +13,11 @@ interface Popup {
     lines: (close: () => void) => ReactNode;
     /** Told when it opens and closes, for a popup whose lines are costly to keep up while it is closed. */
     onToggle?: (open: boolean) => void;
+    /** In the middle of the window, over the page dimmed, for a popup too big to sit by its button. */
+    centred?: boolean;
 }
 
-export function PopupView({ label, face, className, lines, onToggle }: Popup) {
+export function PopupView({ label, face, className, lines, onToggle, centred = false }: Popup) {
     const id = useId();
     const opener = useRef<HTMLButtonElement>(null);
     const box = useRef<HTMLDivElement>(null);
@@ -37,9 +39,9 @@ export function PopupView({ label, face, className, lines, onToggle }: Popup) {
         <>
             <button type="button" className={className} ref={opener} popoverTarget={id} aria-label={label}>{face}</button>
             <div
-                className="menu" id={id} popover="auto" ref={box} role="group" aria-label={label}
+                className={centred ? "menu centred" : "menu"} id={id} popover="auto" ref={box} role="group" aria-label={label}
                 onToggle={(event) => {
-                    if (event.newState === "open") place();
+                    if (event.newState === "open" && !centred) place();
                     onToggle?.(event.newState === "open");
                 }}
             >

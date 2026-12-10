@@ -317,7 +317,7 @@ export function PlotView({ part }: { part: Plot }) {
             <footer>
                 <span>{[`${shown.scale} scale`, ...banded(part).map(({ name, band_label }) => `shaded: ${band_label} (${name})`)].join(" · ")}</span>
                 <PopupView
-                    label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving}
+                    label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving} centred
                     lines={(close) => (
                         <SaveMenu
                             version={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)} rows={part.x.length}
