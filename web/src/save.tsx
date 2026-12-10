@@ -150,7 +150,9 @@ export function csv(part: Plot): string {
         }
     }
     const rows = part.x.map((_, index) => columns.map((column) => number(column[index])).join(","));
-    return `${[head.map(cell).join(","), ...rows].join("\r\n")}\r\n`;
+    // A spreadsheet runs a cell that starts with one of these as a formula, so a name gets a ' before it.
+    const text = (name: string) => cell(/^[=+\-@\t\r]/.test(name) ? `'${name}` : name);
+    return `${[head.map(text).join(","), ...rows].join("\r\n")}\r\n`;
 }
 
 /** An address for the text as a file, which the browser forgets when the text changes. */

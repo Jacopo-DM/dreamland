@@ -510,7 +510,9 @@ How the parts follow the look:
   SVG itself, sized in millimetres, because Nature takes no PNG for a main figure and
   wants text that it can edit. It saves the values as CSV as well, for a user who
   makes the figure with another program: a column for x, one for each line, and a low
-  and a high column for each band, with an empty cell for a missing value. The figure's
+  and a high column for each band, with an empty cell for a missing value. A name that
+  starts with =, +, - or @ gets a ' before it, so that a spreadsheet does not run it as a
+  formula. The figure's
   text is Helvetica, or Arial where Helvetica is missing, the fonts that journals ask
   for. The figure is white, with
   the axis titles and the names of the lines above the plot, and no glow. Its colours

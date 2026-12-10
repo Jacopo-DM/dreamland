@@ -608,7 +608,9 @@ def test_svg(browser: str, tmp_path: Path) -> None:
 
 
 def quoted(_: Sample) -> list[Part | tuple[Part, ...]]:
-    """Put a plot whose line's name has a comma and misses a value in a card.
+    """Put a plot with a line whose name has a comma and misses a value.
+
+    The other line's name starts as a spreadsheet formula does.
 
     Returns
     -------
@@ -623,13 +625,16 @@ def quoted(_: Sample) -> list[Part | tuple[Part, ...]]:
         band="range",
     )
     return [
-        Section("S", Plot("Loss", [1, 2, 3], [line, PlotLine("b", [3, 2, 1])]))
+        Section("S", Plot("Loss", [1, 2, 3], [line, PlotLine("=b", [3, 2, 1])]))
     ]
 
 
 @in_each_browser
 def test_csv(browser: str, tmp_path: Path) -> None:
-    """Save gives the values as CSV, with a missing value as an empty cell."""
+    """Save gives the values as CSV, with a missing value as an empty cell.
+
+    A name that a spreadsheet would run as a formula starts with a '.
+    """
 
     async def check(tab: Tab, _: Sample) -> None:
         await tab.get_by_role("button", name="Save Loss").click()
@@ -648,7 +653,13 @@ def test_csv(browser: str, tmp_path: Path) -> None:
         with path.open(newline="") as file:
             rows = list(csv.reader(file))
         assert rows == [
-            ["x", 'rate, "fast"', 'rate, "fast" low', 'rate, "fast" high', "b"],
+            [
+                "x",
+                'rate, "fast"',
+                'rate, "fast" low',
+                'rate, "fast" high',
+                "'=b",
+            ],
             ["1", "1", "0", "2", "3"],
             ["2", "", "0", "2", "2"],
             ["3", "0.5", "0", "1", "1"],
