@@ -2,6 +2,18 @@
 
 ## Specs
 
+### Words
+
+- App: one Python file with a class that inherits from `App`. Its fields are its data, and its `page()` method says what is on screen.
+- Local app: an app whose class inherits from `LocalApp`, so its Python runs on the computer behind a small web server, not inside the page.
+- Part: anything that can be on screen, such as a `Button` or a `Page`. Each is a class in `dreamland.parts`.
+- Page: one screen of an app, the part that `page()` returns.
+- Card: a box on a page. A `Section` is a card with a title, and the parts that are in no section share one card.
+- Kind: what a part is for, such as "main" or "delete" for a button, which the look turns into a colour or a shape. App code names a kind, never a colour.
+- Look: the colours, fonts and shapes that every app shares. There is a dark look and two light ones, Silver and Ivory.
+- Theme: the Python object `Theme`, which holds the values of a look.
+- Frame: an HTML page of the app's own, shown inside a page.
+
 ### The first version (done 2026-12-07)
 
 The first version is used only by its author, from its folder. Its non-goals are:
