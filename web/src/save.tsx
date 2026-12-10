@@ -18,6 +18,8 @@ interface Save {
     shape: string;
     // The values of the plot as CSV.
     table: string;
+    // The rows of values in the table, which its line breaks do not count when a name holds one.
+    rows: number;
     // The SVG of the figure, with the width and height that it says it has.
     draw: (paper: Paper, outer: [string, string]) => Promise<string>;
     change: (paper: Paper, typed?: boolean) => void;
@@ -29,12 +31,13 @@ interface Save {
 }
 
 /** What Save downloads, shown before it does, with the size of the figure. */
-export function SaveMenu({ version, label, open, paper, shape, table, draw, change, fail, close, reset, settings }: Save) {
+export function SaveMenu({ version, label, open, paper, shape, table, rows, draw, change, fail, close, reset, settings }: Save) {
     const [svg, setSvg] = useState("");
     const preview = useObjectUrl(svg, "image/svg+xml");
     // The figure follows the values while the menu is open.
     useEffect(() => {
-        if (!open) return;
+        // A CSV has no figure.
+        if (!open || paper.format === "csv") return;
         let current = true;
         draw(paper, [`${paper.width}mm`, `${paper.height}mm`]).then((made) => {
             if (current) setSvg(made);
@@ -72,7 +75,7 @@ export function SaveMenu({ version, label, open, paper, shape, table, draw, chan
                     ))}
                 </div>
             </div>
-            {paper.format === "csv" ? <CsvView table={table} /> : <>
+            {paper.format === "csv" ? <CsvView table={table} values={rows} /> : <>
             <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
             <div className="row">
                 <span>Width</span>
@@ -121,12 +124,12 @@ export function SaveMenu({ version, label, open, paper, shape, table, draw, chan
 }
 
 /** The first rows of the CSV, and how many there are. */
-function CsvView({ table }: { table: string }) {
-    const rows = table.trimEnd().split("\r\n");
-    const values = rows.length - 1;
+function CsvView({ table, values }: { table: string; values: number }) {
+    // Lines, not rows: a quoted name may hold a line break.
+    const lines = table.split("\r\n");
     return (
         <>
-            <pre className="plot-table" aria-label="The first rows of the CSV">{rows.slice(0, SHOWN_ROWS).join("\n")}</pre>
+            <pre className="plot-table" aria-label="The first rows of the CSV">{lines.slice(0, SHOWN_ROWS).join("\n")}</pre>
             <p>A CSV of {values} {values === 1 ? "row" : "rows"}, with every value of the plot. An empty cell is a missing value.</p>
         </>
     );
