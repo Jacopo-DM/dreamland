@@ -288,22 +288,39 @@ interface Menu {
     reset: () => void;
 }
 
+// A number, or the start of one as it is typed: "-", "1.", "2e-".
+const NUMBER_SO_FAR = /^[-+]?(\d+\.?\d*|\.\d*)?([eE][-+]?\d*)?$/;
+
 function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
     const canLog = positive(part);
     // A new scale clears only the bounds that the user typed, so the app's own y range comes back.
     const scaleButton = (scale: Scale, name: string, enabled = true) => (
         <button type="button" aria-pressed={shown.scale === scale} disabled={!enabled} onClick={() => change({ scale, y: undefined })}>{name}</button>
     );
+    // A text field, because Safari lets any word into a number field. What could not become a number is undone.
     const bound = (axis: "x" | "y", end: 0 | 1) => (
         <input
-            type="number" step="any" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
+            type="text" className="bound" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
             defaultValue={limits[axis][end] ?? ""}
             onChange={(event) => {
+                const field = event.target;
+                const text = field.value.trim();
+                if (!NUMBER_SO_FAR.test(text)) {
+                    field.value = field.dataset.last ?? String(limits[axis][end] ?? "");
+                    return;
+                }
+                field.dataset.last = field.value;
+                const number = Number(text);
+                // A start such as "-" or "1e" waits for the rest of the number.
+                if (text !== "" && !Number.isFinite(number)) return;
                 const bounds: Bounds = [...limits[axis]];
-                bounds[end] = event.target.value === "" ? null : Number(event.target.value);
+                bounds[end] = text === "" ? null : number;
                 change({ [axis]: bounds }, true);
             }}
         />
+    );
+    const auto = (axis: "x" | "y") => (
+        <button type="button" aria-label={`Automatic ${axis} bounds`} disabled={limits[axis].every((end) => end === null)} onClick={() => change({ [axis]: [null, null] })}>Auto</button>
     );
     return (
         <div className="plot-menu">
@@ -317,10 +334,10 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
                 </div>
             </div>
             {!canLog && <p>Log needs every value above 0. Symlog also shows 0 and values below it.</p>}
-            <div className="row"><span>From, to</span>{bound("y", 0)}{bound("y", 1)}</div>
+            <div className="row"><span>From, to</span>{bound("y", 0)}{bound("y", 1)}{auto("y")}</div>
             <h3>X axis{part.x_label === "" ? "" : ` (${part.x_label})`}</h3>
-            <div className="row"><span>From, to</span>{bound("x", 0)}{bound("x", 1)}</div>
-            <p>Empty means automatic. Dragging across the plot zooms in until the page is reloaded, and a double click zooms out.</p>
+            <div className="row"><span>From, to</span>{bound("x", 0)}{bound("x", 1)}{auto("x")}</div>
+            <p>Empty means automatic, and Auto empties both. Dragging across the plot zooms in until the page is reloaded, and a double click zooms out.</p>
             <h3>Lines</h3>
             {part.lines.map((line) => (
                 <div className="row" key={line.name}>

@@ -346,6 +346,33 @@ def test_scale_keeps_range(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, ranged, check)
 
 
+@in_each_browser
+def test_bound_fields(browser: str, tmp_path: Path) -> None:
+    """A bound takes only a number, and Auto empties the bounds of an axis."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        menu = tab.get_by_role("group", name="Settings of Loss")
+        start = menu.get_by_label("y from")
+        end = menu.get_by_label("y to")
+        await start.fill("")
+        await start.press_sequentially("-1a.5e")
+        await expect(start).to_have_value("-1.5e")
+        await end.press_sequentially("words")
+        await expect(end).to_have_value("")
+        await end.press_sequentially("4")
+        await menu.get_by_role("button", name="Automatic y bounds").click()
+        await expect(start).to_have_value("")
+        await expect(end).to_have_value("")
+        auto = menu.get_by_role("button", name="Automatic y bounds")
+        await expect(auto).to_be_disabled()
+        await tab.reload()
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        await expect(start).to_have_value("")
+
+    run(browser, tmp_path, ranged, check)
+
+
 def gapped(_: Sample) -> list[Part | tuple[Part, ...]]:
     """Put a plot whose line misses a value in a card.
 

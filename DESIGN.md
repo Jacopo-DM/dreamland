@@ -484,6 +484,11 @@ How the parts follow the look:
   live plot shows its new points again after a reload. Only the bounds typed in the
   menu are kept. The user chose this on 2026-12-10, after a dragged zoom kept a live
   plot on old epochs.
+- The bound fields are text fields that undo any key that cannot become part of a
+  number, because Safari lets any word into a number field, and the plot then read it
+  as empty. An Auto button beside each axis's fields empties both bounds of that axis,
+  also an end that the app set, while Reset goes back to the app's settings. The user
+  asked for both on 2026-12-10.
 - If the changes that the browser kept for a plot cannot be read, the plot deletes them
   and says so in a message with a Dismiss button, and shows the app's settings. One
   bad entry in `localStorage` used to leave the whole page blank. The user chose this
