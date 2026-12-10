@@ -505,7 +505,9 @@ How the parts follow the look:
   reliably: 1 pt for data, 0.5 pt for axes and ticks, 0.25 pt for the grid. It is the
   same on every screen, because `figure.ts` draws it as SVG in points, with the ticks
   that uPlot chose, and the PNG is that SVG at 600 dpi, which the PNG records in a
-  `pHYs` chunk so that it opens at its size in millimetres. The figure is white, with
+  `pHYs` chunk so that it opens at its size in millimetres. The menu also saves the
+  SVG itself, sized in millimetres, because Nature takes no PNG for a main figure and
+  wants text that it can edit. The figure is white, with
   the axis titles and the names of the lines above the plot, and no glow. Each
   colour's red, green and blue are multiplied by 0.62, a value picked by eye, so that
   light accents stay readable on white. The browser keeps the size for each plot, as

@@ -536,16 +536,42 @@ def test_png(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_svg(browser: str, tmp_path: Path) -> None:
+    """Save gives an SVG in millimetres, whose text is text, as previewed."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        await menu.get_by_role("button", name="SVG", exact=True).click()
+        await expect(menu).to_contain_text("An SVG of 89 by 60 mm")
+        shown = await preview(tab)
+        async with tab.expect_download() as waiting:
+            await menu.get_by_role("button", name="Download SVG").click()
+        saved = await waiting.value
+        assert saved.suggested_filename == "Loss.svg"
+        path = tmp_path / "Loss.svg"
+        await saved.save_as(path)
+        svg = path.read_text()
+        assert svg == shown
+        assert 'width="89mm" height="60mm"' in svg
+        assert ">epoch</text>" in svg
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_paper_kept(browser: str, tmp_path: Path) -> None:
     """The size of the saved figure stays after a reload, until Reset."""
 
     async def check(tab: Tab, _: Sample) -> None:
         await tab.get_by_role("button", name="Save Loss").click()
         menu = tab.get_by_role("group", name="Save Loss")
+        await menu.get_by_role("button", name="SVG", exact=True).click()
         await menu.get_by_role("button", name="2 columns (183 mm)").click()
         await menu.get_by_label("Height in millimetres").fill("80")
         # Outside the range, which the figure leaves out.
         await menu.get_by_label("Text size in points").fill("3")
+        await menu.get_by_role("button", name="PNG", exact=True).click()
         await expect(menu).to_contain_text("4323 by 1890 pixels")
         assert 'width="183mm" height="80mm"' in await preview(tab)
         await tab.reload()

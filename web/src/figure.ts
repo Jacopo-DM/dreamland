@@ -4,8 +4,9 @@ import uPlot from "uplot";
 
 import { type Plot, type PlotLine } from "./types";
 
-/** The size of the saved figure. Journals print a figure one column (89 mm) or two columns (183 mm) wide. */
+/** The saved figure. Journals print a figure one column (89 mm) or two columns (183 mm) wide. */
 export interface Paper {
+    format: Format;
     width: 89 | 183;
     // In millimetres.
     height: number;
@@ -13,7 +14,11 @@ export interface Paper {
     text: number;
 }
 
-export const PAPER: Paper = { width: 89, height: 60, text: 7 };
+// An SVG keeps its text as text, which Nature asks for in its main figures.
+export const FORMATS = ["png", "svg"] as const;
+export type Format = (typeof FORMATS)[number];
+
+export const PAPER: Paper = { format: "png", width: 89, height: 60, text: 7 };
 export const WIDTHS = [89, 183] as const;
 // Nature's tallest figure is 170 mm, and its text is 5 to 7 points.
 export const HEIGHTS = { low: 30, high: 170 };
@@ -21,9 +26,9 @@ export const TEXTS = { low: 5, high: 10 };
 
 export function isPaper(value: unknown): value is Paper {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-    const { width, height, text, ...rest } = value as Record<string, unknown>;
+    const { format, width, height, text, ...rest } = value as Record<string, unknown>;
     const within = (number: unknown, { low, high }: { low: number; high: number }) => typeof number === "number" && number >= low && number <= high;
-    return Object.keys(rest).length === 0 && WIDTHS.some((one) => one === width) && within(height, HEIGHTS) && within(text, TEXTS);
+    return Object.keys(rest).length === 0 && FORMATS.some((one) => one === format) && WIDTHS.some((one) => one === width) && within(height, HEIGHTS) && within(text, TEXTS);
 }
 
 const POINTS_PER_MM = 72 / 25.4;

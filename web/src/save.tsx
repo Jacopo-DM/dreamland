@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { DPI, figurePng, HEIGHTS, type Paper, pixels, TEXTS, WIDTHS } from "./figure";
+import { DPI, FORMATS, figurePng, HEIGHTS, type Paper, pixels, TEXTS, WIDTHS } from "./figure";
 
 interface Save {
     label: string;
@@ -49,6 +49,14 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
         <div className="plot-menu plot-save-menu">
             <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
             <div className="row">
+                <span>Format</span>
+                <div className="scale-choice">
+                    {FORMATS.map((format) => (
+                        <button type="button" key={format} aria-pressed={paper.format === format} onClick={() => change({ ...paper, format })}>{format.toUpperCase()}</button>
+                    ))}
+                </div>
+            </div>
+            <div className="row">
                 <span>Width</span>
                 <div className="scale-choice">
                     {WIDTHS.map((width) => (
@@ -60,18 +68,23 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
             </div>
             <div className="row"><span>Height, mm</span>{number("height", HEIGHTS, "Height in millimetres")}</div>
             <div className="row"><span>Text, pt</span>{number("text", TEXTS, "Text size in points")}</div>
-            <p>A PNG of {across} by {down} pixels, at {DPI} dpi.</p>
+            <p>{paper.format === "png"
+                ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
+                : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
             <div className="row end">
                 <button type="button" disabled={svg === ""} onClick={() => {
-                    // Drawn again at its size in pixels, because a browser may draw an SVG at its own size and then stretch it.
-                    draw(paper, [`${across}px`, `${down}px`]).then((sized) => figurePng(sized, paper)).then((png) => {
-                        download(png, `${label}.png`);
+                    const made = paper.format === "svg"
+                        ? Promise.resolve(new Blob([svg], { type: "image/svg+xml" }))
+                        // Drawn again at its size in pixels, because a browser may draw an SVG at its own size and then stretch it.
+                        : draw(paper, [`${across}px`, `${down}px`]).then((sized) => figurePng(sized, paper));
+                    made.then((file) => {
+                        download(file, `${label}.${paper.format}`);
                         close();
                     }, (error: unknown) => {
                         if (!(error instanceof Error)) throw error;
-                        fail(`The PNG of ${label} could not be made: ${error.message}`);
+                        fail(`The ${paper.format.toUpperCase()} of ${label} could not be made: ${error.message}`);
                     });
-                }}>Download PNG</button>
+                }}>Download {paper.format.toUpperCase()}</button>
                 <button type="button" onClick={close}>Close</button>
             </div>
         </div>
