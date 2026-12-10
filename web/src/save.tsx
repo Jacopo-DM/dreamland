@@ -67,6 +67,8 @@ export function SaveMenu({ version, label, open, paper, shape, table, rows, draw
     );
     return (
         <div className="plot-menu plot-save-menu">
+            {/* The figure on the left and its options on the right, so that all of it fits in the window. */}
+            <div className="save-figure">
             <div className="row">
                 <span>Format</span>
                 <div className="scale-choice">
@@ -77,6 +79,12 @@ export function SaveMenu({ version, label, open, paper, shape, table, rows, draw
             </div>
             {paper.format === "csv" ? <CsvView table={table} values={rows} /> : <>
             <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
+            <p>{paper.format === "png"
+                ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
+                : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
+            </>}
+            </div>
+            {paper.format !== "csv" && <div className="save-options">
             <div className="row">
                 <span>Width</span>
                 <div className="scale-choice">
@@ -95,11 +103,8 @@ export function SaveMenu({ version, label, open, paper, shape, table, rows, draw
             {outside.text === true && (
                 <p className="bound-problem">The text runs from {TEXTS.low} to {TEXTS.high} points, so the figure keeps {paper.text} points.</p>
             )}
-            <p>{paper.format === "png"
-                ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
-                : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
             {settings}
-            </>}
+            </div>}
             <div className="row end">
                 <button type="button" disabled={paper.format !== "csv" && svg === ""} onClick={() => {
                     const made = paper.format === "csv"

@@ -500,7 +500,8 @@ How the parts follow the look:
 - Save opens a menu that shows the figure for a paper before it downloads it, because
   the user wanted to see what they get and change it first (2026-12-10). The menu opens
   in the middle of the window over the dimmed page, because it is too big to sit by its
-  button (2026-12-10). The figure
+  button, with the figure on the left and its options on the right, so that all of them
+  show without scrolling (2026-12-10). The figure
   is drawn at the width a journal prints it, one column (89 mm) or two (183 mm), with
   a height of 30 to 170 mm and text of 5 to 10 points, 7 at first. A typed value
   outside these ranges leaves the figure as it was and says so under the fields. Drawn at its final

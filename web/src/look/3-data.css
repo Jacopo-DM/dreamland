@@ -302,8 +302,19 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot-menu .bound-problem { color: var(--error); }
 
-/* The save menu shows the figure as it will be saved, which is wider than the settings. */
-.plot-save-menu { width: min(520px, calc(100vw - 40px)); }
+/* The save menu shows the figure as it will be saved, beside its options, so that all of them fit in the window. */
+.plot-save-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: 10px 24px; width: min(1040px, calc(100vw - 40px)); }
+
+.plot-save-menu > :is(.save-figure, .save-options) { display: grid; gap: 10px; }
+
+.plot-save-menu > .row.end { grid-column: 1 / -1; }
+
+/* A CSV has no options, so its rows take the whole menu. */
+.plot-save-menu:not(:has(.save-options)) { grid-template-columns: minmax(0, 1fr); width: min(560px, calc(100vw - 40px)); }
+
+@media (max-width: 760px) {
+    .plot-save-menu { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* White, as on paper, in every look. */
 .plot-preview { min-height: 120px; background: #ffffff; border-radius: 4px; }
