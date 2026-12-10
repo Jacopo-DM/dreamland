@@ -521,9 +521,9 @@ How the parts follow the look:
   #D55E00, blue #0072B2 and emerald #009E73. The look's own colours came out almost
   black from a light look, and two of them looked alike to a reader without red-green
   vision. An accent that the user picked in the menu gets its printed colour too, but
-  a colour that the user typed stays as typed. The menu keeps a picked accent as the
-  look's hex value, so an accent picked in another look counts as typed. The X of a
-  missing value is ruby's #D55E00. Each line also has its own dash, by its place in
+  a colour that the user typed stays as typed. The menu keeps a picked accent by its
+  name, so it follows a change of look. The X of a missing value is the ink of the
+  axes, #222222, because a line in ruby would hide an X in ruby. Each line also has its own dash, by its place in
   the plot: solid, dashed, dotted, dash-dot and long dash, on the page, in its legend
   and on paper, because colour alone fails in grey print and for a reader who cannot
   tell two hues apart. A line with a band must say what the band shows, in

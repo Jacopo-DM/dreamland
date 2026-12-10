@@ -3,6 +3,7 @@
 import csv
 import itertools
 import json
+import re
 import struct
 from pathlib import Path
 
@@ -472,6 +473,19 @@ def test_gap(browser: str, tmp_path: Path) -> None:
             tab.get_by_role("figure").locator("canvas")
         ).to_be_visible()
         assert await tab.evaluate(RUBY_PIXELS) > X_PIXELS
+
+    run(browser, tmp_path, gapped, check)
+
+
+@in_each_browser
+def test_gap_on_paper(browser: str, tmp_path: Path) -> None:
+    """On paper the X of a missing value is ink, a colour that no line has."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        svg = await preview(tab)
+        assert re.search(r'd="M[^"]*m0 [^"]*" stroke="#222222"', svg)
+        assert "#D55E00" not in svg
 
     run(browser, tmp_path, gapped, check)
 

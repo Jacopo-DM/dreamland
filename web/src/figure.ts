@@ -47,7 +47,8 @@ export const PRINTED = { purple: "#CC79A7", gold: "#E69F00", ruby: "#D55E00", bl
 // dash. Colour alone fails in grey print and for a reader who cannot tell two hues apart.
 const DASHES = [[], [4, 2], [1, 1.5], [4, 1.5, 1, 1.5], [8, 2]];
 export const dash = (index: number): number[] => DASHES[index % DASHES.length]!;
-const INK = "#222222";
+// The colour of the axes and the text, and of the X of a missing value, which no line has.
+export const INK = "#222222";
 const GRID = "#dddddd";
 // The thinnest lines that print reliably: 0.25 pt for a light grid, 0.5 pt for ink.
 const HAIR = 0.25;

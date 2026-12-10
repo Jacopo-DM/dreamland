@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { dash, figureSvg, FONT, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
+import { dash, figureSvg, FONT, INK, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
@@ -321,7 +321,7 @@ export function PlotView({ part }: { part: Plot }) {
                     lines={(close) => (
                         <SaveMenu
                             version={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)} rows={part.x.length}
-                            draw={(paper, outer) => figure(part, shown, printed, PRINTED.ruby, paper, outer)}
+                            draw={(paper, outer) => figure(part, shown, printed, INK, paper, outer)}
                             change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close} reset={reset}
                             settings={
                                 <PlotSettings key={version}
