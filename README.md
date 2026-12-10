@@ -6,6 +6,8 @@
 
 Build apps with one look for the Mac, the iPhone and the web, in Python.
 
+[![CI][ci-shield]][ci-url]
+[![Docs][docs-shield]][docs-run-url]
 [![PyPI][pypi-shield]][pypi-url]
 [![License][license-shield]][license-url]
 [![Last commit][commit-shield]][commit-url]
@@ -265,6 +267,10 @@ if __name__ == "__main__":
 
 [Apache 2.0][license-url]
 
+[ci-shield]: https://img.shields.io/github/actions/workflow/status/Jacopo-DM/dreamland/ci.yml?label=CI
+[ci-url]: https://github.com/Jacopo-DM/dreamland/actions/workflows/ci.yml
+[docs-shield]: https://img.shields.io/github/actions/workflow/status/Jacopo-DM/dreamland/docs.yml?label=Docs
+[docs-run-url]: https://github.com/Jacopo-DM/dreamland/actions/workflows/docs.yml
 [pypi-shield]: https://img.shields.io/pypi/v/dreamland
 [pypi-url]: https://pypi.org/project/dreamland/
 [license-shield]: https://img.shields.io/github/license/Jacopo-DM/dreamland
