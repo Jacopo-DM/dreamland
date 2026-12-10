@@ -516,6 +516,25 @@ def png_dpi(path: Path) -> int:
     return round(per_metre * 0.0254)
 
 
+async def shows(tab: Tab, text: str) -> None:
+    """Wait until the figure in the save menu has the text.
+
+    The menu shows the figure before a change until the new one is drawn.
+    """
+    await tab.wait_for_function(
+        """async (text) => {
+            const image = document.querySelector(".plot-save-menu img");
+            if (image === null) return false;
+            try {
+                return (await (await fetch(image.src)).text()).includes(text);
+            } catch {
+                return false;
+            }
+        }""",
+        arg=text,
+    )
+
+
 async def preview(tab: Tab) -> str:
     """Read the SVG that the save menu of the plot Loss shows.
 
@@ -672,7 +691,8 @@ def test_save_settings(browser: str, tmp_path: Path) -> None:
         await expect(
             menu.get_by_role("button", name="Symlog")
         ).to_have_attribute("aria-pressed", "true")
-        assert 'stroke="#0072B2"' in await preview(tab)
+        await menu.get_by_label("y from").fill("-2")
+        await shows(tab, 'stroke="#0072B2"')
         plot = tab.get_by_role("figure")
         await expect(plot.locator("footer > span")).to_contain_text(
             "symlog scale"
@@ -683,7 +703,8 @@ def test_save_settings(browser: str, tmp_path: Path) -> None:
         await expect(plot.locator("footer > span")).to_contain_text(
             "linear scale"
         )
-        assert 'stroke="#CC79A7"' in await preview(tab)
+        await shows(tab, 'stroke="#CC79A7"')
+        await expect(menu.get_by_label("y from")).to_have_value("")
 
     run(browser, tmp_path, build, check)
 
@@ -717,9 +738,10 @@ def test_paper_kept(browser: str, tmp_path: Path) -> None:
         await menu.get_by_label("Height in millimetres").fill("80")
         # Outside the range, which the figure leaves out.
         await menu.get_by_label("Text size in points").fill("3")
+        await expect(menu).to_contain_text("The text runs from 5 to 10 points")
         await menu.get_by_role("button", name="PNG", exact=True).click()
         await expect(menu).to_contain_text("4323 by 1890 pixels")
-        assert 'width="183mm" height="80mm"' in await preview(tab)
+        await shows(tab, 'width="183mm" height="80mm"')
         await tab.reload()
         await tab.get_by_role("button", name="Save Loss").click()
         await expect(menu).to_contain_text("4323 by 1890 pixels")

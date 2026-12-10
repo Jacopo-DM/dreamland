@@ -211,9 +211,9 @@ export async function figurePng(svg: string, paper: Paper): Promise<Blob> {
     }
 }
 
-/** The PNG with a pHYs chunk after its header, which says how many pixels make a metre. */
+/** The PNG with a pHYs chunk after its header, which says how many pixels make a metre, in place of any it had. */
 async function withDpi(png: Blob): Promise<Blob> {
-    const bytes = new Uint8Array(await png.arrayBuffer());
+    const bytes = withoutChunk(new Uint8Array(await png.arrayBuffer()), "pHYs");
     // The signature (8 bytes) and the IHDR chunk (25 bytes) come first.
     const header = 33;
     const chunk = new Uint8Array(21);
@@ -226,6 +226,25 @@ async function withDpi(png: Blob): Promise<Blob> {
     chunk[16] = 1;
     view.setUint32(17, crc(chunk.subarray(4, 17)));
     return new Blob([bytes.subarray(0, header), chunk, bytes.subarray(header)], { type: "image/png" });
+}
+
+/** The PNG without its chunks of a type, because a PNG may have only one pHYs. */
+function withoutChunk(bytes: Uint8Array<ArrayBuffer>, type: string): Uint8Array<ArrayBuffer> {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const kept: Uint8Array<ArrayBuffer>[] = [bytes.subarray(0, 8)];
+    // Each chunk is its length (4 bytes), its type (4), its data and its CRC (4).
+    for (let at = 8; at < bytes.length;) {
+        const end = at + 12 + view.getUint32(at);
+        if (String.fromCharCode(...bytes.subarray(at + 4, at + 8)) !== type) kept.push(bytes.subarray(at, end));
+        at = end;
+    }
+    const joined = new Uint8Array(kept.reduce((sum, part) => sum + part.length, 0));
+    let at = 0;
+    for (const part of kept) {
+        joined.set(part, at);
+        at += part.length;
+    }
+    return joined;
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, index) => {

@@ -313,11 +313,11 @@ export function PlotView({ part }: { part: Plot }) {
                     label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving}
                     lines={(close) => (
                         <SaveMenu
-                            key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)}
+                            version={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)}
                             draw={(paper, outer) => figure(part, shown, printed, PRINTED.ruby, paper, outer)}
                             change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close} reset={reset}
                             settings={
-                                <PlotSettings
+                                <PlotSettings key={version}
                                     part={part} shown={shown} limits={limits} change={change} themed={themed}
                                     face={(accent) => PRINTED[accent]} painted={printed}
                                 />

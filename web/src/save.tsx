@@ -9,6 +9,8 @@ import { type Plot } from "./types";
 const SHOWN_ROWS = 6;
 
 interface Save {
+    // Counts the changes that did not come from typing, such as Reset, so the fields show them.
+    version: number;
     label: string;
     open: boolean;
     paper: Paper;
@@ -27,7 +29,7 @@ interface Save {
 }
 
 /** What Save downloads, shown before it does, with the size of the figure. */
-export function SaveMenu({ label, open, paper, shape, table, draw, change, fail, close, reset, settings }: Save) {
+export function SaveMenu({ version, label, open, paper, shape, table, draw, change, fail, close, reset, settings }: Save) {
     const [svg, setSvg] = useState("");
     const preview = useObjectUrl(svg, "image/svg+xml");
     // The figure follows the values while the menu is open.
@@ -45,12 +47,18 @@ export function SaveMenu({ label, open, paper, shape, table, draw, change, fail,
         };
     }, [open, shape, JSON.stringify(paper)]);
     const [across, down] = pixels(paper);
+    // The fields whose value the figure leaves out, because it is empty or out of its range.
+    const [outside, setOutside] = useState<Partial<Record<"height" | "text", boolean>>>({});
+    useEffect(() => setOutside({}), [version]);
     const number = (key: "height" | "text", { low, high }: { low: number; high: number }, name: string) => (
         <input
-            type="number" min={low} max={high} step="any" className="bound" aria-label={name} defaultValue={paper[key]}
+            key={version} type="number" min={low} max={high} step="any" className="bound" aria-label={name} defaultValue={paper[key]}
+            aria-invalid={outside[key] === true}
             onChange={(event) => {
                 const value = Number(event.target.value);
-                if (event.target.value !== "" && value >= low && value <= high) change({ ...paper, [key]: value }, true);
+                const usable = event.target.value !== "" && value >= low && value <= high;
+                setOutside((now) => ({ ...now, [key]: !usable }));
+                if (usable) change({ ...paper, [key]: value }, true);
             }}
         />
     );
@@ -78,6 +86,12 @@ export function SaveMenu({ label, open, paper, shape, table, draw, change, fail,
             </div>
             <div className="row"><span>Height, mm</span>{number("height", HEIGHTS, "Height in millimetres")}</div>
             <div className="row"><span>Text, pt</span>{number("text", TEXTS, "Text size in points")}</div>
+            {outside.height === true && (
+                <p className="bound-problem">The height runs from {HEIGHTS.low} to {HEIGHTS.high} mm, so the figure keeps {paper.height} mm.</p>
+            )}
+            {outside.text === true && (
+                <p className="bound-problem">The text runs from {TEXTS.low} to {TEXTS.high} points, so the figure keeps {paper.text} points.</p>
+            )}
             <p>{paper.format === "png"
                 ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
                 : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
