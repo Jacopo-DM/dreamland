@@ -619,6 +619,11 @@ def test_save_centred(browser: str, tmp_path: Path) -> None:
             "(box) => box.scrollHeight - box.clientHeight"
         )
         assert hidden == 0
+        # A colour box that fills the row beside the swatches looks like a bar.
+        widths = await menu.locator("input[type=color]").evaluate_all(
+            "(boxes) => boxes.map((box) => box.getBoundingClientRect().width)"
+        )
+        assert widths == [30, 30]
         await tab.screenshot(path=tmp_path / "centred.png")
 
     run(browser, tmp_path, build, check)

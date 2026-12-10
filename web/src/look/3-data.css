@@ -334,4 +334,4 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .swatch[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 2px; }
 
-.plot-menu input[type=color] { width: 30px; height: 24px; padding: 0; border: 0; background: none; box-shadow: none; }
+.plot-menu input[type=color] { flex: none; width: 30px; height: 24px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
