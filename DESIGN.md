@@ -519,7 +519,10 @@ How the parts follow the look:
   vision. An accent that the user picked in the menu gets its printed colour too, but
   a colour that the user typed stays as typed. The menu keeps a picked accent as the
   look's hex value, so an accent picked in another look counts as typed. The X of a
-  missing value is ruby's #D55E00. The browser keeps the size for each plot, as it
+  missing value is ruby's #D55E00. Each line also has its own dash, by its place in
+  the plot: solid, dashed, dotted, dash-dot and long dash, on the page, in its legend
+  and on paper, because colour alone fails in grey print and for a reader who cannot
+  tell two hues apart. The browser keeps the size for each plot, as it
   keeps the menu's other changes. Below the size, the save menu has the settings of the
   gear's menu too, the scale, the bounds and the colours, because the user wanted to
   set the figure in one place (2026-12-10). They are the same settings, so a change

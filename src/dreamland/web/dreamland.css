@@ -638,7 +638,8 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot .u-legend th > * { display: inline-block; vertical-align: middle; }
 
-.plot .u-legend .u-marker { width: 14px; height: 2px; margin-right: 6px; }
+/* Long enough to show a long dash and its gap. */
+.plot .u-legend .u-marker { width: 22px; height: 2px; margin-right: 6px; }
 
 .plot .u-legend .u-value { color: var(--text); }
 

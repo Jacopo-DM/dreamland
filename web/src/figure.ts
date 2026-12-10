@@ -43,6 +43,10 @@ export const FONT = "Helvetica, Arial, sans-serif";
 // Okabe and Ito's colours, which readers with each kind of colour blindness tell apart, and which differ in
 // grey too, for the accent that each stands for. A figure has them in every look, because it goes on white paper.
 export const PRINTED = { purple: "#CC79A7", gold: "#E69F00", ruby: "#D55E00", blue: "#0072B2", emerald: "#009E73" } as const;
+// The dash of each line by its place in the plot, in widths of the line: solid, dashed, dotted, dash-dot and long
+// dash. Colour alone fails in grey print and for a reader who cannot tell two hues apart.
+const DASHES = [[], [4, 2], [1, 1.5], [4, 1.5, 1, 1.5], [8, 2]];
+export const dash = (index: number): number[] => DASHES[index % DASHES.length]!;
 const INK = "#222222";
 const GRID = "#dddddd";
 // The thinnest lines that print reliably: 0.25 pt for a light grid, 0.5 pt for ink.
@@ -68,7 +72,7 @@ export function legend(part: Plot, paper: Paper): { entries: Entry[]; height: nu
     const entries: Entry[] = [];
     let [x, row] = [text, 0];
     for (const line of part.lines) {
-        const size = text * 2 + measure.measureText(line.name).width;
+        const size = text * 3 + measure.measureText(line.name).width;
         if (x + size > width - text && x > text) [x, row] = [text, row + 1];
         entries.push({ line, x, y: text * (1.2 + row * 1.5) });
         x += size + text * 1.5;
@@ -125,11 +129,12 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     for (const line of part.lines) {
         if (line.band !== null) out.push(band(line.band, part.x, colour(line), at));
     }
-    for (const line of part.lines) out.push(...drawn(line, part.x, colour(line), at), ...gaps(line, part.x, gap, text, at, box));
+    for (const [index, line] of part.lines.entries()) out.push(...drawn(line, part.x, colour(line), dash(index), at), ...gaps(line, part.x, gap, text, at, box));
     out.push(`</g>`);
-    for (const { line, x, y } of legend(part, paper).entries) {
-        out.push(`<path d="M${number(x)} ${number(y)}h${number(text * 1.4)}" stroke="${escape(colour(line))}" stroke-width="${LINE}"/>`);
-        out.push(`<text x="${number(x + text * 2)}" y="${number(y + text * 0.35)}">${escape(line.name)}</text>`);
+    for (const [index, { line, x, y }] of legend(part, paper).entries.entries()) {
+        // Long enough for a long dash and its gap.
+        out.push(`<path d="M${number(x)} ${number(y)}h${number(text * 2.4)}" stroke="${escape(colour(line))}" stroke-width="${LINE}"${dashed(dash(index))}/>`);
+        out.push(`<text x="${number(x + text * 3)}" y="${number(y + text * 0.35)}">${escape(line.name)}</text>`);
     }
     out.push(`</svg>`);
     return out.join("\n");
@@ -147,12 +152,16 @@ function stretches(values: (number | null)[], x: number[], at: At): [number, num
     return found.filter((stretch) => stretch.length > 0);
 }
 
-function drawn(line: PlotLine, x: number[], colour: string, at: At): string[] {
+function dashed(steps: number[]): string {
+    return steps.length === 0 ? "" : ` stroke-dasharray="${steps.map((step) => step * LINE).join(" ")}"`;
+}
+
+function drawn(line: PlotLine, x: number[], colour: string, steps: number[], at: At): string[] {
     const stroke = escape(colour);
     return stretches(line.values, x, at).map((stretch) => stretch.length === 1
         // A point alone has no line, so it gets a dot.
         ? `<circle cx="${stretch[0]![0]}" cy="${stretch[0]![1]}" r="${LINE}" fill="${stroke}"/>`
-        : `<path d="M${stretch.map(([px, py]) => `${px} ${py}`).join("L")}" fill="none" stroke="${stroke}" stroke-width="${LINE}" stroke-linejoin="round"/>`);
+        : `<path d="M${stretch.map(([px, py]) => `${px} ${py}`).join("L")}" fill="none" stroke="${stroke}" stroke-width="${LINE}" stroke-linejoin="round"${dashed(steps)}/>`);
 }
 
 function band([low, high]: [(number | null)[], (number | null)[]], x: number[], colour: string, at: At): string {

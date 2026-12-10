@@ -22,6 +22,9 @@ EXAMPLES = Path(__file__).parents[1] / "examples"
 # The resolution of a saved figure, which most journals want for line art.
 DPI = 600
 
+# The paths of a dashed line in a figure: the line and its sample in the legend.
+DASHED_PATHS = 2
+
 finite = st.floats(allow_nan=False, allow_infinity=False, width=32)
 
 
@@ -657,6 +660,23 @@ def test_save_settings(browser: str, tmp_path: Path) -> None:
             "linear scale"
         )
         assert 'stroke="#CC79A7"' in await preview(tab)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_dashes(browser: str, tmp_path: Path) -> None:
+    """The second line is dashed on the page, in its legend and on paper."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        markers = tab.locator(".u-legend tr:not(.unnamed) .u-marker")
+        train = await markers.nth(1).evaluate("mark => mark.style.background")
+        change = await markers.nth(2).evaluate("mark => mark.style.background")
+        assert "gradient" not in train
+        assert "repeating-linear-gradient" in change
+        await tab.get_by_role("button", name="Save Loss").click()
+        svg = await preview(tab)
+        assert svg.count('stroke-dasharray="4 2"') == DASHED_PATHS
 
     run(browser, tmp_path, build, check)
 

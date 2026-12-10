@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { figureSvg, FONT, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
+import { dash, figureSvg, FONT, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
@@ -116,8 +116,9 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
         // The main line glows, as in DESIGN.md, from a wide faint copy under it.
         if (number === 0 && !style.paper) series.push({ ...unnamed, label: "glow", stroke: `${colour(line)}40`, width: 8 });
         const index = series.length;
+        const width = style.paper ? style.font / 7 : 2;
         series.push({
-            label: line.name, stroke: colour(line), width: style.paper ? style.font / 7 : 2, points: { show: false },
+            label: line.name, stroke: colour(line), width, dash: dash(number).map((step) => step * width), points: { show: false },
             value: (_, value) => (value === null ? "" : short(value)),
         });
         if (line.band !== null) {
@@ -134,7 +135,7 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
         const usable = (end: number | null) => (end !== null && (!log || end > 0) ? end : null);
         return [usable(bounds[0]) ?? auto[0], usable(bounds[1]) ?? auto[1]];
     };
-    const marks = series.map((one) => (typeof one.stroke === "string" ? one.stroke : ""));
+    const marks = series.map((one) => (typeof one.stroke === "string" ? marker(one.stroke, one.dash ?? []) : ""));
     return {
         width: size[0], height: size[1], series, bands,
         scales: {
@@ -151,6 +152,18 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
 
 // uPlot's numbers for the spacing of an axis. Its symlog is the inverse hyperbolic sine, which is linear near 0.
 const DISTRIBUTION = { linear: 1, log: 3, symlog: 4 } as const;
+
+/** The fill of a legend's mark: the line's colour, dashed as the line is. */
+function marker(colour: string, steps: number[]): string {
+    if (steps.length === 0) return colour;
+    let at = 0;
+    const stops = steps.map((step, index) => {
+        const stop = `${index % 2 === 0 ? colour : "transparent"} ${at}px ${at + step}px`;
+        at += step;
+        return stop;
+    });
+    return `repeating-linear-gradient(90deg, ${stops.join(", ")})`;
+}
 
 /** Each value of a line in the order of uPlot's series, with its band. */
 const readings = (line: PlotLine) => [line.values, ...(line.band ?? [])];
