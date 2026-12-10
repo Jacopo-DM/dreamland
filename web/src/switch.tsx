@@ -29,6 +29,12 @@ function SizeView() {
     const size = useSyncExternalStore(subscribeLook, readSize);
     // What the user is typing, which may not be a size yet.
     const [typed, type] = useState<string>();
+    // When the size changes, also from another tab, the box shows it and drops what was typed.
+    const [shown, show] = useState(size);
+    if (size !== shown) {
+        show(size);
+        type(undefined);
+    }
 
     function finish() {
         if (typed !== undefined && typed !== "") resize(Number(typed));

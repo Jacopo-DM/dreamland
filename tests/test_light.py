@@ -262,6 +262,26 @@ def test_switch_other_tab(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_text_size_other_tab(browser: str, tmp_path: Path) -> None:
+    """A number half typed in one tab gives way to a size from another."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        other = await tab.context.new_page()
+        await other.goto(tab.url)
+        size = tab.get_by_label("Text size")
+        await tab.get_by_role("button", name="Light or dark").click()
+        await size.fill("1")
+        await other.get_by_role("button", name="Light or dark").click()
+        await other.get_by_label("Text size").fill("20")
+        await expect(size).to_have_value("20")
+        await expect(tab.get_by_text("Some text")).to_have_css(
+            "font-size", "20px"
+        )
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 @pytest.mark.parametrize("size", SIZES, ids=["wide", "phone"])
 @pytest.mark.parametrize("fill", [True, False], ids=["window", "cards"])
 def test_switch_place(
