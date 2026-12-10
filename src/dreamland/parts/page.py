@@ -159,10 +159,10 @@ class Page(Part):
         the other parts.
     * A section given as `side` is a side panel. On a phone it is below the
         rest.
-    * `keys` is a dict from keys to functions, as in `{"Delete": self.delete,
-        "Mod+k": self.find}`. Mod is Command on a Mac, and Control elsewhere.
-        Alt is Option on a Mac, and there it needs a letter or a digit. Two
-        uses of one key on a page are an error.
+    * `keys` is a dict from keys to functions, as in
+        `{"Delete": self.delete, "Mod+k": self.find}`. Mod is Command on a Mac,
+        and Control elsewhere. Alt is Option on a Mac, and there it needs a
+        letter or a digit. Two uses of one key on a page are an error.
         The names of the keys are those of the browser, such as "ArrowUp", but
         the space bar is "Space". They also work in a frame, and not while the
         user types in a text box.

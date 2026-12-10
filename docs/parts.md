@@ -34,7 +34,8 @@ class Book(App):
 ```
 
 Save it as `book.py`, in a project where dreamland is installed (see the
-[README](../README.md#installation)), and run `uv run dreamland run book.py`.
+[README](https://github.com/Jacopo-DM/dreamland#installation)), and run
+`uv run dreamland run book.py`.
 The app opens in your browser. Each press of the button calls `read`. After
 that, dreamland calls `page()` again by itself, and the bar shows the new
 number.
@@ -66,10 +67,10 @@ One screen of an app.
     the other parts.
 * A section given as `side` is a side panel. On a phone it is below the
     rest.
-* `keys` is a dict from keys to functions, as in `{"Delete": self.delete,
-    "Mod+k": self.find}`. Mod is Command on a Mac, and Control elsewhere.
-    Alt is Option on a Mac, and there it needs a letter or a digit. Two
-    uses of one key on a page are an error.
+* `keys` is a dict from keys to functions, as in
+    `{"Delete": self.delete, "Mod+k": self.find}`. Mod is Command on a Mac,
+    and Control elsewhere. Alt is Option on a Mac, and there it needs a
+    letter or a digit. Two uses of one key on a page are an error.
     The names of the keys are those of the browser, such as "ArrowUp", but
     the space bar is "Space". They also work in a frame, and not while the
     user types in a text box.

@@ -41,7 +41,8 @@ are the data that it keeps. This app has a progress bar and a button:
 ```
 
 Save it as `book.py`, in a project where dreamland is installed (see the
-[README](../README.md#installation)), and run `uv run dreamland run book.py`.
+[README](https://github.com/Jacopo-DM/dreamland#installation)), and run
+`uv run dreamland run book.py`.
 The app opens in your browser. Each press of the button calls `read`. After
 that, dreamland calls `page()` again by itself, and the bar shows the new
 number.
