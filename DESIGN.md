@@ -478,8 +478,10 @@ How the parts follow the look:
   and says why, and a plot that the app set to log shows linear once a value falls to
   0 or below. Python refuses `scale="log"` with such values when the plot is made. A
   new scale clears only the y bounds that the user typed, so the app's `y_range` comes
-  back, without an end at 0 or below on a log axis. The user chose these on
-  2026-12-10.
+  back, without an end at 0 or below on a log axis. A y bound at 0 or below that the
+  user types on a log axis gets a red border and a note that the end follows the
+  values and that Symlog can show it, because the plot silently ignored it before.
+  The user chose these on 2026-12-10.
 - A zoom by dragging is not kept: it lasts until a reload or a double click, so that a
   live plot shows its new points again after a reload. Only the bounds typed in the
   menu are kept. The user chose this on 2026-12-10, after a dragged zoom kept a live

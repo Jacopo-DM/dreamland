@@ -346,6 +346,43 @@ def test_scale_keeps_range(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, ranged, check)
 
 
+def positive_plot(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot on a log scale in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine("a", [1, 10, 100])
+    return [Section("S", Plot("Loss", [1, 2, 3], [line], scale="log"))]
+
+
+@in_each_browser
+def test_log_bound(browser: str, tmp_path: Path) -> None:
+    """A y bound at or below 0 on a log scale is marked, with a note."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        menu = tab.get_by_role("group", name="Settings of Loss")
+        start = menu.get_by_label("y from")
+        note = menu.get_by_text("A log axis cannot reach 0 or below")
+        await expect(note).to_be_hidden()
+        await start.fill("-10")
+        await expect(start).to_have_attribute("aria-invalid", "true")
+        await expect(note).to_be_visible()
+        await start.fill("0.5")
+        await expect(start).to_have_attribute("aria-invalid", "false")
+        await expect(note).to_be_hidden()
+        await start.fill("0")
+        await menu.get_by_role("button", name="Symlog").click()
+        await start.fill("-10")
+        await expect(start).to_have_attribute("aria-invalid", "false")
+        await expect(note).to_be_hidden()
+
+    run(browser, tmp_path, positive_plot, check)
+
+
 @in_each_browser
 def test_bound_fields(browser: str, tmp_path: Path) -> None:
     """A bound takes only a number, and Auto empties the bounds of an axis."""

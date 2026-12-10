@@ -298,9 +298,12 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
         <button type="button" aria-pressed={shown.scale === scale} disabled={!enabled} onClick={() => change({ scale, y: undefined })}>{name}</button>
     );
     // Safari lets any word into a number field, so a key or a paste that is not part of a number is refused.
+    // The plot leaves out a y end at 0 or below on a log axis, so the field says so.
+    const unusable = (axis: "x" | "y", end: 0 | 1) => axis === "y" && shown.scale === "log" && (limits.y[end] ?? 1) <= 0;
     const bound = (axis: "x" | "y", end: 0 | 1) => (
         <input
             type="number" step="any" className="bound" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
+            aria-invalid={unusable(axis, end)}
             defaultValue={limits[axis][end] ?? ""}
             onBeforeInput={(event) => {
                 if (!NUMBER_KEYS.test(event.data)) event.preventDefault();
@@ -333,6 +336,9 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
             </div>
             {!canLog && <p>Log needs every value above 0. Symlog also shows 0 and values below it.</p>}
             <div className="row"><span>From, to</span>{bound("y", 0)}{bound("y", 1)}{auto("y")}</div>
+            {(unusable("y", 0) || unusable("y", 1)) && (
+                <p className="bound-problem">A log axis cannot reach 0 or below, so this end follows the values. Symlog can show it.</p>
+            )}
             <h3>X axis{part.x_label === "" ? "" : ` (${part.x_label})`}</h3>
             <div className="row"><span>From, to</span>{bound("x", 0)}{bound("x", 1)}{auto("x")}</div>
             <p>Empty means automatic, and Auto empties both. Dragging across the plot zooms in until the page is reloaded, and a double click zooms out.</p>

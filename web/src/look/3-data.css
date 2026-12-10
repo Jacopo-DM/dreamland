@@ -297,6 +297,10 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot-menu .bound { width: 84px; }
 
+.plot-menu .bound[aria-invalid=true] { border-color: var(--error); }
+
+.plot-menu .bound-problem { color: var(--error); }
+
 .scale-choice { display: inline-flex; }
 
 .scale-choice > button { border-radius: 0; }

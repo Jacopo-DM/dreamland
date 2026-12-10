@@ -62,7 +62,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `parts.tsx` (404 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `plot.tsx` and `types.ts`.
 - `inputs.tsx` (320 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
-- `plot.tsx` (442 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, the red X of a missing value, and Save PNG. It uses `inputs.tsx`, `store.ts` and `types.ts`.
+- `plot.tsx` (448 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, the red X of a missing value, and Save PNG. It uses `inputs.tsx`, `store.ts` and `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
