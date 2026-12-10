@@ -153,6 +153,11 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
 // uPlot's numbers for the spacing of an axis. Its symlog is the inverse hyperbolic sine, which is linear near 0.
 const DISTRIBUTION = { linear: 1, log: 3, symlog: 4 } as const;
 
+/** The lines that have a band, which the footer names with what each band shows. */
+function banded(part: Plot): PlotLine[] {
+    return part.lines.filter((line) => line.band !== null);
+}
+
 /** The fill of a legend's mark: the line's colour, dashed as the line is. */
 function marker(colour: string, steps: number[]): string {
     if (steps.length === 0) return colour;
@@ -303,7 +308,7 @@ export function PlotView({ part }: { part: Plot }) {
             {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
             <div className="plot-chart" ref={box} />
             <footer>
-                <span>{shown.scale} scale{part.lines.some((line) => line.band !== null) ? " · shaded: the band of each line" : ""}</span>
+                <span>{[`${shown.scale} scale`, ...banded(part).map(({ name, band_label }) => `shaded: ${band_label} (${name})`)].join(" · ")}</span>
                 <PopupView
                     label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving}
                     lines={(close) => (

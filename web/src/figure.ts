@@ -63,6 +63,9 @@ interface Entry {
     y: number;
 }
 
+/** The name of a line in the legend, with what its band shows. */
+const named = (line: PlotLine) => (line.band_label === null ? line.name : `${line.name} (shaded: ${line.band_label})`);
+
 /** Where the names of the lines go, above the plot, from the left, on as many rows as they need. */
 export function legend(part: Plot, paper: Paper): { entries: Entry[]; height: number } {
     const text = paper.text;
@@ -72,7 +75,7 @@ export function legend(part: Plot, paper: Paper): { entries: Entry[]; height: nu
     const entries: Entry[] = [];
     let [x, row] = [text, 0];
     for (const line of part.lines) {
-        const size = text * 3 + measure.measureText(line.name).width;
+        const size = text * 3 + measure.measureText(named(line)).width;
         if (x + size > width - text && x > text) [x, row] = [text, row + 1];
         entries.push({ line, x, y: text * (1.2 + row * 1.5) });
         x += size + text * 1.5;
@@ -134,7 +137,7 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     for (const [index, { line, x, y }] of legend(part, paper).entries.entries()) {
         // Long enough for a long dash and its gap.
         out.push(`<path d="M${number(x)} ${number(y)}h${number(text * 2.4)}" stroke="${escape(colour(line))}" stroke-width="${LINE}"${dashed(dash(index))}/>`);
-        out.push(`<text x="${number(x + text * 3)}" y="${number(y + text * 0.35)}">${escape(line.name)}</text>`);
+        out.push(`<text x="${number(x + text * 3)}" y="${number(y + text * 0.35)}">${escape(named(line))}</text>`);
     }
     out.push(`</svg>`);
     return out.join("\n");

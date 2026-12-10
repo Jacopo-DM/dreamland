@@ -522,7 +522,11 @@ How the parts follow the look:
   missing value is ruby's #D55E00. Each line also has its own dash, by its place in
   the plot: solid, dashed, dotted, dash-dot and long dash, on the page, in its legend
   and on paper, because colour alone fails in grey print and for a reader who cannot
-  tell two hues apart. The browser keeps the size for each plot, as it
+  tell two hues apart. A line with a band must say what the band shows, in
+  `PlotLine(band=...)`, such as "min to max of 5 seeds", because a reader cannot tell a
+  standard deviation from a range by its look. The user chose to make it required
+  (2026-12-10). The footer under the plot shows it, and so does the figure's legend,
+  after the line's name. The browser keeps the size for each plot, as it
   keeps the menu's other changes. Below the size, the save menu has the settings of the
   gear's menu too, the scale, the bounds and the colours, because the user wanted to
   set the figure in one place (2026-12-10). They are the same settings, so a change

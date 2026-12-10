@@ -273,6 +273,7 @@ class Gallery(LocalApp):
                         (21, 24, 23, 28, 31, 30),
                         low=(18, 21, 20, 25, 27, 26),
                         high=(24, 27, 26, 31, 35, 34),
+                        band="slowest to fastest day",
                     ),
                     PlotLine("Anna", (30, 29, 32, 31, 33, 34)),
                 ),

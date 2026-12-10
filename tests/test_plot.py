@@ -41,7 +41,11 @@ def loss() -> Plot:
         [1, 2, 3, 4],
         [
             PlotLine(
-                "train", [4, 2, 1, 0.5], low=[3, 1, 0.5, 0.2], high=[5, 3, 2, 1]
+                "train",
+                [4, 2, 1, 0.5],
+                low=[3, 1, 0.5, 0.2],
+                high=[5, 3, 2, 1],
+                band="spread",
             ),
             PlotLine("change", [-1, -0.5, -0.25, -0.1], colour="ruby"),
         ],
@@ -79,7 +83,9 @@ def test_fields() -> None:
         ),
         (
             lambda: Plot(
-                "P", [1, 2], [PlotLine("a", [1, 2], low=[1], high=[2, 3])]
+                "P",
+                [1, 2],
+                [PlotLine("a", [1, 2], low=[1], high=[2, 3], band="b")],
             ),
             "The line 'a' of the plot 'P' needs one value for each x",
         ),
@@ -90,8 +96,20 @@ def test_fields() -> None:
             "The plot 'P' has two lines of the same name",
         ),
         (
-            lambda: PlotLine("a", [1, 2], low=[0, 1]),
-            "The line 'a' needs both low and high, or neither",
+            lambda: PlotLine("a", [1, 2], low=[0, 1], band="b"),
+            "The line 'a' needs low, high and band",
+        ),
+        (
+            lambda: PlotLine("a", [1, 2], low=[0, 1], high=[1, 2]),
+            "The line 'a' needs low, high and band",
+        ),
+        (
+            lambda: PlotLine("a", [1, 2], low=[0, 1], high=[1, 2], band=""),
+            "The line 'a' needs low, high and band",
+        ),
+        (
+            lambda: PlotLine("a", [1, 2], band="b"),
+            "The line 'a' needs low, high and band",
         ),
     ],
 )
@@ -121,7 +139,9 @@ def test_wrong_types(make: object) -> None:
 def test_missing() -> None:
     """NaN, inf and None are missing values."""
     nan, inf = float("nan"), float("inf")
-    line = PlotLine("a", [1, nan, inf, None], low=[0, nan, 0, 0], high=[2] * 4)
+    line = PlotLine(
+        "a", [1, nan, inf, None], low=[0, nan, 0, 0], high=[2] * 4, band="b"
+    )
     assert line.values == (1.0, None, None, None)
     assert line.band == ((0.0, None, 0.0, 0.0), (2.0, 2.0, 2.0, 2.0))
     plot = Plot("P", [1, 2], [PlotLine("a", [None, 2])], scale="log")
@@ -189,8 +209,8 @@ def test_draws(browser: str, tmp_path: Path) -> None:
         await expect(legend).to_have_text(
             "epoch 1 train 4 change -1", use_inner_text=True
         )
-        await expect(plot.locator("footer")).to_contain_text(
-            "linear scale · shaded: the band of each line"
+        await expect(plot.locator("footer > span")).to_have_text(
+            "linear scale · shaded: spread (train)"
         )
 
     run(browser, tmp_path, build, check)
@@ -525,7 +545,7 @@ def test_png(browser: str, tmp_path: Path) -> None:
         svg = await preview(tab)
         assert 'width="89mm" height="60mm"' in svg
         assert 'font-family="Helvetica, Arial, sans-serif"' in svg
-        for text in ("epoch", "loss", "train", "change"):
+        for text in ("epoch", "loss", "train (shaded: spread)", "change"):
             assert f">{text}</text>" in svg
         # Okabe and Ito's colours for the first accent and for ruby.
         assert 'stroke="#CC79A7"' in svg
@@ -576,7 +596,11 @@ def quoted(_: Sample) -> list[Part | tuple[Part, ...]]:
         The page's parts.
     """
     line = PlotLine(
-        'rate, "fast"', [1, float("nan"), 0.5], low=[0, 0, 0], high=[2, 2, 1]
+        'rate, "fast"',
+        [1, float("nan"), 0.5],
+        low=[0, 0, 0],
+        high=[2, 2, 1],
+        band="range",
     )
     return [
         Section("S", Plot("Loss", [1, 2, 3], [line, PlotLine("b", [3, 2, 1])]))

@@ -92,6 +92,7 @@ class Experiment(LocalApp):
                             run.loss,
                             low=loss_low,
                             high=loss_high,
+                            band=f"min to max of {SEEDS} seeds",
                         )
                     ],
                     x_label="epoch",
@@ -107,6 +108,7 @@ class Experiment(LocalApp):
                             run.reward,
                             low=reward_low,
                             high=reward_high,
+                            band=f"min to max of {SEEDS} seeds",
                             colour="emerald",
                         )
                     ],

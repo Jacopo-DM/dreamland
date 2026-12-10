@@ -615,8 +615,9 @@ BarChart("Pages", {"Dune": 412, "Emma": 474, "Ulysses": 730})
 Lines of measured numbers over a numeric x axis, which can change.
 
 The user can zoom in, read the values under the pointer, change the
-scale, the bounds and the colours in the chart's menu, and save it as a
-PNG for a paper. The browser keeps what the user changed.
+scale, the bounds and the colours in the chart's menu, and save it for a
+paper as PNG or SVG, or its values as CSV. The browser keeps what the
+user changed.
 
 *   `x` holds the x values, in ascending order, such as epochs or seconds.
 *   `scale` spaces the y axis: "linear", "log" or "symlog", which also
@@ -635,6 +636,7 @@ Plot(
             (21, 24, 23, 28, 31, 30),
             low=(18, 21, 20, 25, 27, 26),
             high=(24, 27, 26, 31, 35, 34),
+            band="slowest to fastest day",
         ),
         PlotLine("Anna", (30, 29, 32, 31, 33, 34)),
     ),
@@ -652,7 +654,10 @@ One line of a `Plot`.
 *   `values` has one value for each x of the plot. None, NaN and inf are
     missing values, which leave a gap marked with a red X.
 *   `low` and `high`, if given, are the edges of a shaded band around the
-    line, such as the spread over several runs.
+    line, such as the spread over several runs. `band` then says what the
+    band shows, such as "min to max of 5 seeds", because a reader cannot
+    tell a standard deviation from a range by its look. The plot shows it
+    on the page and in the saved figure.
 *   `colour` names an accent colour. Without it, the line gets the next one.
 
 The example of [Plot](#plot) has one.

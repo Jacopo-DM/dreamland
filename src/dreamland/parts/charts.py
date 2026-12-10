@@ -154,34 +154,46 @@ class PlotLine(Part):
     *   `values` has one value for each x of the plot. None, NaN and inf are
         missing values, which leave a gap marked with a red X.
     *   `low` and `high`, if given, are the edges of a shaded band around the
-        line, such as the spread over several runs.
+        line, such as the spread over several runs. `band` then says what the
+        band shows, such as "min to max of 5 seeds", because a reader cannot
+        tell a standard deviation from a range by its look. The plot shows it
+        on the page and in the saved figure.
     *   `colour` names an accent colour. Without it, the line gets the next one.
     """
 
     name: str
     values: tuple[Reading, ...]
     band: tuple[tuple[Reading, ...], tuple[Reading, ...]] | None
+    band_label: str | None
     colour: Accent | None
 
-    def __init__(
+    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
         self,
         name: str,
         values: Iterable[float | None],
         *,
         low: Iterable[float | None] | None = None,
         high: Iterable[float | None] | None = None,
+        band: str | None = None,
         colour: Accent | None = None,
     ) -> None:
-        if (low is None) != (high is None):
-            message = f"The line {name!r} needs both low and high, or neither"
+        if len({low is None, high is None, not band}) > 1:
+            message = (
+                f"The line {name!r} needs low, high and band, the text that"
+                " says what the band shows, or none of them"
+            )
             raise ValueError(message)
-        band = (
+        edges = (
             None
             if low is None or high is None
             else (_readings(low), _readings(high))
         )
         super().__init__(
-            name=name, values=_readings(values), band=band, colour=colour
+            name=name,
+            values=_readings(values),
+            band=edges,
+            band_label=band or None,
+            colour=colour,
         )
 
 
@@ -189,8 +201,9 @@ class Plot(Part):
     """Lines of measured numbers over a numeric x axis, which can change.
 
     The user can zoom in, read the values under the pointer, change the
-    scale, the bounds and the colours in the chart's menu, and save it as a
-    PNG for a paper. The browser keeps what the user changed.
+    scale, the bounds and the colours in the chart's menu, and save it for a
+    paper as PNG or SVG, or its values as CSV. The browser keeps what the
+    user changed.
 
     *   `x` holds the x values, in ascending order, such as epochs or seconds.
     *   `scale` spaces the y axis: "linear", "log" or "symlog", which also

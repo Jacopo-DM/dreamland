@@ -223,6 +223,8 @@ export interface PlotLine {
     // null where the measurement is missing.
     values: (number | null)[];
     band: [low: (number | null)[], high: (number | null)[]] | null;
+    // What the band shows, such as "min to max of 5 seeds", given with the band.
+    band_label: string | null;
     colour: "purple" | "blue" | "emerald" | "gold" | "ruby" | null;
 }
 
