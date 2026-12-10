@@ -108,5 +108,6 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `docs/logo.png`: the logo at the top of `README.md`.
 - `docs/data_errors/`: screenshots of the to-do app when it cannot read or save its data.
 - `docs/parts.md`: all parts, each with an example and its picture from `docs/gallery/`.
+- `docs/conf.py`, `docs/index.md`, `docs/reference.md` and `docs/_templates/`: the Sphinx site, with `index.md` as its start page, `parts.md` and one reference page per module in `docs/api/`, which the build writes and git ignores. `.github/workflows/docs.yml` builds it and publishes it to GitHub Pages.
 - `docs/looks.html`: the built-in look on a sample app. `docs/picture.html`: the
   example picture that the look's 3D effect follows.
