@@ -524,6 +524,9 @@ def test_png(browser: str, tmp_path: Path) -> None:
         assert 'font-family="Helvetica, Arial, sans-serif"' in svg
         for text in ("epoch", "loss", "train", "change"):
             assert f">{text}</text>" in svg
+        # Okabe and Ito's colours for the first accent and for ruby.
+        assert 'stroke="#CC79A7"' in svg
+        assert 'stroke="#D55E00"' in svg
         await expect(menu).to_contain_text("2102 by 1417 pixels, at 600 dpi")
         async with tab.expect_download() as waiting:
             await menu.get_by_role("button", name="Download PNG").click()
@@ -605,6 +608,26 @@ def test_csv(browser: str, tmp_path: Path) -> None:
         ]
 
     run(browser, tmp_path, quoted, check)
+
+
+@in_each_browser
+def test_printed_colours(browser: str, tmp_path: Path) -> None:
+    """An accent picked in the menu is printed, and a typed colour stays."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        settings = tab.get_by_role("group", name="Settings of Loss")
+        # The first row of swatches is that of train.
+        await settings.get_by_role("button", name="blue").first.click()
+        await settings.get_by_label("Any colour for change").fill("#123456")
+        await tab.keyboard.press("Escape")
+        await tab.get_by_role("button", name="Save Loss").click()
+        svg = await preview(tab)
+        assert 'stroke="#0072B2"' in svg
+        assert 'stroke="#123456"' in svg
+        assert 'stroke="#CC79A7"' not in svg
+
+    run(browser, tmp_path, build, check)
 
 
 @in_each_browser

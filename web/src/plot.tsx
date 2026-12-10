@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { figureSvg, FONT, isPaper, legend, PAPER, type Paper, points } from "./figure";
+import { figureSvg, FONT, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
@@ -226,8 +226,13 @@ export function PlotView({ part }: { part: Plot }) {
         if (!typed) setVersion((count) => count + 1);
     };
     const colour = (line: PlotLine) => shown.colours[line.name]!;
-    // The figure is on white, so light colours are darkened, by a factor picked by eye.
-    const darker = (line: PlotLine) => `#${[1, 3, 5].map((at) => Math.round(parseInt(colour(line).slice(at, at + 2), 16) * 0.62).toString(16).padStart(2, "0")).join("")}`;
+    // On paper an accent, also one picked in the menu, has its printed colour. A colour that the user typed stays as typed.
+    const paperColours = Object.fromEntries(part.lines.map((line, index) => {
+        const kept = changes.colours?.[line.name];
+        const accent = kept === undefined ? named(line, index) : ACCENTS.find((one) => themed(one) === kept);
+        return [line.name, accent === undefined ? kept! : PRINTED[accent]];
+    }));
+    const printed = (line: PlotLine) => paperColours[line.name]!;
     // What needs a new chart: anything but the values and the bounds.
     const shape = JSON.stringify([part.lines.map((line) => [line.name, line.band !== null]), part.x_label, part.y_label, shown.scale, shown.colours, look]);
 
@@ -289,7 +294,7 @@ export function PlotView({ part }: { part: Plot }) {
                     lines={(close) => (
                         <SaveMenu
                             key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)}
-                            draw={(paper, outer) => figure(part, shown, darker, themed("ruby"), paper, outer)}
+                            draw={(paper, outer) => figure(part, shown, printed, PRINTED.ruby, paper, outer)}
                             change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close}
                         />
                     )}

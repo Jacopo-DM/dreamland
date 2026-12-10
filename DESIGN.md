@@ -512,10 +512,15 @@ How the parts follow the look:
   and a high column for each band, with an empty cell for a missing value. The figure's
   text is Helvetica, or Arial where Helvetica is missing, the fonts that journals ask
   for. The figure is white, with
-  the axis titles and the names of the lines above the plot, and no glow. Each
-  colour's red, green and blue are multiplied by 0.62, a value picked by eye, so that
-  light accents stay readable on white. The browser keeps the size for each plot, as
-  it keeps the menu's other changes.
+  the axis titles and the names of the lines above the plot, and no glow. Its colours
+  are Okabe and Ito's, the same in every look: purple is #CC79A7, gold #E69F00, ruby
+  #D55E00, blue #0072B2 and emerald #009E73. The look's own colours came out almost
+  black from a light look, and two of them looked alike to a reader without red-green
+  vision. An accent that the user picked in the menu gets its printed colour too, but
+  a colour that the user typed stays as typed. The menu keeps a picked accent as the
+  look's hex value, so an accent picked in another look counts as typed. The X of a
+  missing value is ruby's #D55E00. The browser keeps the size for each plot, as it
+  keeps the menu's other changes.
 
 ### Times, durations and counts
 

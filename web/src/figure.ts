@@ -40,6 +40,9 @@ export const pixels = (paper: Paper): [number, number] => points(paper).map((siz
 
 // The fonts that journals ask for. Arial stands in where Helvetica is missing, as on Windows.
 export const FONT = "Helvetica, Arial, sans-serif";
+// Okabe and Ito's colours, which readers with each kind of colour blindness tell apart, and which differ in
+// grey too, for the accent that each stands for. A figure has them in every look, because it goes on white paper.
+export const PRINTED = { purple: "#CC79A7", gold: "#E69F00", ruby: "#D55E00", blue: "#0072B2", emerald: "#009E73" } as const;
 const INK = "#222222";
 const GRID = "#dddddd";
 // The thinnest lines that print reliably: 0.25 pt for a light grid, 0.5 pt for ink.
