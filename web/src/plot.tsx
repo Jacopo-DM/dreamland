@@ -288,8 +288,8 @@ interface Menu {
     reset: () => void;
 }
 
-// A number, or the start of one as it is typed: "-", "1.", "2e-".
-const NUMBER_SO_FAR = /^[-+]?(\d+\.?\d*|\.\d*)?([eE][-+]?\d*)?$/;
+// The characters that a number can have, such as "-1.5e3".
+const NUMBER_KEYS = /^[-+.\deE]*$/;
 
 function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
     const canLog = positive(part);
@@ -297,24 +297,22 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
     const scaleButton = (scale: Scale, name: string, enabled = true) => (
         <button type="button" aria-pressed={shown.scale === scale} disabled={!enabled} onClick={() => change({ scale, y: undefined })}>{name}</button>
     );
-    // A text field, because Safari lets any word into a number field. What could not become a number is undone.
+    // Safari lets any word into a number field, so a key or a paste that is not part of a number is refused.
     const bound = (axis: "x" | "y", end: 0 | 1) => (
         <input
-            type="text" className="bound" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
+            type="number" step="any" className="bound" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
             defaultValue={limits[axis][end] ?? ""}
+            onBeforeInput={(event) => {
+                if (!NUMBER_KEYS.test(event.data)) event.preventDefault();
+            }}
+            onPaste={(event) => {
+                if (!NUMBER_KEYS.test(event.clipboardData.getData("text"))) event.preventDefault();
+            }}
             onChange={(event) => {
-                const field = event.target;
-                const text = field.value.trim();
-                if (!NUMBER_SO_FAR.test(text)) {
-                    field.value = field.dataset.last ?? String(limits[axis][end] ?? "");
-                    return;
-                }
-                field.dataset.last = field.value;
-                const number = Number(text);
-                // A start such as "-" or "1e" waits for the rest of the number.
-                if (text !== "" && !Number.isFinite(number)) return;
+                // A start such as "-" or "1e" is not a number yet, and waits for the rest.
+                if (event.target.validity.badInput) return;
                 const bounds: Bounds = [...limits[axis]];
-                bounds[end] = text === "" ? null : number;
+                bounds[end] = event.target.value === "" ? null : Number(event.target.value);
                 change({ [axis]: bounds }, true);
             }}
         />
