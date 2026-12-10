@@ -1,0 +1,100 @@
+// The menu of a plot that saves its figure for a paper, and shows it first.
+
+import { useEffect, useState } from "react";
+
+import { DPI, figurePng, HEIGHTS, type Paper, pixels, TEXTS, WIDTHS } from "./figure";
+
+interface Save {
+    label: string;
+    open: boolean;
+    paper: Paper;
+    // Changes when the plot does, so that the figure is drawn again.
+    shape: string;
+    // The SVG of the figure, with the width and height that it says it has.
+    draw: (paper: Paper, outer: [string, string]) => Promise<string>;
+    change: (paper: Paper, typed?: boolean) => void;
+    fail: (problem: string) => void;
+    close: () => void;
+}
+
+/** What Save downloads, shown before it does, with the size of the figure. */
+export function SaveMenu({ label, open, paper, shape, draw, change, fail, close }: Save) {
+    const [svg, setSvg] = useState("");
+    const preview = useObjectUrl(svg, "image/svg+xml");
+    // The figure follows the values while the menu is open.
+    useEffect(() => {
+        if (!open) return;
+        let current = true;
+        draw(paper, [`${paper.width}mm`, `${paper.height}mm`]).then((made) => {
+            if (current) setSvg(made);
+        }, (error: unknown) => {
+            if (!(error instanceof Error)) throw error;
+            fail(`The figure of ${label} could not be drawn: ${error.message}`);
+        });
+        return () => {
+            current = false;
+        };
+    }, [open, shape, JSON.stringify(paper)]);
+    const [across, down] = pixels(paper);
+    const number = (key: "height" | "text", { low, high }: { low: number; high: number }, name: string) => (
+        <input
+            type="number" min={low} max={high} step="any" className="bound" aria-label={name} defaultValue={paper[key]}
+            onChange={(event) => {
+                const value = Number(event.target.value);
+                if (event.target.value !== "" && value >= low && value <= high) change({ ...paper, [key]: value }, true);
+            }}
+        />
+    );
+    return (
+        <div className="plot-menu plot-save-menu">
+            <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
+            <div className="row">
+                <span>Width</span>
+                <div className="scale-choice">
+                    {WIDTHS.map((width) => (
+                        <button type="button" key={width} aria-pressed={paper.width === width} onClick={() => change({ ...paper, width })}>
+                            {width === 89 ? "1 column" : "2 columns"} ({width} mm)
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <div className="row"><span>Height, mm</span>{number("height", HEIGHTS, "Height in millimetres")}</div>
+            <div className="row"><span>Text, pt</span>{number("text", TEXTS, "Text size in points")}</div>
+            <p>A PNG of {across} by {down} pixels, at {DPI} dpi.</p>
+            <div className="row end">
+                <button type="button" disabled={svg === ""} onClick={() => {
+                    // Drawn again at its size in pixels, because a browser may draw an SVG at its own size and then stretch it.
+                    draw(paper, [`${across}px`, `${down}px`]).then((sized) => figurePng(sized, paper)).then((png) => {
+                        download(png, `${label}.png`);
+                        close();
+                    }, (error: unknown) => {
+                        if (!(error instanceof Error)) throw error;
+                        fail(`The PNG of ${label} could not be made: ${error.message}`);
+                    });
+                }}>Download PNG</button>
+                <button type="button" onClick={close}>Close</button>
+            </div>
+        </div>
+    );
+}
+
+/** An address for the text as a file, which the browser forgets when the text changes. */
+function useObjectUrl(text: string, type: string): string {
+    const [address, setAddress] = useState("");
+    useEffect(() => {
+        if (text === "") return;
+        const made = URL.createObjectURL(new Blob([text], { type }));
+        setAddress(made);
+        return () => URL.revokeObjectURL(made);
+    }, [text]);
+    return address;
+}
+
+function download(file: Blob, name: string) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = name;
+    link.click();
+    // The browser may start to read it only after a while.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}

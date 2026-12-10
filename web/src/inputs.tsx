@@ -11,9 +11,11 @@ interface Popup {
     face: ReactNode;
     className?: string;
     lines: (close: () => void) => ReactNode;
+    /** Told when it opens and closes, for a popup whose lines are costly to keep up while it is closed. */
+    onToggle?: (open: boolean) => void;
 }
 
-export function PopupView({ label, face, className, lines }: Popup) {
+export function PopupView({ label, face, className, lines, onToggle }: Popup) {
     const id = useId();
     const opener = useRef<HTMLButtonElement>(null);
     const box = useRef<HTMLDivElement>(null);
@@ -38,6 +40,7 @@ export function PopupView({ label, face, className, lines }: Popup) {
                 className="menu" id={id} popover="auto" ref={box} role="group" aria-label={label}
                 onToggle={(event) => {
                     if (event.newState === "open") place();
+                    onToggle?.(event.newState === "open");
                 }}
             >
                 {lines(() => box.current?.hidePopover())}

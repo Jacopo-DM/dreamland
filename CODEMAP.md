@@ -60,14 +60,16 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `page.tsx` (276 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `code.tsx`, `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
 - `switch.tsx` (81 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (404 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `plot.tsx` and `types.ts`.
-- `inputs.tsx` (320 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
+- `inputs.tsx` (323 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
-- `plot.tsx` (451 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, the red X of a missing value, and Save PNG. It uses `inputs.tsx`, `store.ts` and `types.ts`.
+- `plot.tsx` (423 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
+- `save.tsx` (100 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it. It uses `figure.ts`.
+- `figure.ts` (220 lines) draws the figure of a plot for a paper as SVG, in points, at the size that the user chose, and makes the PNG from it. It uses `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
 - `types.ts` (401 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
-- `look/` is the look, in seven files with 1112 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
+- `look/` is the look, in seven files with 1124 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
 - `main.tsx` uses `computer.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
 
 ## Where languages and programs meet

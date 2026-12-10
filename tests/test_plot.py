@@ -18,6 +18,9 @@ from dreamland import LocalApp, Part, Plot, PlotLine, Section, session
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 
+# The resolution of a saved figure, which most journals want for line art.
+DPI = 600
+
 finite = st.floats(allow_nan=False, allow_infinity=False, width=32)
 
 
@@ -473,18 +476,93 @@ def test_unreadable(browser: str, tmp_path: Path, kept: str) -> None:
     run(browser, tmp_path, build, check)
 
 
+def png_dpi(path: Path) -> int:
+    """Read the dpi from the pHYs chunk right after a PNG's header.
+
+    Returns
+    -------
+    int
+        The dots per inch, the same across and down.
+    """
+    data = path.read_bytes()
+    assert data[37:41] == b"pHYs"
+    across, down, unit = struct.unpack(">IIB", data[41:50])
+    assert (down, unit) == (across, 1)
+    per_metre: int = across
+    return round(per_metre * 0.0254)
+
+
+async def preview(tab: Tab) -> str:
+    """Read the SVG that the save menu of the plot Loss shows.
+
+    Returns
+    -------
+    str
+        The SVG.
+    """
+    menu = tab.get_by_role("group", name="Save Loss")
+    image = menu.get_by_role("img")
+    await expect(image).to_be_visible()
+    address = await image.get_attribute("src")
+    text = await tab.evaluate(
+        "async (address) => await (await fetch(address)).text()", address
+    )
+    assert isinstance(text, str)
+    return text
+
+
 @in_each_browser
 def test_png(browser: str, tmp_path: Path) -> None:
-    """Save PNG gives a picture of 1920 by 1140 pixels, named for the plot."""
+    """Save shows the figure, then downloads it 89 mm wide at 600 dpi."""
 
     async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        svg = await preview(tab)
+        assert 'width="89mm" height="60mm"' in svg
+        for text in ("epoch", "loss", "train", "change"):
+            assert f">{text}</text>" in svg
+        await expect(menu).to_contain_text("2102 by 1417 pixels, at 600 dpi")
         async with tab.expect_download() as waiting:
-            await tab.get_by_role("button", name="Save PNG").click()
+            await menu.get_by_role("button", name="Download PNG").click()
         saved = await waiting.value
         assert saved.suggested_filename == "Loss.png"
         path = tmp_path / "Loss.png"
         await saved.save_as(path)
-        assert png_size(path) == (1920, 1140)
+        assert png_size(path) == (2102, 1417)
+        assert png_dpi(path) == DPI
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_paper_kept(browser: str, tmp_path: Path) -> None:
+    """The size of the saved figure stays after a reload, until Reset."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        await menu.get_by_role("button", name="2 columns (183 mm)").click()
+        await menu.get_by_label("Height in millimetres").fill("80")
+        # Outside the range, which the figure leaves out.
+        await menu.get_by_label("Text size in points").fill("3")
+        await expect(menu).to_contain_text("4323 by 1890 pixels")
+        assert 'width="183mm" height="80mm"' in await preview(tab)
+        await tab.reload()
+        await tab.get_by_role("button", name="Save Loss").click()
+        await expect(menu).to_contain_text("4323 by 1890 pixels")
+        assert 'font-size="7"' in await preview(tab)
+        await menu.get_by_role("button", name="Close").click()
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        settings = tab.get_by_role("group", name="Settings of Loss")
+        await settings.get_by_role(
+            "button", name="Reset to the app's settings"
+        ).click()
+        await tab.get_by_role("button", name="Save Loss").click()
+        await expect(menu).to_contain_text("2102 by 1417 pixels")
+        await expect(menu.get_by_label("Height in millimetres")).to_have_value(
+            "60"
+        )
 
     run(browser, tmp_path, build, check)
 

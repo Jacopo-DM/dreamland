@@ -497,10 +497,19 @@ How the parts follow the look:
   and says so in a message with a Dismiss button, and shows the app's settings. One
   bad entry in `localStorage` used to leave the whole page blank. The user chose this
   on 2026-12-10.
-- The PNG that Save PNG makes is the same in every look, because it goes into a paper:
-  640 by 380 at three times the pixels, so 1920 by 1140, white, with the axis titles
-  and a legend, no glow. Each colour's red, green and blue are multiplied by 0.62, a
-  value picked by eye, so that light accents stay readable on white.
+- Save opens a menu that shows the figure for a paper before it downloads it, because
+  the user wanted to see what they get and change it first (2026-12-10). The figure
+  is drawn at the width a journal prints it, one column (89 mm) or two (183 mm), with
+  a height of 30 to 170 mm and text of 5 to 10 points, 7 at first. Drawn at its final
+  size, nothing in it is shrunk later. Its lines follow the thinnest that print
+  reliably: 1 pt for data, 0.5 pt for axes and ticks, 0.25 pt for the grid. It is the
+  same on every screen, because `figure.ts` draws it as SVG in points, with the ticks
+  that uPlot chose, and the PNG is that SVG at 600 dpi, which the PNG records in a
+  `pHYs` chunk so that it opens at its size in millimetres. The figure is white, with
+  the axis titles and the names of the lines above the plot, and no glow. Each
+  colour's red, green and blue are multiplied by 0.62, a value picked by eye, so that
+  light accents stay readable on white. The browser keeps the size for each plot, as
+  it keeps the menu's other changes.
 
 ### Times, durations and counts
 
@@ -606,9 +615,14 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
   Formatting `null` as a number printed 0 for each, a column of zeros. uPlot also
   turns each series' `stroke` into a function, so the legend cannot read the colour
   back, and `plot.tsx` copies the colours of the legend's marks before uPlot does that.
-- uPlot sizes and draws its canvas after `new uPlot()` has returned. So Save PNG reads
-  the canvas in uPlot's `draw` hook. Read straight after `new uPlot()`, the PNG was
-  300 by 150 pixels, the size of a canvas that has not been sized yet.
+- uPlot lays out a chart after `new uPlot()` has returned. So the figure for a paper
+  reads the chart in uPlot's `draw` hook. Read straight after `new uPlot()`, the
+  canvas was 300 by 150 pixels, the size of one that has not been sized yet. The figure
+  also reads the ticks from `_splits` and `_values`, fields of each axis that uPlot's
+  types leave out, so a new version of uPlot may move them.
+- A browser may draw an SVG picture at the size that the SVG gives and then stretch
+  it. So the PNG is drawn from a copy of the SVG whose size is given in pixels, not in
+  millimetres.
 - A Playwright screenshot with `clip` leaves out what is below the window. So
   `tests/parts_page.py` passes `full_page=True` with its clip, for every part but
   `Frame`. The plot at the end of the Numbers card in `examples/gallery.py` needed it.

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
+import { figureSvg, isPaper, legend, PAPER, type Paper, points } from "./figure";
 import { PopupView, Problem } from "./inputs";
+import { SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
 import { type Plot, type PlotLine, type Scale } from "./types";
 
@@ -15,6 +17,7 @@ interface Changes {
     x?: Bounds;
     y?: Bounds;
     colours?: Record<string, string>;
+    paper?: Paper;
 }
 
 interface Shown {
@@ -60,12 +63,12 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 function isChanges(read: unknown): read is Changes {
     if (typeof read !== "object" || read === null || Array.isArray(read)) return false;
-    const { scale, x, y, colours, ...rest } = read as Record<string, unknown>;
+    const { scale, x, y, colours, paper, ...rest } = read as Record<string, unknown>;
     const bounds = (value: unknown) =>
         value === undefined || (Array.isArray(value) && value.length === 2 && value.every((end) => end === null || typeof end === "number"));
     return Object.keys(rest).length === 0
         && (scale === undefined || scale === "linear" || scale === "log" || scale === "symlog")
-        && bounds(x) && bounds(y)
+        && bounds(x) && bounds(y) && (paper === undefined || isPaper(paper))
         && (colours === undefined || (typeof colours === "object" && colours !== null && !Array.isArray(colours)
             && Object.values(colours).every((colour) => typeof colour === "string" && HEX.test(colour))));
 }
@@ -198,6 +201,8 @@ export function PlotView({ part }: { part: Plot }) {
     const [zoom, setZoom] = useState<Bounds | null>(null);
     // Counts the changes that did not come from typing, so the menu's fields show them.
     const [version, setVersion] = useState(0);
+    // The figure is drawn only while the save menu is open.
+    const [saving, setSaving] = useState(false);
     // The colours of the look, read again when the user changes it.
     const look = useSyncExternalStore(subscribeLook, () => `${readLook()} ${readSize()}`);
     const themed = (accent: string) => getComputedStyle(box.current ?? document.documentElement).getPropertyValue(variable(accent)).trim();
@@ -221,6 +226,8 @@ export function PlotView({ part }: { part: Plot }) {
         if (!typed) setVersion((count) => count + 1);
     };
     const colour = (line: PlotLine) => shown.colours[line.name]!;
+    // The figure is on white, so light colours are darkened, by a factor picked by eye.
+    const darker = (line: PlotLine) => `#${[1, 3, 5].map((at) => Math.round(parseInt(colour(line).slice(at, at + 2), 16) * 0.62).toString(16).padStart(2, "0")).join("")}`;
     // What needs a new chart: anything but the values and the bounds.
     const shape = JSON.stringify([part.lines.map((line) => [line.name, line.band !== null]), part.x_label, part.y_label, shown.scale, shown.colours, look]);
 
@@ -268,6 +275,8 @@ export function PlotView({ part }: { part: Plot }) {
                         writeChanges(part.label, {});
                         setChanges({});
                         setZoom(null);
+                        // So that the fields of both menus show the app's settings.
+                        setVersion((count) => count + 1);
                     }} />}
                 />
             </figcaption>
@@ -275,7 +284,16 @@ export function PlotView({ part }: { part: Plot }) {
             <div className="plot-chart" ref={box} />
             <footer>
                 <span>{shown.scale} scale{part.lines.some((line) => line.band !== null) ? " · shaded: the band of each line" : ""}</span>
-                <button type="button" onClick={() => savePng(part, shown, colour, themed("ruby"), setProblem)}>Save PNG</button>
+                <PopupView
+                    label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving}
+                    lines={(close) => (
+                        <SaveMenu
+                            key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])}
+                            draw={(paper, outer) => figure(part, shown, darker, themed("ruby"), paper, outer)}
+                            change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close}
+                        />
+                    )}
+                />
             </footer>
         </figure>
     );
@@ -373,79 +391,33 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
     );
 }
 
-// A figure for a paper: 1920 by 1140 pixels, white, with the axis titles and a legend, and no glow.
-const PAPER = { width: 640, height: 380, scale: 3 };
-
-function savePng(part: Plot, shown: Shown, colour: (line: PlotLine) => string, gap: string, fail: (problem: string) => void) {
-    // uPlot draws at the screen's pixel ratio, so the sizes make up for it.
-    const grow = PAPER.scale / devicePixelRatio;
-    const font = 13 * grow;
-    const darker = (line: PlotLine) => `#${[1, 3, 5].map((at) => Math.round(parseInt(colour(line).slice(at, at + 2), 16) * 0.62).toString(16).padStart(2, "0")).join("")}`;
+/** The SVG of the plot at the size of the paper, laid out by uPlot in points, off the page. */
+function figure(part: Plot, shown: Shown, colour: (line: PlotLine) => string, gap: string, paper: Paper, outer: [string, string]): Promise<string> {
     const holder = document.createElement("div");
     holder.style.cssText = "position: fixed; left: -100000px; top: 0";
     document.body.append(holder);
-    const style = { text: "#222222", grid: "rgba(0, 0, 0, .12)", gap, font, paper: true };
-    const settings = options(part, shown, darker, style, [PAPER.width * grow, PAPER.height * grow]);
-    settings.hooks = {
-        drawClear: [(drawn) => {
-            drawn.ctx.fillStyle = "#ffffff";
-            drawn.ctx.fillRect(0, 0, drawn.ctx.canvas.width, drawn.ctx.canvas.height);
-        }],
-        // uPlot sizes and draws the canvas only after it is made, so the PNG waits for the first drawing.
-        draw: [(drawn) => {
-            markGaps(drawn, part, style);
-            drawLegend(drawn, part, darker, font * devicePixelRatio);
-            download(drawn, holder, part.label, fail);
-        }],
-    };
-    try {
-        new uPlot(settings, columns(part, true), holder);
-    } catch (error) {
-        holder.remove();
-        if (!(error instanceof Error)) throw error;
-        fail(`The PNG of ${part.label} could not be drawn: ${error.message}`);
-    }
-}
-
-function download(drawn: uPlot, holder: HTMLElement, label: string, fail: (problem: string) => void) {
-    drawn.ctx.canvas.toBlob((png) => {
-        drawn.destroy();
-        holder.remove();
-        if (png === null) {
-            fail(`The browser could not make a PNG of ${label}.`);
-            return;
+    const text = paper.text;
+    const settings = options(part, shown, colour, { text: "", grid: "", gap, font: text, paper: true }, points(paper));
+    settings.padding = [legend(part, paper).height + text * 0.5, text * 1.5, 0, 0];
+    return new Promise<string>((done, fail) => {
+        // uPlot lays the chart out only after it is made, so the figure waits for the first drawing.
+        settings.hooks = {
+            draw: [(drawn) => {
+                try {
+                    done(figureSvg(drawn, part, colour, gap, paper, outer));
+                } catch (error) {
+                    fail(error);
+                } finally {
+                    drawn.destroy();
+                    holder.remove();
+                }
+            }],
+        };
+        try {
+            new uPlot(settings, columns(part, true), holder);
+        } catch (error) {
+            holder.remove();
+            fail(error);
         }
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(png);
-        link.download = `${label}.png`;
-        link.click();
-        // The browser may start to read it only after a while.
-        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
     });
-}
-
-function drawLegend(drawn: uPlot, part: Plot, colour: (line: PlotLine) => string, font: number) {
-    const { ctx, bbox } = drawn;
-    ctx.save();
-    ctx.font = `${font}px system-ui, -apple-system, sans-serif`;
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    // At the top right, on white, so that no line runs through the names.
-    const widths = part.lines.map((line) => font * 3.5 + ctx.measureText(line.name).width);
-    let x = bbox.left + bbox.width - widths.reduce((sum, width) => sum + width, 0);
-    const y = bbox.top + font;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x - font * 0.5, bbox.top + font * 0.2, bbox.left + bbox.width - x, font * 1.6);
-    for (const line of part.lines) {
-        ctx.strokeStyle = colour(line);
-        ctx.lineWidth = font / 6;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + font * 1.6, y);
-        ctx.stroke();
-        ctx.fillStyle = "#222222";
-        ctx.fillText(line.name, x + font * 2, y);
-        x += font * 3.5 + ctx.measureText(line.name).width;
-    }
-    ctx.restore();
 }

@@ -301,6 +301,14 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot-menu .bound-problem { color: var(--error); }
 
+/* The save menu shows the figure as it will be saved, which is wider than the settings. */
+.plot-save-menu { width: min(520px, calc(100vw - 40px)); }
+
+/* White, as on paper, in every look. */
+.plot-preview { min-height: 120px; background: #ffffff; border-radius: 4px; }
+
+.plot-preview img { display: block; width: 100%; height: auto; }
+
 .scale-choice { display: inline-flex; }
 
 .scale-choice > button { border-radius: 0; }
