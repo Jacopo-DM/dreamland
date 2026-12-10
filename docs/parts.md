@@ -50,7 +50,7 @@ and `self.save` one of its functions.
 - Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton)
 - Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [Field](#field)
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
-- Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart)
+- Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
 - Files: [Picture](#picture), [Frame](#frame)
 
@@ -609,6 +609,50 @@ BarChart("Pages", {"Dune": 412, "Emma": 474, "Ulysses": 730})
 ```
 
 <img src="gallery/BarChart.png" alt="BarChart" width="600">
+
+### Plot
+
+Lines of measured numbers over a numeric x axis, which can change.
+
+The user can zoom in, read the values under the pointer, change the
+scale, the bounds and the colours in the chart's menu, and save it as a
+PNG for a paper. The browser keeps what the user changed.
+
+* `x` holds the x values, in ascending order, such as epochs or seconds.
+* `log` puts the y axis on a log scale, so every value must be above 0.
+* `x_range` and `y_range` are the bounds that the plot starts with. A
+    bound that is None follows the values.
+
+```python
+Plot(
+    "Reading speed",
+    (1, 2, 3, 4, 5, 6),
+    (
+        PlotLine(
+            "Me",
+            (21, 24, 23, 28, 31, 30),
+            low=(18, 21, 20, 25, 27, 26),
+            high=(24, 27, 26, 31, 35, 34),
+        ),
+        PlotLine("Anna", (30, 29, 32, 31, 33, 34)),
+    ),
+    x_label="week",
+    y_label="pages an hour",
+)
+```
+
+<img src="gallery/Plot.png" alt="Plot" width="600">
+
+### PlotLine
+
+One line of a `Plot`.
+
+* `values` has one value for each x of the plot.
+* `low` and `high`, if given, are the edges of a shaded band around the
+    line, such as the spread over several runs.
+* `colour` names an accent colour. Without it, the line gets the next one.
+
+The example of [Plot](#plot) has one.
 
 ## Rows
 

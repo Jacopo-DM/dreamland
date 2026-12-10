@@ -18,6 +18,8 @@ from dreamland.parts.charts import (
     AreaChart,
     BarChart,
     LineChart,
+    Plot,
+    PlotLine,
     ProgressBar,
     ProgressRing,
 )
@@ -98,6 +100,8 @@ __all__ = [
     "PanelKind",
     "Part",
     "Picture",
+    "Plot",
+    "PlotLine",
     "Post",
     "ProgressBar",
     "ProgressRing",

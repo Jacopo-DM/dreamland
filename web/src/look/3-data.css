@@ -227,3 +227,85 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     .tree.tabled { grid-template-columns: none; gap: var(--gap); align-items: normal; }
     .tree.tabled > svg { display: none; }
 }
+
+/* A plot. uPlot draws on canvases, and these are the few rules of its own CSS that it needs. */
+.plot { display: grid; gap: 8px; min-width: 0; margin: 0; }
+
+.plot figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
+
+.plot-settings { display: grid; place-items: center; padding: 0; }
+
+.plot-settings svg { width: calc(20px * var(--scale)); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+
+.plot-chart { min-width: 0; }
+
+.plot footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: calc(12px * var(--scale)); }
+
+.plot .uplot, .plot .uplot * { box-sizing: border-box; }
+
+.plot .uplot { width: 100%; font: inherit; }
+
+.plot .u-wrap { position: relative; user-select: none; }
+
+.plot :is(.u-over, .u-under) { position: absolute; }
+
+.plot .u-under { overflow: hidden; }
+
+.plot .uplot canvas { display: block; position: relative; width: 100%; height: 100%; }
+
+.plot .u-axis { position: absolute; }
+
+.plot .u-legend { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 14px; margin: 4px 0 0; color: var(--muted); font-size: calc(12px * var(--scale)); font-variant-numeric: tabular-nums; }
+
+.plot .u-legend tr { display: inline-flex; align-items: center; gap: 6px; }
+
+.plot .u-legend tr.unnamed { display: none; }
+
+.plot .u-legend th { font-weight: normal; }
+
+.plot .u-legend th > * { display: inline-block; vertical-align: middle; }
+
+.plot .u-legend .u-marker { width: 14px; height: 2px; margin-right: 6px; }
+
+.plot .u-legend .u-value { color: var(--text); }
+
+.plot .u-legend .u-off > * { opacity: .3; }
+
+.plot .u-select { position: absolute; background: rgb(from var(--jewel-bright) r g b / .15); pointer-events: none; }
+
+.plot :is(.u-cursor-x, .u-cursor-y) { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform; }
+
+.plot .u-hz .u-cursor-x { height: 100%; border-right: 1px dashed var(--muted); }
+
+.plot .u-hz .u-cursor-y { display: none; }
+
+.plot .u-cursor-pt { position: absolute; top: 0; left: 0; border-radius: 50%; border: 0 solid; pointer-events: none; will-change: transform; background-clip: padding-box !important; }
+
+.plot :is(.u-axis, .u-select, .u-cursor-x, .u-cursor-y, .u-cursor-pt).u-off { display: none; }
+
+.plot-menu { display: grid; gap: 10px; width: min(330px, calc(100vw - 40px)); padding: 10px; }
+
+.plot-menu h3 { margin: 4px 0 0; color: var(--muted); font-size: calc(11px * var(--scale)); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+.plot-menu p { margin: 0; color: var(--muted); font-size: calc(11px * var(--scale)); }
+
+.plot-menu .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.plot-menu .row > span { min-width: 80px; color: var(--muted); }
+
+.plot-menu .row.end { justify-content: space-between; }
+
+.plot-menu input[type=number] { width: 84px; }
+
+.choice-of-two { display: inline-flex; }
+
+.choice-of-two > button { border-radius: 0; }
+
+.choice-of-two > button[aria-pressed=true] { background: var(--jewel); color: var(--text); }
+
+/* A plain button is at least --control high, which would make a swatch an oval. */
+.swatch { flex: none; width: 22px; min-width: 0; height: 22px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: none; }
+
+.swatch[aria-pressed=true] { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.plot-menu input[type=color] { width: 30px; height: 24px; padding: 0; border: 0; background: none; box-shadow: none; }

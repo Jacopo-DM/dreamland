@@ -36,7 +36,7 @@ export interface Search {
 
 export type Part =
     | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
-    | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | Outline | Panel | Picture | Post | ProgressBar | ProgressRing
+    | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
 interface Button {
@@ -216,6 +216,25 @@ export interface LineChart {
     label: string;
     lines: [name: string, values: number[]][];
     marks: string[];
+}
+
+export interface PlotLine {
+    name: string;
+    values: number[];
+    band: [low: number[], high: number[]] | null;
+    colour: "purple" | "blue" | "emerald" | "gold" | "ruby" | null;
+}
+
+export interface Plot {
+    part: "plot";
+    label: string;
+    x: number[];
+    lines: PlotLine[];
+    x_label: string;
+    y_label: string;
+    log: boolean;
+    x_range: [low: number | null, high: number | null];
+    y_range: [low: number | null, high: number | null];
 }
 
 export interface BarChart {

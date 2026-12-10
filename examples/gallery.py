@@ -38,6 +38,8 @@ from dreamland import (
     Panel,
     Part,
     Picture,
+    Plot,
+    PlotLine,
     Post,
     ProgressBar,
     ProgressRing,
@@ -262,6 +264,21 @@ class Gallery(LocalApp):
                 marks=("Mon", "Tue", "Wed", "Thu"),
             ),
             BarChart("Pages", {"Dune": 412, "Emma": 474, "Ulysses": 730}),
+            Plot(
+                "Reading speed",
+                (1, 2, 3, 4, 5, 6),
+                (
+                    PlotLine(
+                        "Me",
+                        (21, 24, 23, 28, 31, 30),
+                        low=(18, 21, 20, 25, 27, 26),
+                        high=(24, 27, 26, 31, 35, 34),
+                    ),
+                    PlotLine("Anna", (30, 29, 32, 31, 33, 34)),
+                ),
+                x_label="week",
+                y_label="pages an hour",
+            ),
         )
 
     def _rows(self) -> tuple[Part, ...]:

@@ -7,7 +7,7 @@ The code assumes that Python sends JSON with the fields that `types.ts` lists. I
 The code must never depend on:
 
 - one particular app
-- any npm package except React. Only the build may use others.
+- any npm package except React and uPlot. Only the build may use others.
 - a server on the internet, because an installed app must work without a network
 
 It must never change an app's data. It sends Python what the user did, Python changes the data, and the code draws the new page.

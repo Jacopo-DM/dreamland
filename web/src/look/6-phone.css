@@ -86,3 +86,12 @@
         box-shadow: 0 0 7px var(--jewel-bright);
     }
 }
+
+/* On a phone the colours of a plot's line are big enough for a finger, below its name. */
+@media (pointer: coarse) {
+    .swatch { width: 40px; height: 40px; }
+
+    .plot-menu input[type=color] { width: 44px; height: 40px; }
+
+    .plot-menu .row > span { min-width: 100%; }
+}

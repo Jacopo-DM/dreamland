@@ -67,6 +67,7 @@ INSIDE = {
     "LinkGroup": "Page",
     "Twig": "Outline",
     "Branch": "Tree",
+    "PlotLine": "Plot",
 }
 
 
@@ -177,9 +178,13 @@ async def _draw_part(part: str, card: Locator, path: Path) -> None:
     await tab.wait_for_timeout(LOAD if part in {"Frame", "Picture"} else 0)
     box = await card.bounding_box()
     assert box is not None
+    # A card can end below the window, such as the plot at the end of a long
+    # page, so the clip is on the whole page. A frame is as high as the
+    # window, and its picture shows only the top of it.
     await tab.screenshot(
         path=path,
         animations="disabled",
+        full_page=part != "Frame",
         clip={
             "x": box["x"] - AROUND,
             "y": box["y"] - AROUND,

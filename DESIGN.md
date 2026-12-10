@@ -340,6 +340,13 @@ The iPhone app is a real app, which Xcode builds and installs.
   needs no server.
 - TypeScript and React draw the parts on screen. esbuild turns them into one file,
   which ships inside the Python package, so an app made with the library needs no Node.
+- uPlot draws the `Plot`, the chart part for figures that go into a paper. It
+  adds about 60 KB, minified and not gzipped, to `dreamland.js`, which was 263 KB
+  before. It draws on a canvas, so a live plot of thousands of points stays fast, and
+  it has log scales, bands, zoom by dragging and the values under the pointer. Plotly
+  has these too, but its minified file is several megabytes, and matplotlib in Pyodide
+  would only give still pictures. Our own SVG, as in `LineChart`, would need us to
+  write log scales, bands, zoom and the hover readout ourselves.
 - Saved tasks go in the browser's own storage first.
 - Tests use pytest and Playwright. `pyproject.toml` names one exact version of Playwright,
   because each version downloads browsers of its own.
@@ -373,7 +380,11 @@ format need not be kept. The rest is proposed:
 - Keep element_51's check that text has enough contrast
   (`rust/element-51-core/src/contrast.rs` there).
 - App code gives a part a purpose and never a colour: `Button("Add",
-  kind="main")`, `kind="danger"`.
+  kind="main")`, `kind="danger"`. The one exception is the line of a `Plot`, which may
+  name one of the five accent colours of the look (purple, blue, emerald, gold and
+  ruby), such as `colour="emerald"`, so that a series keeps its hue from one figure to
+  the next. The theme still decides the exact shade of that hue. The user
+  chose this on 2026-12-10.
 
 ### Look
 
@@ -448,6 +459,18 @@ How the parts follow the look:
 - The font is Atkinson Hyperlegible Next, and that of the badges and of the counts in the sidebar is Monaco. The user chose both from pictures on 2026-12-09. Before, all of it was Verdana. Macs do not have Atkinson, so `web/` has the file, under the SIL Open Font License. Code stays monospace.
 - Badges have one height, and one width if their label has at most nine letters.
 - On the iPhone, anything to tap is at least 44 points wide and high.
+- A `Plot` reads its colours from the look's CSS variables and draws itself again when
+  the look changes. Its first line glows: a wider, faint copy of the line is drawn under it, on screen
+  only. The user can
+  change the scale, the bounds and the colours in its menu, where a colour can also be
+  any colour of the browser's picker. The browser keeps these changes in `localStorage`,
+  under the key `dreamland-plot:<app>:<label>`, where `<label>` is the plot's `label`,
+  until the user presses Reset.
+  The user chose this on 2026-12-10.
+- The PNG that Save PNG makes is the same in every look, because it goes into a paper:
+  640 by 380 at three times the pixels, so 1920 by 1140, white, with the axis titles
+  and a legend, no glow. Each colour's red, green and blue are multiplied by 0.62, a
+  value picked by eye, so that light accents stay readable on white.
 
 ### Times, durations and counts
 
@@ -548,6 +571,17 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 - For some damaged files, `plistlib.loads` raises `ExpatError`, `AttributeError`, `LookupError` or `RecursionError`, where its other errors are a `ValueError`. So `outside.py` turns all of them into a `ValueError`.
 - In Python 3.13, `Path.exists()` raises `PermissionError` for a file in a folder that the user may not open. So `_is_unreadable` in `install.py` goes by the error of `read_bytes()` instead.
 - Python stops with the app's window program, also after a crash or Force Quit, because `window.py` looks every half second whether it got a new parent process.
+- uPlot calls an axis's `values` formatter with `null` for a tick that should have no
+  label, such as most of those on a log axis, although its types say `number`.
+  Formatting `null` as a number printed 0 for each, a column of zeros. uPlot also
+  turns each series' `stroke` into a function, so the legend cannot read the colour
+  back, and `plot.tsx` copies the colours of the legend's marks before uPlot does that.
+- uPlot sizes and draws its canvas after `new uPlot()` has returned. So Save PNG reads
+  the canvas in uPlot's `draw` hook. Read straight after `new uPlot()`, the PNG was
+  300 by 150 pixels, the size of a canvas that has not been sized yet.
+- A Playwright screenshot with `clip` leaves out what is below the window. So
+  `tests/parts_page.py` passes `full_page=True` with its clip, for every part but
+  `Frame`. The plot at the end of the Numbers card in `examples/gallery.py` needed it.
 - A browser opens at most six connections to one server, and each live stream of a `LocalApp` is one. So `listen` in `web/src/computer.ts` closes the stream of a tab that
   nobody sees, and opens it again later. Without this, a seventh tab would never load.
 - While a tab waits for the answer to a click, it holds back the pages that come by themselves (`runOnComputer` in `web/src/main.tsx`). Otherwise a `Frame` would get its own change back

@@ -1,5 +1,6 @@
-"""Charts, and what shows how much is done."""
+"""Charts, plots, and what shows how much is done."""
 
+import itertools
 from collections.abc import Iterable, Mapping
 from typing import Annotated, Literal
 
@@ -122,3 +123,120 @@ class BarChart(Part):
 
     def __init__(self, label: str, bars: Mapping[str, float]) -> None:
         super().__init__(label=label, bars=tuple(bars.items()))
+
+
+# A number in a plot, which may be below 0.
+type Measured = Annotated[float, AllowInfNan(allow_inf_nan=False)]
+
+# The accent colours of the look. The theme decides their shades.
+type Accent = Literal["purple", "blue", "emerald", "gold", "ruby"]
+
+
+class PlotLine(Part):
+    """One line of a `Plot`.
+
+    * `values` has one value for each x of the plot.
+    * `low` and `high`, if given, are the edges of a shaded band around the
+        line, such as the spread over several runs.
+    * `colour` names an accent colour. Without it, the line gets the next one.
+    """
+
+    name: str
+    values: tuple[Measured, ...]
+    band: tuple[tuple[Measured, ...], tuple[Measured, ...]] | None
+    colour: Accent | None
+
+    def __init__(
+        self,
+        name: str,
+        values: Iterable[float],
+        *,
+        low: Iterable[float] | None = None,
+        high: Iterable[float] | None = None,
+        colour: Accent | None = None,
+    ) -> None:
+        if (low is None) != (high is None):
+            message = f"The line {name!r} needs both low and high, or neither"
+            raise ValueError(message)
+        band = (
+            None if low is None or high is None else (tuple(low), tuple(high))
+        )
+        super().__init__(
+            name=name, values=tuple(values), band=band, colour=colour
+        )
+
+
+class Plot(Part):
+    """Lines of measured numbers over a numeric x axis, which can change.
+
+    The user can zoom in, read the values under the pointer, change the
+    scale, the bounds and the colours in the chart's menu, and save it as a
+    PNG for a paper. The browser keeps what the user changed.
+
+    * `x` holds the x values, in ascending order, such as epochs or seconds.
+    * `log` puts the y axis on a log scale, so every value must be above 0.
+    * `x_range` and `y_range` are the bounds that the plot starts with. A
+        bound that is None follows the values.
+    """
+
+    part: Literal["plot"] = "plot"
+    label: str
+    x: tuple[Measured, ...]
+    lines: tuple[PlotLine, ...]
+    x_label: str
+    y_label: str
+    log: bool
+    x_range: tuple[Measured | None, Measured | None]
+    y_range: tuple[Measured | None, Measured | None]
+
+    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+        self,
+        label: str,
+        x: Iterable[float],
+        lines: Iterable[PlotLine],
+        *,
+        x_label: str = "",
+        y_label: str = "",
+        log: bool = False,
+        x_range: tuple[float | None, float | None] = (None, None),
+        y_range: tuple[float | None, float | None] = (None, None),
+    ) -> None:
+        xs = tuple(x)
+        given = tuple(lines)
+        _check_plot(label, xs, given, log=log)
+        super().__init__(
+            label=label,
+            x=xs,
+            lines=given,
+            x_label=x_label,
+            y_label=y_label,
+            log=log,
+            x_range=x_range,
+            y_range=y_range,
+        )
+
+
+def _check_plot(
+    label: str, x: tuple[float, ...], lines: tuple[PlotLine, ...], *, log: bool
+) -> None:
+    if any(after <= before for before, after in itertools.pairwise(x)):
+        message = f"The x values of the plot {label!r} must go up"
+        raise ValueError(message)
+    for line in lines:
+        series = (line.values, *(line.band or ()))
+        if any(len(values) != len(x) for values in series):
+            message = (
+                f"The line {line.name!r} of the plot {label!r} needs one value"
+                " for each x"
+            )
+            raise ValueError(message)
+        if log and any(value <= 0 for values in series for value in values):
+            message = (
+                f"The plot {label!r} has a log scale, so the line"
+                f" {line.name!r} needs values above 0"
+            )
+            raise ValueError(message)
+    names = [line.name for line in lines]
+    if len(set(names)) != len(names):
+        message = f"The plot {label!r} has two lines of the same name"
+        raise ValueError(message)

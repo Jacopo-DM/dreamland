@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
@@ -184,6 +185,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <div className="loading" role="status" aria-label={part.label}><i /><i /><i /></div>;
         case "line_chart":
             return <LineChartView part={part} />;
+        case "plot":
+            return <PlotView part={part} />;
         case "bar_chart":
             return <BarChartView part={part} />;
         case "table":
