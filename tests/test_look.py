@@ -616,6 +616,16 @@ OFF_CENTRE = """box => {
     return inner.x + inner.width / 2 - outer.x - outer.width / 2;
 }"""
 
+# Whether the look switch ends above the line below the title "One".
+SWITCH_ABOVE_LINE = """() => {
+    const look = document.querySelector(".look");
+    const title = [...document.querySelectorAll("h1")]
+        .find(h => h.textContent === "One");
+    if (!look || !title) return false;
+    const [a, b] = [look, title].map(x => x.getBoundingClientRect());
+    return a.bottom < b.bottom - 1;
+}"""
+
 
 @in_each_browser
 def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
@@ -760,13 +770,11 @@ def test_look_switch_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
         # The page draws the switch again after the size and the address
         # change. WebKit once found no box, likely because it measured too
         # early (G0T54).
+        # The switch is visible in the wide place too, so the test waits until
+        # it is above the line, and fails only if it never gets there.
         await expect(title).to_be_visible()
         await expect(switch).to_be_visible()
-        above = await switch.bounding_box()
-        line = await title.bounding_box()
-        assert above
-        assert line
-        assert above["y"] + above["height"] < line["y"] + line["height"] - 1
+        await tab.wait_for_function(SWITCH_ABOVE_LINE)
 
     run(browser, tmp_path, lambda _: [], check, pages)
 
