@@ -26,14 +26,14 @@ class LinkGroup(Part):
 class Sidebar(Part):
     """The app's name, and links to its pages. The link to the open one is lit.
 
-    * The groups come after the other links.
-    * The button at its top folds it into a column of icons, and the app
+    *   The groups come after the other links.
+    *   The button at its top folds it into a column of icons, and the app
         remembers that. A link without an icon or a picture then shows its
         first letter.
-    * In a narrow window it starts folded, and opens over the page. On a
+    *   In a narrow window it starts folded, and opens over the page. On a
         phone, the links are tabs at the bottom instead.
-    * On a page that has no link of its own, `lit` is the page whose link is lit
-        instead, with "" for the app's first page.
+    *   On a page that has no link of its own, `lit` is the page whose link is
+        lit instead, with "" for the app's first page.
     """
 
     title: str
@@ -152,21 +152,21 @@ def _normal(key: str) -> str:
 class Page(Part):
     """One screen of an app.
 
-    * Parts that are in no section share a card.
-    * The parts given as `top` are in the header, next to the title.
-    * `sidebar` has links to the app's pages. Give each page the same one.
-    * A frame given as `fill` fills the window, below a bar with the title and
+    *   Parts that are in no section share a card.
+    *   The parts given as `top` are in the header, next to the title.
+    *   `sidebar` has links to the app's pages. Give each page the same one.
+    *   A frame given as `fill` fills the window, below a bar with the title and
         the other parts.
-    * A section given as `side` is a side panel. On a phone it is below the
+    *   A section given as `side` is a side panel. On a phone it is below the
         rest.
-    * `keys` is a dict from keys to functions, as in
+    *   `keys` is a dict from keys to functions, as in
         `{"Delete": self.delete, "Mod+k": self.find}`. Mod is Command on a Mac,
         and Control elsewhere. Alt is Option on a Mac, and there it needs a
         letter or a digit. Two uses of one key on a page are an error.
         The names of the keys are those of the browser, such as "ArrowUp", but
         the space bar is "Space". They also work in a frame, and not while the
         user types in a text box.
-    * `over` is a question or a search box over the page.
+    *   `over` is a question or a search box over the page.
     """
 
     title: str

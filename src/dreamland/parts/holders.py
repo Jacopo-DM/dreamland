@@ -86,10 +86,10 @@ class Empty(Part):
 class Table(Part):
     """Rows and columns.
 
-    * `columns` are the titles, or a dict from each title to what is below it:
+    *   `columns` are the titles, or a dict from each title to what is below it:
         "text", "number", which lines up at the right, or "wide", a text that
         gets the space that is left. A cell is a part or a text.
-    * With `on_choose`, the user can choose a row, also with the arrow keys.
+    *   With `on_choose`, the user can choose a row, also with the arrow keys.
         Then `rows` is a dict from the id of each row to the row. `on_choose`
         gets the id, and `chosen` is the id of the chosen row. A long table
         scrolls in its box.
@@ -188,12 +188,12 @@ class Fold(Part):
 class Section(Part):
     """A card of its own on the page, with a title.
 
-    * One of kind "read", such as a chart or a table, is sunk into the page.
+    *   One of kind "read", such as a chart or a table, is sunk into the page.
         One of kind "use", such as a form, stands out.
-    * On a page, sections in a tuple are next to each other. Of those, a `wide`
-        one gets more space.
-    * If its title changes, a text that the user is typing in it is lost.
-    * With `empty`, a section without parts shows that text, quietly. A table
+    *   On a page, sections in a tuple are next to each other. Of those, a
+        `wide` one gets more space.
+    *   If its title changes, a text that the user is typing in it is lost.
+    *   With `empty`, a section without parts shows that text, quietly. A table
         with no rows can be left out with `None`, as in
         `Table(...) if rows else None`, so that `empty` shows in its place.
     """

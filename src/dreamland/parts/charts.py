@@ -84,9 +84,10 @@ MOST_LINES = 3
 class LineChart(Part):
     """How up to three numbers changed, with their scale.
 
-    * `lines` is a dict from the name of each number to its values. The first
+    *   `lines` is a dict from the name of each number to its values. The first
         one is the main one.
-    * `marks` are the texts below the values, such as days. A text may be empty.
+    *   `marks` are the texts below the values, such as days. A text may be
+        empty.
     """
 
     part: Literal["line_chart"] = "line_chart"

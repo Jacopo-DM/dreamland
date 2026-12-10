@@ -12,17 +12,17 @@ from dreamland.parts.base import Key, OnNumber, OnPress, OnText, Part
 class TextBox(Part):
     """A box to type in.
 
-    * Without `text`, it is for something new: the box is empty again after
+    *   Without `text`, it is for something new: the box is empty again after
         the text went to `on_enter`.
-    * With `text`, it is for something that the app already has. The box shows
+    *   With `text`, it is for something that the app already has. The box shows
         `text`, and keeps what the user types over it until the app has it.
-    * `on_enter` gets the text when the user presses Enter or the button, or,
+    *   `on_enter` gets the text when the user presses Enter or the button, or,
         in a box without a button, when the user leaves the box.
-    * `on_type` gets it at each key, as for a search.
-    * `hint` is what the empty box shows, if not its label.
-    * `key` is the key that puts the cursor in the box, as in `Page`. Escape
+    *   `on_type` gets it at each key, as for a search.
+    *   `hint` is what the empty box shows, if not its label.
+    *   `key` is the key that puts the cursor in the box, as in `Page`. Escape
         then leaves the box.
-    * One of kind "password" hides the text, and one of kind "lines" has
+    *   One of kind "password" hides the text, and one of kind "lines" has
         several lines, where Enter starts a new line.
     """
 
@@ -141,15 +141,15 @@ class Dropdown(Part):
 class Choice(Part):
     """A choice of one of a few options, all of which the user sees.
 
-    * `options` and `on_choose` are as in `Dropdown`. Without `on_choose`, each
-        option is the name of one of the app's `pages`, which opens when the
-        user chooses it.
-    * One of kind "list" has the options below each other, one of kind
+    *   `options` and `on_choose` are as in `Dropdown`. Without `on_choose`,
+        each option is the name of one of the app's `pages`, which opens when
+        the user chooses it.
+    *   One of kind "list" has the options below each other, one of kind
         "buttons" in a box, and one of kind "tabs" above a line. One of kind
         "boxes" has each option in a box of its own, all of one width, in as
         many rows as it needs. In no section, it stands on the page without a
         card.
-    * `counts` has the number that stands next to an option, such as how many
+    *   `counts` has the number that stands next to an option, such as how many
         messages wait there.
     """
 

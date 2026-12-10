@@ -13,9 +13,9 @@ type TextKind = Literal[
 class Text(Part):
     """A text to read.
 
-    * A word between backticks is shown as code, but not in a text of kind
+    *   A word between backticks is shown as code, but not in a text of kind
         "code". The titles of parts, and bullets, show it too.
-    * `quiet(text)` is short for `Text(text, kind="quiet")`.
+    *   `quiet(text)` is short for `Text(text, kind="quiet")`.
     """
 
     part: Literal["text"] = "text"
@@ -47,11 +47,11 @@ class Bullets(Part):
 class Code(Part):
     """Lines of code. Those of Python are coloured.
 
-    * `on_line` makes each line a button, and gets the number of the line. The
+    *   `on_line` makes each line a button, and gets the number of the line. The
         first line is 1.
-    * `marks` is a dict from the numbers of lines to "good", which makes a line
-        green, or "error", which makes it red.
-    * `show` is the number of a line to scroll to.
+    *   `marks` is a dict from the numbers of lines to "good", which makes a
+        line green, or "error", which makes it red.
+    *   `show` is the number of a line to scroll to.
 
     With any of these, the lines have numbers, and long code scrolls in its box.
     """

@@ -9,10 +9,10 @@ from dreamland.parts.base import File, OnText, Part
 class Picture(Part):
     """A picture.
 
-    * `label` says what is on it, for those who cannot see it.
-    * `file` is the path of the file in the app's own folder, as in `Frame`, or
-        a web address that starts with `https://`.
-    * One of kind "small" is as large as others of its kind, as in a list.
+    *   `label` says what is on it, for those who cannot see it.
+    *   `file` is the path of the file in the app's own folder, as in `Frame`,
+        or a web address that starts with `https://`.
+    *   One of kind "small" is as large as others of its kind, as in a list.
         What does not fit is cut off.
     """
 
@@ -37,17 +37,17 @@ class Frame(Part):
     `file` is the path of the file in the app's own folder. dreamland does not
     look into the texts that the app and the page in the frame send each other:
 
-    * `text` goes to the page in the frame when it has loaded, and again when
+    *   `text` goes to the page in the frame when it has loaded, and again when
         `text` changes.
-    * `messages` is a dict from an id to a text, for small changes. Each text
+    *   `messages` is a dict from an id to a text, for small changes. Each text
         goes to the page in the frame when its id is new or the text has
         changed. After each `text`, all of them go there again.
-    * A text that the page in the frame posts to its parent goes to
+    *   A text that the page in the frame posts to its parent goes to
         `on_message`. The answer is `true`, and then the page in the frame
         must show the change itself, because it does not get the new `text`.
         Or, if the app did not do what was asked, the answer is `false`,
         followed by `text`.
-    * The page in the frame may also post `{id, text}`, with an id of its
+    *   The page in the frame may also post `{id, text}`, with an id of its
         own choosing. `text` goes to `on_message` as above, and the answer
         is `{id, accepted}`, so the page need not match answers by order.
 

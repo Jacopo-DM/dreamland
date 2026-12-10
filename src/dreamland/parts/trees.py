@@ -31,10 +31,10 @@ class Branch(Part):
 class Tree(Part):
     """Tiles that grow out of one circle, of which the user can select one.
 
-    * The circle shows `title`, the large `text` and the smaller `note`. With
+    *   The circle shows `title`, the large `text` and the smaller `note`. With
         `done` and `total`, its edge shows how much of the whole is done.
-    * `branches` is a dict from the id of each tile to the tile.
-    * `selected` is the id of the tile that is selected when the page opens.
+    *   `branches` is a dict from the id of each tile to the tile.
+    *   `selected` is the id of the tile that is selected when the page opens.
     """
 
     part: Literal["tree"] = "tree"

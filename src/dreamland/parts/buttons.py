@@ -10,10 +10,10 @@ from dreamland.parts.texts import Mark
 class Button(Part):
     """Something to press.
 
-    * One of kind "main" is the most important on the page. One of kind "quiet"
-        is drawn as a text, one of kind "delete" in red, and one of kind
+    *   One of kind "main" is the most important on the page. One of kind
+        "quiet" is drawn as a text, one of kind "delete" in red, and one of kind
         "remove" as a cross.
-    * `key` is a key that also presses it, as in `Page`.
+    *   `key` is a key that also presses it, as in `Page`.
     """
 
     part: Literal["button"] = "button"
