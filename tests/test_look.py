@@ -758,7 +758,8 @@ def test_look_switch_of_a_narrow_window(browser: str, tmp_path: Path) -> None:
         title = tab.get_by_role("heading", name="One")
         switch = tab.locator(".look")
         # The page draws the switch again after the size and the address
-        # change, and WebKit once measured it before that (G0T54).
+        # change. WebKit once found no box, likely because it measured too
+        # early (G0T54).
         await expect(title).to_be_visible()
         await expect(switch).to_be_visible()
         above = await switch.bounding_box()
