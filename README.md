@@ -17,7 +17,7 @@ Build apps with one look for the Mac, the iPhone and the web, in Python.
 [![Swift][tool-swift-shield]][tool-swift-url]
 [![uv][tool-uv-shield]][tool-uv-url]
 
-[All parts][parts-url] · [Report a bug][issues-url]
+[Docs][docs-url] · [All parts][parts-url] · [Report a bug][issues-url]
 
 <img src="https://raw.githubusercontent.com/Jacopo-DM/dreamland/main/docs/gallery/Page.png" alt="A dreamland app in the browser: a sidebar with two pages and a shelf, two numbers, two panels and a purple button" width="100%">
 
@@ -272,6 +272,7 @@ if __name__ == "__main__":
 [commit-shield]: https://img.shields.io/github/last-commit/Jacopo-DM/dreamland
 [commit-url]: https://github.com/Jacopo-DM/dreamland/commits
 [issues-url]: https://github.com/Jacopo-DM/dreamland/issues
+[docs-url]: https://jacopo-dm.github.io/dreamland/
 [parts-url]: https://github.com/Jacopo-DM/dreamland/blob/main/docs/parts.md
 [tool-python-shield]: https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&logo=python&logoColor=white
 [tool-python-url]: https://www.python.org
