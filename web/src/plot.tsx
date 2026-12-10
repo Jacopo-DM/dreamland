@@ -59,8 +59,11 @@ function readChanges(label: string): Changes | null {
     return null;
 }
 
-// The glow, the bands and the PNG add to a colour as six-digit hex, which is also what the colour picker gives.
+// The glow and the bands add to a colour as six-digit hex, which is also what the colour picker gives.
 const HEX = /^#[0-9a-f]{6}$/i;
+
+// A swatch keeps its accent's name, so that the colour follows the look and prints as the accent.
+const isAccent = (colour: string): colour is Accent => (ACCENTS as readonly string[]).includes(colour);
 
 function isChanges(read: unknown): read is Changes {
     if (typeof read !== "object" || read === null || Array.isArray(read)) return false;
@@ -71,7 +74,7 @@ function isChanges(read: unknown): read is Changes {
         && (scale === undefined || scale === "linear" || scale === "log" || scale === "symlog")
         && bounds(x) && bounds(y) && (paper === undefined || isPaper(paper))
         && (colours === undefined || (typeof colours === "object" && colours !== null && !Array.isArray(colours)
-            && Object.values(colours).every((colour) => typeof colour === "string" && HEX.test(colour))));
+            && Object.values(colours).every((colour) => typeof colour === "string" && (HEX.test(colour) || isAccent(colour)))));
 }
 
 function writeChanges(label: string, changes: Changes) {
@@ -232,7 +235,10 @@ export function PlotView({ part }: { part: Plot }) {
         scale: scale === "log" && !positive(part) ? "linear" : scale,
         x: zoom ?? changes.x ?? part.x_range,
         y: changes.y ?? part.y_range,
-        colours: Object.fromEntries(part.lines.map((line, index) => [line.name, changes.colours?.[line.name] ?? themed(named(line, index))])),
+        colours: Object.fromEntries(part.lines.map((line, index) => {
+            const kept = changes.colours?.[line.name] ?? named(line, index);
+            return [line.name, isAccent(kept) ? themed(kept) : kept];
+        })),
     };
     // What the menu's fields show: the bounds without the zoom.
     const limits = { x: changes.x ?? part.x_range, y: shown.y };
@@ -247,10 +253,11 @@ export function PlotView({ part }: { part: Plot }) {
     const colour = (line: PlotLine) => shown.colours[line.name]!;
     // On paper an accent, also one picked in the menu, has its printed colour. A colour that the user typed stays as typed.
     const paperColours = Object.fromEntries(part.lines.map((line, index) => {
-        const kept = changes.colours?.[line.name];
-        const accent = kept === undefined ? named(line, index) : ACCENTS.find((one) => themed(one) === kept);
-        return [line.name, accent === undefined ? kept! : PRINTED[accent]];
+        const kept = changes.colours?.[line.name] ?? named(line, index);
+        return [line.name, isAccent(kept) ? PRINTED[kept] : kept];
     }));
+    // Only this line's colour, so that the others still follow the look.
+    const pick = (line: PlotLine, colour: string, typed = false) => change({ colours: { ...changes.colours, [line.name]: colour } }, typed);
     const printed = (line: PlotLine) => paperColours[line.name]!;
     const reset = () => {
         writeChanges(part.label, {});
@@ -302,7 +309,7 @@ export function PlotView({ part }: { part: Plot }) {
                 <span>{part.label}</span>
                 <PopupView
                     label={`Settings of ${part.label}`} face={GEAR} className="plot-settings"
-                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} limits={limits} change={change} themed={themed} close={close} reset={reset} />}
+                    lines={(close) => <PlotMenu key={version} part={part} shown={shown} limits={limits} change={change} pick={pick} themed={themed} close={close} reset={reset} />}
                 />
             </figcaption>
             {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
@@ -318,7 +325,7 @@ export function PlotView({ part }: { part: Plot }) {
                             change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close} reset={reset}
                             settings={
                                 <PlotSettings key={version}
-                                    part={part} shown={shown} limits={limits} change={change} themed={themed}
+                                    part={part} shown={shown} limits={limits} change={change} pick={pick} themed={themed}
                                     face={(accent) => PRINTED[accent]} painted={printed}
                                 />
                             }
@@ -335,6 +342,7 @@ interface Menu {
     shown: Shown;
     limits: { x: Bounds; y: Bounds };
     change: (more: Changes, typed?: boolean) => void;
+    pick: (line: PlotLine, colour: string, typed?: boolean) => void;
     themed: (accent: string) => string;
     close: () => void;
     reset: () => void;
@@ -345,6 +353,8 @@ interface Settings {
     shown: Shown;
     limits: { x: Bounds; y: Bounds };
     change: (more: Changes, typed?: boolean) => void;
+    // Keeps a line's colour: an accent's name or a typed colour.
+    pick: (line: PlotLine, colour: string, typed?: boolean) => void;
     themed: (accent: string) => string;
     // The colour that a swatch shows, which on paper is the printed one.
     face: (accent: Accent) => string;
@@ -355,11 +365,11 @@ interface Settings {
 // The characters that a number can have, such as "-1.5e3".
 const NUMBER_KEYS = /^[-+.\deE]*$/;
 
-function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
+function PlotMenu({ part, shown, limits, change, pick, themed, close, reset }: Menu) {
     return (
         <div className="plot-menu">
             <PlotSettings
-                part={part} shown={shown} limits={limits} change={change} themed={themed} face={themed}
+                part={part} shown={shown} limits={limits} change={change} pick={pick} themed={themed} face={themed}
                 painted={(line) => shown.colours[line.name]!}
             />
             <div className="row end">
@@ -374,7 +384,7 @@ function PlotMenu({ part, shown, limits, change, themed, close, reset }: Menu) {
 }
 
 /** The scale, the bounds and the colours of a plot, which the settings and the save menu both show. */
-function PlotSettings({ part, shown, limits, change, themed, face, painted }: Settings) {
+function PlotSettings({ part, shown, limits, change, pick, themed, face, painted }: Settings) {
     const canLog = positive(part);
     // A new scale clears only the bounds that the user typed, so the app's own y range comes back.
     const scaleButton = (scale: Scale, name: string, enabled = true) => (
@@ -433,12 +443,12 @@ function PlotSettings({ part, shown, limits, change, themed, face, painted }: Se
                         <button
                             type="button" key={accent} className="swatch" aria-label={accent} aria-pressed={shown.colours[line.name] === themed(accent)}
                             style={{ background: face(accent) }}
-                            onClick={() => change({ colours: { ...shown.colours, [line.name]: themed(accent) } })}
+                            onClick={() => pick(line, accent)}
                         />
                     ))}
                     <input
                         type="color" aria-label={`Any colour for ${line.name}`} value={painted(line)}
-                        onChange={(event) => change({ colours: { ...shown.colours, [line.name]: event.target.value } }, true)}
+                        onChange={(event) => pick(line, event.target.value, true)}
                     />
                 </div>
             ))}
