@@ -500,7 +500,8 @@ How the parts follow the look:
 - Save opens a menu that shows the figure for a paper before it downloads it, because
   the user wanted to see what they get and change it first (2026-12-10). The figure
   is drawn at the width a journal prints it, one column (89 mm) or two (183 mm), with
-  a height of 30 to 170 mm and text of 5 to 10 points, 7 at first. Drawn at its final
+  a height of 30 to 170 mm and text of 5 to 10 points, 7 at first. A typed value
+  outside these ranges leaves the figure as it was and says so under the fields. Drawn at its final
   size, nothing in it is shrunk later. Its lines follow the thinnest that print
   reliably: 1 pt for data, 0.5 pt for axes and ticks, 0.25 pt for the grid. It is the
   same on every screen, because `figure.ts` draws it as SVG in points, with the ticks
