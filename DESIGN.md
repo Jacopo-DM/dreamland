@@ -515,7 +515,8 @@ How the parts follow the look:
   formula. The figure's
   text is Helvetica, or Arial where Helvetica is missing, the fonts that journals ask
   for. The figure is white, with
-  the axis titles and the names of the lines above the plot, and no glow. Its colours
+  the axis titles and the names of the lines above the plot, and no glow. A name and
+  band too long for one row of the figure are cut short with an ellipsis. Its colours
   are Okabe and Ito's, the same in every look: purple is #CC79A7, gold #E69F00, ruby
   #D55E00, blue #0072B2 and emerald #009E73. The look's own colours came out almost
   black from a light look, and two of them looked alike to a reader without red-green

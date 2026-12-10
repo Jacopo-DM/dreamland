@@ -59,6 +59,8 @@ const number = (value: number) => Number(value.toFixed(2));
 
 interface Entry {
     line: PlotLine;
+    // The name and band of the line, cut short with "…" when they would not fit on a row.
+    label: string;
     x: number;
     y: number;
 }
@@ -74,10 +76,16 @@ export function legend(part: Plot, paper: Paper): { entries: Entry[]; height: nu
     const [width] = points(paper);
     const entries: Entry[] = [];
     let [x, row] = [text, 0];
+    const room = width - text * 5;
     for (const line of part.lines) {
-        const size = text * 3 + measure.measureText(named(line)).width;
+        let label = named(line);
+        if (measure.measureText(label).width > room) {
+            while (label.length > 1 && measure.measureText(`${label}…`).width > room) label = label.slice(0, -1);
+            label = `${label.trimEnd()}…`;
+        }
+        const size = text * 3 + measure.measureText(label).width;
         if (x + size > width - text && x > text) [x, row] = [text, row + 1];
-        entries.push({ line, x, y: text * (1.2 + row * 1.5) });
+        entries.push({ line, label, x, y: text * (1.2 + row * 1.5) });
         x += size + text * 1.5;
     }
     return { entries, height: entries.length === 0 ? 0 : text * (0.6 + (row + 1) * 1.5) };
@@ -134,10 +142,10 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     }
     for (const [index, line] of part.lines.entries()) out.push(...drawn(line, part.x, colour(line), dash(index), at), ...gaps(line, part.x, gap, text, at, box));
     out.push(`</g>`);
-    for (const [index, { line, x, y }] of legend(part, paper).entries.entries()) {
+    for (const [index, { line, label, x, y }] of legend(part, paper).entries.entries()) {
         // Long enough for a long dash and its gap.
         out.push(`<path d="M${number(x)} ${number(y)}h${number(text * 2.4)}" stroke="${escape(colour(line))}" stroke-width="${LINE}"${dashed(dash(index))}/>`);
-        out.push(`<text x="${number(x + text * 3)}" y="${number(y + text * 0.35)}">${escape(named(line))}</text>`);
+        out.push(`<text x="${number(x + text * 3)}" y="${number(y + text * 0.35)}">${escape(label)}</text>`);
     }
     out.push(`</svg>`);
     return out.join("\n");

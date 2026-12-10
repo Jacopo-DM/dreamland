@@ -607,6 +607,44 @@ def test_svg(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+LONG_BAND = (
+    "5th to 95th percentile over 10 seeds, "
+    "each run on its own machine for a day"
+)
+
+
+def long_band(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot whose line's band says more than a column holds in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine(
+        "validation accuracy",
+        [1, 2, 3],
+        low=[0, 1, 2],
+        high=[2, 3, 4],
+        band=LONG_BAND,
+    )
+    return [Section("S", Plot("Loss", [1, 2, 3], [line]))]
+
+
+@in_each_browser
+def test_long_legend(browser: str, tmp_path: Path) -> None:
+    """A legend entry wider than the figure is cut short with an ellipsis."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        svg = await preview(tab)
+        assert ">validation accuracy (shaded: 5th to 95th" in svg
+        assert "\u2026</text>" in svg
+        assert LONG_BAND not in svg
+
+    run(browser, tmp_path, long_band, check)
+
+
 def quoted(_: Sample) -> list[Part | tuple[Part, ...]]:
     """Put a plot with a line whose name has a comma and misses a value.
 

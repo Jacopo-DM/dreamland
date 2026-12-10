@@ -64,7 +64,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
 - `plot.tsx` (478 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
 - `save.tsx` (175 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts`.
-- `figure.ts` (260 lines) draws the figure of a plot for a paper as SVG, in points, at the size that the user chose, and makes the PNG from it. It uses `types.ts`.
+- `figure.ts` (268 lines) draws the figure of a plot for a paper as SVG, in points, at the size that the user chose, and makes the PNG from it. It uses `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
