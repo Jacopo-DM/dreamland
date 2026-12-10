@@ -77,25 +77,6 @@ def test_fields() -> None:
             "The line 'a' of the plot 'P' needs one value for each x",
         ),
         (
-            lambda: Plot("P", [1, 2], [PlotLine("a", [1, 0])], scale="log"),
-            (
-                "The plot 'P' has a log scale, so the line 'a' needs values"
-                " above 0"
-            ),
-        ),
-        (
-            lambda: Plot(
-                "P",
-                [1, 2],
-                [PlotLine("a", [1, 2], low=[-1, 1], high=[2, 3])],
-                scale="log",
-            ),
-            (
-                "The plot 'P' has a log scale, so the line 'a' needs values"
-                " above 0"
-            ),
-        ),
-        (
             lambda: Plot(
                 "P", [1, 2], [PlotLine("a", [1, 2]), PlotLine("a", [3, 4])]
             ),
@@ -131,7 +112,7 @@ def test_wrong_types(make: object) -> None:
 
 
 def test_missing() -> None:
-    """NaN, inf and None are missing values, which a log scale leaves out."""
+    """NaN, inf and None are missing values."""
     nan, inf = float("nan"), float("inf")
     line = PlotLine("a", [1, nan, inf, None], low=[0, nan, 0, 0], high=[2] * 4)
     assert line.values == (1.0, None, None, None)
@@ -146,16 +127,12 @@ def test_missing() -> None:
     log=st.booleans(),
 )
 def test_any_values(values: list[float], start: float, *, log: bool) -> None:
-    """Any finite values make a plot, or the error that names the reason."""
+    """Any finite values make a plot on any scale, if the x values go up."""
     x = [start + step for step in range(len(values))]
     if any(after <= before for before, after in itertools.pairwise(x)):
         # Too large for a step of 1 to show in a float.
         with pytest.raises(ValueError, match="must go up"):
             Plot("P", x, [PlotLine("a", values)], scale="linear")
-        return
-    if log and min(values) <= 0:
-        with pytest.raises(ValueError, match="log scale"):
-            Plot("P", x, [PlotLine("a", values)], scale="log")
         return
     plot = Plot(
         "P", x, [PlotLine("a", values)], scale="log" if log else "linear"
@@ -383,6 +360,33 @@ def test_log_bound(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, positive_plot, check)
 
 
+def falling_plot(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot on a log scale with a value below 0 in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine("a", [1, -1, 2])
+    return [Section("S", Plot("Loss", [1, 2, 3], [line], scale="log"))]
+
+
+@in_each_browser
+def test_log_falls(browser: str, tmp_path: Path) -> None:
+    """A log plot with a value below 0 shows linear, and Log is greyed out."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        plot = tab.get_by_role("figure")
+        await expect(plot.locator("footer")).to_contain_text("linear scale")
+        await tab.get_by_role("button", name="Settings of Loss").click()
+        menu = tab.get_by_role("group", name="Settings of Loss")
+        log = menu.get_by_role("button", name="Log", exact=True)
+        await expect(log).to_be_disabled()
+
+    run(browser, tmp_path, falling_plot, check)
+
+
 @in_each_browser
 def test_bound_fields(browser: str, tmp_path: Path) -> None:
     """A bound takes only a number, and Auto empties the bounds of an axis."""
@@ -445,7 +449,9 @@ def test_gap(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
-@pytest.mark.parametrize("kept", ["{broken", '{"x": 5}', "[]"])
+@pytest.mark.parametrize(
+    "kept", ["{broken", '{"x": 5}', "[]", '{"colours": {"a": "pink"}}']
+)
 def test_unreadable(browser: str, tmp_path: Path, kept: str) -> None:
     """Kept changes that cannot be read are deleted, with a message."""
 

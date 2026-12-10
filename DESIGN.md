@@ -476,7 +476,8 @@ How the parts follow the look:
   hyperbolic sine (`distr: 4`), which is linear near 0 and logarithmic further out, so
   it shows values of both signs. Where a value is 0 or below, the menu greys out Log
   and says why, and a plot that the app set to log shows linear once a value falls to
-  0 or below. Python refuses `scale="log"` with such values when the plot is made. A
+  0 or below. Python accepts `scale="log"` with such values, so that a live run whose
+  values cross 0 keeps updating, which the user chose on 2026-12-10. A
   new scale clears only the y bounds that the user typed, so the app's `y_range` comes
   back, without an end at 0 or below on a log axis. A y bound at 0 or below that the
   user types on a log axis gets a red border and a note that the end follows the

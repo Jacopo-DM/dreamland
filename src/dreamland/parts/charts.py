@@ -193,8 +193,9 @@ class Plot(Part):
     PNG for a paper. The browser keeps what the user changed.
 
     * `x` holds the x values, in ascending order, such as epochs or seconds.
-    * `scale` spaces the y axis: "linear", "log", where every value must be
-        above 0, or "symlog", which also shows values at or below 0.
+    * `scale` spaces the y axis: "linear", "log" or "symlog", which also
+        shows values at or below 0. While a value is at or below 0, a log
+        plot shows a linear scale.
     * `x_range` and `y_range` are the bounds that the plot starts with. A
         bound that is None follows the values.
     """
@@ -223,7 +224,7 @@ class Plot(Part):
     ) -> None:
         xs = tuple(x)
         given = tuple(lines)
-        _check_plot(label, xs, given, log=scale == "log")
+        _check_plot(label, xs, given)
         super().__init__(
             label=label,
             x=xs,
@@ -237,7 +238,7 @@ class Plot(Part):
 
 
 def _check_plot(
-    label: str, x: tuple[float, ...], lines: tuple[PlotLine, ...], *, log: bool
+    label: str, x: tuple[float, ...], lines: tuple[PlotLine, ...]
 ) -> None:
     if any(after <= before for before, after in itertools.pairwise(x)):
         message = f"The x values of the plot {label!r} must go up"
@@ -248,16 +249,6 @@ def _check_plot(
             message = (
                 f"The line {line.name!r} of the plot {label!r} needs one value"
                 " for each x"
-            )
-            raise ValueError(message)
-        if log and any(
-            value is not None and value <= 0
-            for values in series
-            for value in values
-        ):
-            message = (
-                f"The plot {label!r} has a log scale, so the line"
-                f" {line.name!r} needs values above 0"
             )
             raise ValueError(message)
     names = [line.name for line in lines]

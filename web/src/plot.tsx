@@ -55,6 +55,9 @@ function readChanges(label: string): Changes | null {
     return null;
 }
 
+// The glow, the bands and the PNG add to a colour as six-digit hex, which is also what the colour picker gives.
+const HEX = /^#[0-9a-f]{6}$/i;
+
 function isChanges(read: unknown): read is Changes {
     if (typeof read !== "object" || read === null || Array.isArray(read)) return false;
     const { scale, x, y, colours, ...rest } = read as Record<string, unknown>;
@@ -64,7 +67,7 @@ function isChanges(read: unknown): read is Changes {
         && (scale === undefined || scale === "linear" || scale === "log" || scale === "symlog")
         && bounds(x) && bounds(y)
         && (colours === undefined || (typeof colours === "object" && colours !== null && !Array.isArray(colours)
-            && Object.values(colours).every((colour) => typeof colour === "string")));
+            && Object.values(colours).every((colour) => typeof colour === "string" && HEX.test(colour))));
 }
 
 function writeChanges(label: string, changes: Changes) {

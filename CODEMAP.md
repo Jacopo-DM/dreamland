@@ -42,7 +42,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `Menu` and `Link`, and the type `Icon` | `base`, `texts` | 155 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider` and `Field` | `base` | 235 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
-| `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart`, `BarChart`, `Plot` and its `PlotLine`, and `check_share`, which refuses to show more than all of something | `base` | 265 |
+| `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart`, `BarChart`, `Plot` and its `PlotLine`, and `check_share`, which refuses to show more than all of something | `base` | 256 |
 | `frame.py` | `Picture` and `Frame` | `base` | 81 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Grid`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 277 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
@@ -62,7 +62,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `parts.tsx` (404 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `plot.tsx` and `types.ts`.
 - `inputs.tsx` (320 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
-- `plot.tsx` (448 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, the red X of a missing value, and Save PNG. It uses `inputs.tsx`, `store.ts` and `types.ts`.
+- `plot.tsx` (451 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu, the changes that the browser keeps, the red X of a missing value, and Save PNG. It uses `inputs.tsx`, `store.ts` and `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.

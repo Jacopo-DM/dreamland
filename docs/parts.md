@@ -619,8 +619,9 @@ scale, the bounds and the colours in the chart's menu, and save it as a
 PNG for a paper. The browser keeps what the user changed.
 
 * `x` holds the x values, in ascending order, such as epochs or seconds.
-* `scale` spaces the y axis: "linear", "log", where every value must be
-    above 0, or "symlog", which also shows values at or below 0.
+* `scale` spaces the y axis: "linear", "log" or "symlog", which also
+    shows values at or below 0. While a value is at or below 0, a log
+    plot shows a linear scale.
 * `x_range` and `y_range` are the bounds that the plot starts with. A
     bound that is None follows the values.
 
