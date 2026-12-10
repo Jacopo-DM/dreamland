@@ -38,7 +38,8 @@ export const DPI = 600;
 export const points = (paper: Paper): [number, number] => [paper.width * POINTS_PER_MM, paper.height * POINTS_PER_MM];
 export const pixels = (paper: Paper): [number, number] => points(paper).map((size) => Math.round(size * DPI / 72)) as [number, number];
 
-export const FONT = "system-ui, -apple-system, sans-serif";
+// The fonts that journals ask for. Arial stands in where Helvetica is missing, as on Windows.
+export const FONT = "Helvetica, Arial, sans-serif";
 const INK = "#222222";
 const GRID = "#dddddd";
 // The thinnest lines that print reliably: 0.25 pt for a light grid, 0.5 pt for ink.

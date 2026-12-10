@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { figureSvg, isPaper, legend, PAPER, type Paper, points } from "./figure";
+import { figureSvg, FONT, isPaper, legend, PAPER, type Paper, points } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
@@ -98,7 +98,7 @@ interface Style {
 }
 
 function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, style: Style, size: [number, number]): uPlot.Options {
-    const font = `${style.font}px system-ui, -apple-system, sans-serif`;
+    const font = `${style.font}px ${style.paper ? FONT : "system-ui, -apple-system, sans-serif"}`;
     // A log axis labels only 1, 2 and 5 times a power of 10, and not its own edges, such as 1.087 after a zoom.
     const round = (tick: number) => [1, 2, 5].includes(Number((tick / 10 ** Math.floor(Math.log10(tick))).toPrecision(6)));
     const axis = (label: string, space: number, high: number, log = false): uPlot.Axis => ({

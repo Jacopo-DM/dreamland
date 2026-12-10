@@ -521,6 +521,7 @@ def test_png(browser: str, tmp_path: Path) -> None:
         menu = tab.get_by_role("group", name="Save Loss")
         svg = await preview(tab)
         assert 'width="89mm" height="60mm"' in svg
+        assert 'font-family="Helvetica, Arial, sans-serif"' in svg
         for text in ("epoch", "loss", "train", "change"):
             assert f">{text}</text>" in svg
         await expect(menu).to_contain_text("2102 by 1417 pixels, at 600 dpi")
