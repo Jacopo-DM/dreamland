@@ -28,7 +28,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/Jacopo-DM/dreamland"
-Documentation = "https://github.com/Jacopo-DM/dreamland/blob/main/docs/parts.md"
+Documentation = "https://jacopo-dm.github.io/dreamland/"
 Issues = "https://github.com/Jacopo-DM/dreamland/issues"
 
 [project.scripts]
