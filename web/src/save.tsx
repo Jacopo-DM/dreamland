@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 
 import { DPI, FORMATS, figurePng, HEIGHTS, type Paper, pixels, TEXTS, WIDTHS } from "./figure";
+import { type Plot } from "./types";
+
+// The rows of the CSV that the menu shows.
+const SHOWN_ROWS = 6;
 
 interface Save {
     label: string;
@@ -10,6 +14,8 @@ interface Save {
     paper: Paper;
     // Changes when the plot does, so that the figure is drawn again.
     shape: string;
+    // The values of the plot as CSV.
+    table: string;
     // The SVG of the figure, with the width and height that it says it has.
     draw: (paper: Paper, outer: [string, string]) => Promise<string>;
     change: (paper: Paper, typed?: boolean) => void;
@@ -18,7 +24,7 @@ interface Save {
 }
 
 /** What Save downloads, shown before it does, with the size of the figure. */
-export function SaveMenu({ label, open, paper, shape, draw, change, fail, close }: Save) {
+export function SaveMenu({ label, open, paper, shape, table, draw, change, fail, close }: Save) {
     const [svg, setSvg] = useState("");
     const preview = useObjectUrl(svg, "image/svg+xml");
     // The figure follows the values while the menu is open.
@@ -47,7 +53,6 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
     );
     return (
         <div className="plot-menu plot-save-menu">
-            <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
             <div className="row">
                 <span>Format</span>
                 <div className="scale-choice">
@@ -56,6 +61,8 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
                     ))}
                 </div>
             </div>
+            {paper.format === "csv" ? <CsvView table={table} /> : <>
+            <div className="plot-preview">{preview !== "" && <img src={preview} alt={`The figure of ${label} as it will be saved`} />}</div>
             <div className="row">
                 <span>Width</span>
                 <div className="scale-choice">
@@ -71,9 +78,12 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
             <p>{paper.format === "png"
                 ? `A PNG of ${across} by ${down} pixels, at ${DPI} dpi.`
                 : `An SVG of ${paper.width} by ${paper.height} mm, whose text stays text that a journal can edit.`}</p>
+            </>}
             <div className="row end">
-                <button type="button" disabled={svg === ""} onClick={() => {
-                    const made = paper.format === "svg"
+                <button type="button" disabled={paper.format !== "csv" && svg === ""} onClick={() => {
+                    const made = paper.format === "csv"
+                        ? Promise.resolve(new Blob([table], { type: "text/csv" }))
+                        : paper.format === "svg"
                         ? Promise.resolve(new Blob([svg], { type: "image/svg+xml" }))
                         // Drawn again at its size in pixels, because a browser may draw an SVG at its own size and then stretch it.
                         : draw(paper, [`${across}px`, `${down}px`]).then((sized) => figurePng(sized, paper));
@@ -89,6 +99,36 @@ export function SaveMenu({ label, open, paper, shape, draw, change, fail, close 
             </div>
         </div>
     );
+}
+
+/** The first rows of the CSV, and how many there are. */
+function CsvView({ table }: { table: string }) {
+    const rows = table.trimEnd().split("\r\n");
+    const values = rows.length - 1;
+    return (
+        <>
+            <pre className="plot-table" aria-label="The first rows of the CSV">{rows.slice(0, SHOWN_ROWS).join("\n")}</pre>
+            <p>A CSV of {values} {values === 1 ? "row" : "rows"}, with every value of the plot. An empty cell is a missing value.</p>
+        </>
+    );
+}
+
+/** The values of a plot as CSV: a column for x and each line, and a low and a high column for each band. */
+export function csv(part: Plot): string {
+    const cell = (text: string) => (/[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+    const number = (value: number | null | undefined) => (value === null || value === undefined ? "" : String(value));
+    const head = [part.x_label === "" ? "x" : part.x_label];
+    const columns: (number | null)[][] = [part.x];
+    for (const line of part.lines) {
+        head.push(line.name);
+        columns.push(line.values);
+        if (line.band !== null) {
+            head.push(`${line.name} low`, `${line.name} high`);
+            columns.push(...line.band);
+        }
+    }
+    const rows = part.x.map((_, index) => columns.map((column) => number(column[index])).join(","));
+    return `${[head.map(cell).join(","), ...rows].join("\r\n")}\r\n`;
 }
 
 /** An address for the text as a file, which the browser forgets when the text changes. */

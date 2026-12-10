@@ -5,7 +5,7 @@ import uPlot from "uplot";
 
 import { figureSvg, isPaper, legend, PAPER, type Paper, points } from "./figure";
 import { PopupView, Problem } from "./inputs";
-import { SaveMenu } from "./save";
+import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
 import { type Plot, type PlotLine, type Scale } from "./types";
 
@@ -288,7 +288,7 @@ export function PlotView({ part }: { part: Plot }) {
                     label={`Save ${part.label}`} face="Save…" className="plot-save" onToggle={setSaving}
                     lines={(close) => (
                         <SaveMenu
-                            key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])}
+                            key={version} label={part.label} open={saving} paper={changes.paper ?? PAPER} shape={JSON.stringify([part, shown])} table={csv(part)}
                             draw={(paper, outer) => figure(part, shown, darker, themed("ruby"), paper, outer)}
                             change={(paper, typed) => change({ paper }, typed)} fail={setProblem} close={close}
                         />

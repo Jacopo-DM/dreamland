@@ -1,5 +1,6 @@
 """Tests of the plot, in Python and in the browser."""
 
+import csv
 import itertools
 import json
 import struct
@@ -557,6 +558,52 @@ def test_svg(browser: str, tmp_path: Path) -> None:
         assert ">epoch</text>" in svg
 
     run(browser, tmp_path, build, check)
+
+
+def quoted(_: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot whose line's name has a comma and misses a value in a card.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    line = PlotLine(
+        'rate, "fast"', [1, float("nan"), 0.5], low=[0, 0, 0], high=[2, 2, 1]
+    )
+    return [
+        Section("S", Plot("Loss", [1, 2, 3], [line, PlotLine("b", [3, 2, 1])]))
+    ]
+
+
+@in_each_browser
+def test_csv(browser: str, tmp_path: Path) -> None:
+    """Save gives the values as CSV, with a missing value as an empty cell."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        menu = tab.get_by_role("group", name="Save Loss")
+        await menu.get_by_role("button", name="CSV", exact=True).click()
+        await expect(menu).to_contain_text("A CSV of 3 rows")
+        await expect(menu.get_by_label("Height in millimetres")).to_have_count(
+            0
+        )
+        async with tab.expect_download() as waiting:
+            await menu.get_by_role("button", name="Download CSV").click()
+        saved = await waiting.value
+        assert saved.suggested_filename == "Loss.csv"
+        path = tmp_path / "Loss.csv"
+        await saved.save_as(path)
+        with path.open(newline="") as file:
+            rows = list(csv.reader(file))
+        assert rows == [
+            ["x", 'rate, "fast"', 'rate, "fast" low', 'rate, "fast" high', "b"],
+            ["1", "1", "0", "2", "3"],
+            ["2", "", "0", "2", "2"],
+            ["3", "0.5", "0", "1", "1"],
+        ]
+
+    run(browser, tmp_path, quoted, check)
 
 
 @in_each_browser

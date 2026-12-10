@@ -14,8 +14,8 @@ export interface Paper {
     text: number;
 }
 
-// An SVG keeps its text as text, which Nature asks for in its main figures.
-export const FORMATS = ["png", "svg"] as const;
+// An SVG keeps its text as text, which Nature asks for in its main figures. A CSV has the values, for a figure of the user's own.
+export const FORMATS = ["png", "svg", "csv"] as const;
 export type Format = (typeof FORMATS)[number];
 
 export const PAPER: Paper = { format: "png", width: 89, height: 60, text: 7 };
