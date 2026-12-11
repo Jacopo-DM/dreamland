@@ -154,7 +154,7 @@ class App(BaseModel):
         """Describe the page for the app's current data."""
 
     # An app that has no more pages leaves it as it is.
-    def pages(self) -> Mapping[str, Page]:  # ruff: ignore[no-self-use]
+    def pages(self) -> Mapping[str, Page]:  # ruff: ignore[unused-self]
         """Describe the app's other pages, to which a `Link` leads.
 
         As long as there are none, the first page shows at every address.

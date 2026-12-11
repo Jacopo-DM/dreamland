@@ -585,7 +585,7 @@ def test_public_names() -> None:
     code = "import sys, dreamland; sys.exit('dreamland.start' in sys.modules)"
     subprocess.run([sys.executable, "-c", code], check=True)  # ruff: ignore[subprocess-without-shell-equals-true]
     with pytest.raises(AttributeError, match="no attribute 'nothing'"):
-        getattr(dreamland, "nothing")  # ruff: ignore[get-attr-with-constant]  # for mypy
+        getattr(dreamland, "nothing")  # ruff: ignore[getattr-with-constant]  # for mypy
 
 
 def test_serve_that_ends_at_once(

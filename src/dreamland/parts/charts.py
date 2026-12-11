@@ -167,7 +167,7 @@ class PlotLine(Part):
     band_label: str | None
     colour: Accent | None
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         name: str,
         values: Iterable[float | None],
@@ -223,7 +223,7 @@ class Plot(Part):
     x_range: tuple[Measured | None, Measured | None]
     y_range: tuple[Measured | None, Measured | None]
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         label: str,
         x: Iterable[float],

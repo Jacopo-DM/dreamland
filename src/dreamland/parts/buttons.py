@@ -135,7 +135,7 @@ class Link(Part):
     icon: Icon | None
     picture: File | None
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         text: str,
         page: str = "",

@@ -178,7 +178,7 @@ class Page(Part):
     keys: tuple[tuple[Key, OnPress], ...]
     over: Question | Search | None
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         title: str,
         *rows: Row,

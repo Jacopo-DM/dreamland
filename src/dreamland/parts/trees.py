@@ -46,7 +46,7 @@ class Tree(Part):
     branches: tuple[tuple[str, Branch], ...]
     selected: str | None
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         title: str,
         branches: Mapping[str, Branch],

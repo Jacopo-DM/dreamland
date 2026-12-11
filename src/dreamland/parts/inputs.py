@@ -36,7 +36,7 @@ class TextBox(Part):
     key: Key | None
     kind: Literal["normal", "password", "lines"]
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # all but one have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # all but one have names
         self,
         label: str,
         *,
@@ -161,7 +161,7 @@ class Choice(Part):
     kind: Literal["list", "buttons", "tabs", "boxes"]
     counts: Mapping[str, int]
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         label: str,
         options: Iterable[str] | Mapping[str, str],
@@ -200,7 +200,7 @@ class Slider(Part):
     step: float
     on_change: OnNumber
 
-    def __init__(  # ruff: ignore[too-many-arguments]  # most have names
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
         label: str,
         value: float,
