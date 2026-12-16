@@ -12,7 +12,7 @@ from pydantic import NonNegativeInt, StringConstraints, ValidationError
 
 from dreamland.app import App, UserError
 from dreamland.model import Model
-from dreamland.parts import Button, Calls, Message, Page
+from dreamland.parts import Button, Calls, CopyButton, Message, Page
 
 
 class AppError(Exception):
@@ -134,7 +134,9 @@ class Session:
         # Python can hold text that JSON cannot, as in some names of files.
         text = text.encode("utf-8", "backslashreplace").decode()
         dismiss = Button("Dismiss", self._dismiss)
-        self._error = Message(text, dismiss, kind="error")
+        self._error = Message(
+            text, CopyButton("Copy", text), dismiss, kind="error"
+        )
 
     def _dismiss(self) -> None:
         self._error = None

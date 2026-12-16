@@ -104,3 +104,24 @@ def test_free_name(base: type[App], name: str) -> None:
     app = _define(base, name)
     # A class that inherits it has the same names.
     type("Inherited", (app,), {"__module__": __name__})
+
+
+def test_show_error_copies() -> None:
+    """An error without a copy button gets one that copies its text."""
+    app = Empty()
+    app.show("It broke", kind="error")
+    message = app.message
+    assert message is not None
+    copy = message.buttons[0]
+    assert isinstance(copy, CopyButton)
+    assert copy.copies == "It broke"
+    assert [each.text for each in message.buttons] == ["Copy", "Dismiss"]
+
+
+def test_show_warning_has_no_copy() -> None:
+    """Only an error gets the copy button by itself."""
+    app = Empty()
+    app.show("Look", kind="warning")
+    message = app.message
+    assert message is not None
+    assert [each.text for each in message.buttons] == ["Dismiss"]

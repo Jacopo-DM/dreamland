@@ -184,6 +184,10 @@ def test_controls(browser: str, tmp_path: Path) -> None:
         await rate.press("End")
         await expect(tab.get_by_role("alert")).to_contain_text("Too much.")
         await expect(rate).to_have_value("2.5")
+        # Every error has its own Copy button, which would hide the menu's.
+        alert = tab.get_by_role("alert")
+        await expect(alert.get_by_role("button", name="Copy")).to_be_visible()
+        await alert.get_by_role("button", name="Dismiss").click()
         copy = tab.get_by_role("button", name="Copy")
         await expect(copy).to_be_hidden()
         await tab.get_by_role("button", name="More").click()

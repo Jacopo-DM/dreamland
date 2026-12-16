@@ -124,7 +124,8 @@ class App(BaseModel):
             What it says.
         *buttons : Button | CopyButton
             Its buttons, next to the one that only dismisses it. A copy button
-            leaves the message on screen, so it can copy an error's text.
+            leaves the message on screen, so it can copy an error's text. An
+            error without one gets a button "Copy" that copies its text.
         kind : Literal["normal", "good", "warning", "error"]
             "good" for something that worked, "warning" for something that the
             user should look at, and "error" for something that failed.
@@ -134,6 +135,11 @@ class App(BaseModel):
             self._dismiss()
             button.on_press()
 
+        if kind == "error" and not any(
+            isinstance(each, CopyButton) for each in buttons
+        ):
+            # The user can paste an error into a report without typing it.
+            buttons = (CopyButton("Copy", text), *buttons)
         self._message = Message(
             text,
             *(
