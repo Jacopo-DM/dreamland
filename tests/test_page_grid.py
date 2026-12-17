@@ -9,7 +9,7 @@ from browsers import in_each_browser, open_tab, serve_app, shared
 from playwright.async_api import Page as Tab
 from playwright.async_api import ViewportSize, expect
 
-from dreamland import LocalApp, Number, Page, Part, Section, Text
+from dreamland import LocalApp, Number, Page, Part, Section, Text, session
 
 # The widest that a page with a side panel gets, and more.
 DESK: ViewportSize = {"width": 1400, "height": 900}
@@ -19,6 +19,7 @@ PHONE: ViewportSize = {"width": 390, "height": 800}
 LONG = "A line that wraps more than once in a narrow card. " * 8
 # The space between two cards on a computer, in 1-page.css.
 BETWEEN = 32
+EXAMPLES = Path(__file__).parents[1] / "examples"
 
 
 class Gridded(LocalApp):
@@ -225,3 +226,40 @@ def test_short_page_ends_level(browser: str, tmp_path: Path) -> None:
         assert text[3] < side - BETWEEN
 
     run(browser, tmp_path, Gridded(long=False), DESK, check)
+
+
+@in_each_browser
+def test_example(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The example in examples/grid.py shows what the grid does."""
+    monkeypatch.syspath_prepend(EXAMPLES)
+    app = session.find("grid")
+    assert issubclass(app, LocalApp)
+
+    async def check(tab: Tab) -> None:
+        await expect(tab.get_by_role("heading", name="Notes")).to_be_visible()
+        assert await spans(tab, ["Air", "Soil", "Light"], 8) == [4, 4, 8]
+        assert await spans(tab, ["Today", "This Week"], 8) == [4, 4]
+        _, _, _, today = await box(tab, card("Today"))
+        _, _, _, week = await box(tab, card("This Week"))
+        assert today == pytest.approx(week, abs=1)
+        # Its one line alone would end higher than the three of This Week.
+        line = await box(tab, f"{card('Today')} > :last-child")
+        assert line[3] < week - BETWEEN
+        left, _, right, _ = await box(tab, "main > header")
+        side_left, _, _, side = await box(tab, "aside > section")
+        column = (right - left - 11 * BETWEEN) / 12
+        assert side_left - left == pytest.approx(8 * (column + BETWEEN), abs=1)
+        _, _, _, notes = await box(tab, card("Notes"))
+        assert notes == pytest.approx(side, abs=1)
+        text = await box(tab, f"{card('Notes')} > :last-child")
+        assert text[3] < side - BETWEEN
+
+    async def open_and_check() -> None:
+        async with open_tab(browser, url) as tab:
+            await tab.set_viewport_size(DESK)
+            await check(tab)
+
+    with serve_app(app(), tmp_path, EXAMPLES / "grid.py") as url:
+        shared.run(open_and_check())
