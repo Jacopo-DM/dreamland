@@ -24,6 +24,7 @@ BETWEEN = 32
 class Gridded(LocalApp):
     side: bool = True
     long: bool = True
+    wide: bool = False
 
     @override
     def page(self) -> Page:
@@ -35,7 +36,7 @@ class Gridded(LocalApp):
 
     def cards(self) -> list[Part | tuple[Part, ...]]:
         numbers = tuple(Number(f"N{index}", str(index)) for index in range(3))
-        pair = (Section("Short"), Section("Tall", Text(LONG)))
+        pair = (Section("Short", wide=self.wide), Section("Tall", Text(LONG)))
         if not self.long:
             return [pair]
         five = tuple(Number(f"F{index}", str(index)) for index in range(5))
@@ -140,6 +141,22 @@ def test_wider_page(browser: str, tmp_path: Path) -> None:
         assert await spans(tab, ["Short", "Tall"], 8) == [4, 4]
 
     run(browser, tmp_path, Gridded(), {"width": 2400, "height": 900}, check)
+
+
+@in_each_browser
+def test_wide(browser: str, tmp_path: Path) -> None:
+    """A wide card gets 7 of 12 columns, and its own row beside a side panel."""
+
+    async def check(tab: Tab) -> None:
+        await expect(tab.get_by_role("heading", name="Tall")).to_be_visible()
+        assert await spans(tab, ["Short", "Tall"], 12) == [7, 5]
+
+    async def beside(tab: Tab) -> None:
+        await expect(tab.get_by_role("heading", name="Tall")).to_be_visible()
+        assert await spans(tab, ["Short", "Tall"], 8) == [8, 8]
+
+    run(browser, tmp_path, Gridded(side=False, wide=True), DESK, check)
+    run(browser, tmp_path, Gridded(wide=True), DESK, beside)
 
 
 @in_each_browser

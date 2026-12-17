@@ -261,7 +261,7 @@ function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; column
     const phone = useSyncExternalStore(onPhone, () => phoneWindow.matches);
     const need = (card: Card, grid: boolean): Need => card.part === "section"
         // A phone shows one section under the next.
-        ? { min: phone ? Infinity : 300 * grow, weight: card.wide && !grid ? 1.6 : 1 }
+        ? { min: phone ? Infinity : (card.wide && !grid ? 440 : 300) * grow, weight: card.wide && !grid ? 1.6 : 1 }
         : { min: (phone && !grid ? 140 : 210) * grow, weight: 1 };
 
     const rows: ({ cards: Card[]; look: "" | "row" | "row grid" } | { bare: Choice } | Part[])[] = [];
