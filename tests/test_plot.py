@@ -550,19 +550,32 @@ def test_filling(
 
 @in_each_browser
 @pytest.mark.parametrize(
-    ("values", "crosses"),
-    [([1, None, 3, None, None], 1), ([None, 2, 3, None, None], 1)],
+    ("values", "still", "crosses", "dots"),
+    [
+        ([1, None, 3, None, None], True, 1, 2),
+        ([None, 2, 3, None, None], True, 1, 0),
+        ([1, 2, None, None, None], True, 0, 0),
+        ([1, 2, None, None, None], False, 3, 0),
+    ],
 )
-def test_filling_on_paper(
-    browser: str, tmp_path: Path, values: list[float | None], crosses: int
+def test_filling_on_paper(  # ruff: ignore[too-many-parameters]  # a table
+    browser: str,
+    tmp_path: Path,
+    values: list[float | None],
+    *,
+    still: bool,
+    crosses: int,
+    dots: int,
 ) -> None:
-    """On paper a filling plot keeps the X before its last value."""
+    """On paper a filling plot keeps the X's before its last value only."""
 
     async def check(tab: Tab, _: Sample) -> None:
         await tab.get_by_role("button", name="Save Loss").click()
-        assert len(re.findall(CROSS, await preview(tab))) == crosses
+        svg = await preview(tab)
+        assert len(re.findall(CROSS, svg)) == crosses
+        assert svg.count("<circle") == dots
 
-    run(browser, tmp_path, filling(values), check)
+    run(browser, tmp_path, filling(values, still=still), check)
 
 
 def arriving(sample: Sample) -> list[Part | tuple[Part, ...]]:

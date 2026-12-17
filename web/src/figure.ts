@@ -112,8 +112,9 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     const out: string[] = [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${outer[0]}" height="${outer[1]}" viewBox="0 0 ${number(width)} ${number(height)}" font-family="${FONT}" font-size="${text}" fill="${INK}">`,
         `<rect width="100%" height="100%" fill="#ffffff"/>`,
+        `<clipPath id="area"><rect x="${number(box.left)}" y="${number(box.top)}" width="${number(box.width)}" height="${number(box.height)}"/></clipPath>`,
         // Wider by a dot's radius, so that the dot of a first or last value is whole.
-        `<clipPath id="area"><rect x="${number(box.left - LINE)}" y="${number(box.top - LINE)}" width="${number(box.width + 2 * LINE)}" height="${number(box.height + 2 * LINE)}"/></clipPath>`,
+        `<clipPath id="dots"><rect x="${number(box.left - LINE)}" y="${number(box.top - LINE)}" width="${number(box.width + 2 * LINE)}" height="${number(box.height + 2 * LINE)}"/></clipPath>`,
     ];
     const tick = text * 0.4;
     for (const [index, scale] of (["x", "y"] as const).entries()) {
@@ -142,8 +143,13 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     for (const line of part.lines) {
         if (line.band !== null) out.push(band(line.band, part.x, colour(line), at));
     }
-    for (const [index, line] of part.lines.entries()) out.push(...drawn(line, part.x, colour(line), dash(index), at), ...gaps(part, line, gap, text, at, box));
-    out.push(`</g>`);
+    const dots: string[] = [];
+    for (const [index, line] of part.lines.entries()) {
+        const shapes = drawn(line, part.x, colour(line), dash(index), at);
+        dots.push(...shapes.filter((shape) => shape.startsWith("<circle")));
+        out.push(...shapes.filter((shape) => !shape.startsWith("<circle")), ...gaps(part, line, gap, text, at, box));
+    }
+    out.push(`</g>`, `<g clip-path="url(#dots)">`, ...dots, `</g>`);
     for (const [index, { line, label, x, y }] of legend(part, paper).entries.entries()) {
         // Long enough for a long dash and its gap.
         out.push(`<path d="M${number(x)} ${number(y)}h${number(text * 2.4)}" stroke="${escape(colour(line))}" stroke-width="${LINE}"${dashed(dash(index))}/>`);

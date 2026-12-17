@@ -476,8 +476,9 @@ How the parts follow the look:
   that are not measured yet looked like failed ones. The user chose a setting of the
   plot over leaving these X's out everywhere, so that a value that failed last is still
   marked, and over a setting of each line (2026-12-17). A value with no neighbour is
-  drawn as a dot. The chart's draw hook reads the newest values, because a chart is
-  only made again when its shape changes, and the X's of its first values stayed.
+  drawn as a dot. The chart's draw hook reads the newest values. Without this, the X's of
+  the first values would stay, because a chart is only made again when its shape
+  changes.
 - The y axis has three scales: linear, log and symlog. Symlog is uPlot's inverse
   hyperbolic sine (`distr: 4`), which is linear near 0 and logarithmic further out, so
   it shows values of both signs. Where a value is 0 or below, the menu greys out Log
