@@ -16,12 +16,17 @@ main.window {
 /* In the bar, a text is only as wide as the space that the rest leaves. */
 .window > header > .text { flex: 0 1 auto; }
 
-main.beside { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 var(--between); max-width: calc(1100px * var(--wider, 1)); align-items: start; align-content: start; }
+/* The page's 12 columns: the cards cover the first 8, and the side panel the last 4. */
+main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--between); max-width: calc(1100px * var(--wider, 1)); align-content: start; }
 
 .beside > header { grid-column: 1/-1; }
 
+.beside > .cards { grid-column: 1 / 9; }
+
 /* The space inside shows the shadow of the card, which would be cut off. */
-.beside > aside { position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: -16px; padding: 16px; overflow: auto; }
+.beside > aside {
+    grid-column: 9 / -1; align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: -16px; padding: 16px; overflow: auto;
+}
 
 /* Over the page. The messages stay on top of it. */
 .over {

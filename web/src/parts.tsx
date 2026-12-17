@@ -19,18 +19,21 @@ export function coded(text: string): ReactNode[] {
     return text.split(/`([^`]+)`/).map((piece, index) => index % 2 === 1 ? <code key={index}>{piece}</code> : piece);
 }
 
-export function SectionView({ part: { title, parts, kind }, send, look }: { part: Section; send: Send; look: string }) {
+// How many of the page's columns a card covers, in a row of cards (columns.ts).
+const covering = (span: number | undefined) => span === undefined ? undefined : { gridColumn: `span ${span}` };
+
+export function SectionView({ part: { title, parts, kind }, send, look, span }: { part: Section; send: Send; look: string; span?: number }) {
     return (
-        <section className={`card ${kind} ${look}`}>
+        <section className={`card ${kind} ${look}`} style={covering(span)}>
             <h2>{coded(title)}</h2>
             <PartViews parts={parts} send={send} />
         </section>
     );
 }
 
-export function NumberView({ part: { label, text, parts, icon }, send, look }: { part: Number_; send: Send; look: string }) {
+export function NumberView({ part: { label, text, parts, icon }, send, look, span }: { part: Number_; send: Send; look: string; span?: number }) {
     return (
-        <div className={`number read small ${look}`} role="group" aria-label={label}>
+        <div className={`number read small ${look}`} role="group" aria-label={label} style={covering(span)}>
             <div>
                 <p className="label">{label}</p>
                 <p className="value">{text}</p>

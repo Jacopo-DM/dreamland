@@ -1,21 +1,19 @@
-/* The space between two cards. */
-.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--between); }
+/* The space between two cards. On a page that is shorter than its side panel,
+   the last card reaches down to the panel's end. */
+.cards { display: flex; flex-direction: column; gap: var(--between); }
 
-.row { display: flex; flex-wrap: wrap; gap: var(--between); }
+.cards > :last-child:is(.card, .row) { flex-grow: 1; }
 
-.row > .card { flex: 1 1 calc(300px * var(--grow)); min-width: 0; }
+/* A row of cards is cut into the page's columns, and page.tsx says how many each
+   card covers, so the side edges of cards line up from row to row. The cards of
+   one line of the grid get one height. */
+.cards > .row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--between); }
 
-.row > .card.wide { flex: 1.6 1 calc(440px * var(--grow)); }
-
-.row > .card.number { flex: 1 1 calc(210px * var(--grow)); }
+.row > .card { min-width: 0; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--column), 100%), 1fr)); gap: var(--gap); --column: 170px; }
 
 .grid > * { min-width: 0; }
-
-.row.grid { gap: var(--between); --column: 300px; }
-
-.row.grid:not(:has(> .card:not(.number))) { --column: 210px; }
 
 .card {
     position: relative; display: grid; align-content: start; gap: var(--gap); padding: var(--padding); border-radius: var(--card-corner);

@@ -1,12 +1,13 @@
 // The page, with its sidebar, its cards and what is over it.
 
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { MarkView } from "./code";
+import { type Area, gridSpan, type Need, rowSpans } from "./columns";
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
 import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
-import { readFolded, writeFolded } from "./store";
+import { readFolded, readSize, subscribeLook, writeFolded } from "./store";
 import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
 
@@ -42,7 +43,7 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
                             <PartViews parts={top} send={send} />
                             <LookSwitch />
                         </header>
-                        <div className="cards"><CardViews parts={parts} send={send} /></div>
+                        <CardViews parts={parts} send={send} columns={side === null ? 12 : 8} />
                         {sideView}
                     </main>
                 )
@@ -77,6 +78,13 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
 
 // Where the open sidebar is drawn over the page. The same width is in 1-page.css.
 const narrowWindow = matchMedia("(max-width: 900px)");
+// Where the phone layout starts. The same width is in 6-phone.css.
+const phoneWindow = matchMedia("(max-width: 700px)");
+
+function onPhone(listener: () => void) {
+    phoneWindow.addEventListener("change", listener);
+    return () => phoneWindow.removeEventListener("change", listener);
+}
 
 function onNarrow(listener: () => void) {
     narrowWindow.addEventListener("change", listener);
@@ -222,10 +230,40 @@ const NUMBER_JEWELS = ["blue", "emerald", "gold", "ruby", "purple"];
 
 const isBare = (part: Part): part is Choice => part.part === "choice" && part.kind === "boxes";
 
+// How wide the area of the cards is, and the gap between its columns, which is
+// the gap between two cards.
+function useArea(columns: number) {
+    const box = useRef<HTMLDivElement>(null);
+    const [area, setArea] = useState<Area>({ width: 0, columns, gap: 0 });
+    useLayoutEffect(() => {
+        const cards = box.current;
+        if (cards === null) return;
+        const measure = () => {
+            const width = cards.clientWidth;
+            const gap = parseFloat(getComputedStyle(cards).rowGap);
+            setArea((last) => last.width === width && last.gap === gap && last.columns === columns ? last : { width, columns, gap });
+        };
+        measure();
+        const watch = new ResizeObserver(measure);
+        watch.observe(cards);
+        return () => watch.disconnect();
+    }, [columns]);
+    return { box, area };
+}
+
 // Parts that are in no section share a card with those next to them, except
 // for a choice that has boxes of its own. Cards in a line or a grid are next to
-// each other.
-function CardViews({ parts, send }: { parts: Part[]; send: Send }) {
+// each other, and each covers whole columns of the page (columns.ts).
+function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; columns: number }) {
+    const { box, area } = useArea(columns);
+    // The narrowest a card may be grows with large letters, as --grow in 1-page.css.
+    const grow = Math.max(1, useSyncExternalStore(subscribeLook, readSize) / 14);
+    const phone = useSyncExternalStore(onPhone, () => phoneWindow.matches);
+    const need = (card: Card, grid: boolean): Need => card.part === "section"
+        // A phone shows one section under the next.
+        ? { min: phone ? Infinity : 300 * grow, weight: card.wide && !grid ? 1.6 : 1 }
+        : { min: (phone && !grid ? 140 : 210) * grow, weight: 1 };
+
     const rows: ({ cards: Card[]; look: "" | "row" | "row grid" } | { bare: Choice } | Part[])[] = [];
     for (const part of parts) {
         const last = rows.at(-1);
@@ -241,29 +279,32 @@ function CardViews({ parts, send }: { parts: Part[]; send: Send }) {
     let cards = 0;
     let numbers = 0;
     const nextJewel = () => JEWELS[cards++ % JEWELS.length];
-    const view = (card: Card, look = "", equal = false) => card.part === "section"
+    const view = (card: Card, look = "", equal = false, span?: number) => card.part === "section"
         ? (
             <SectionView
-                key={nextKey(nameOf(card))} part={card} send={send} look={`${nextJewel()}${card.wide && !equal ? " wide" : look}`}
+                key={nextKey(nameOf(card))} part={card} send={send} look={`${nextJewel()}${card.wide && !equal ? " wide" : look}`} span={span}
             />
         )
         : (
             <NumberView
                 key={nextKey(nameOf(card))} part={card} send={send}
-                look={`card ${NUMBER_JEWELS[numbers++ % NUMBER_JEWELS.length]}`}
+                look={`card ${NUMBER_JEWELS[numbers++ % NUMBER_JEWELS.length]}`} span={span}
             />
         );
-    return rows.flatMap((row) => {
+    const views = rows.flatMap((row) => {
         if (Array.isArray(row)) {
             return <div key={nextKey("card")} className={`card ${nextJewel()}`}><PartViews parts={row} send={send} /></div>;
         }
         if ("bare" in row) return <PartView key={nextKey(nameOf(row.bare))} part={row.bare} send={send} />;
         if (row.look === "") return row.cards.map((card) => view(card));
         const grid = row.look === "row grid";
+        const needs = row.cards.map((card) => need(card, grid));
+        const spans = grid ? needs.map(() => gridSpan(needs, area)) : rowSpans(needs, area);
         // The cards of a grid come and go, and it stays.
         const key = nextKey(grid ? "grid" : `row ${row.cards.map(nameOf).join()}`);
-        return <div key={key} className={row.look}>{row.cards.map((card) => view(card, " small", grid))}</div>;
+        return <div key={key} className={row.look}>{row.cards.map((card, index) => view(card, " small", grid, spans[index]))}</div>;
     });
+    return <div className="cards" ref={box} style={{ "--columns": columns } as CSSProperties}>{views}</div>;
 }
 
 export function MessageView({ message, send }: { message: Message; send: Send }) {
