@@ -1,4 +1,4 @@
-// How many of the page's columns each card covers (DESIGN.md, Look: the page grid).
+// How many of the page's columns each card covers (DESIGN.md, The page grid).
 // A card covers whole columns, so the side edges of cards line up from row to row.
 
 // What a card needs: the narrowest it may be, in pixels, and its share of a row.
