@@ -281,6 +281,7 @@ export function PlotView({ part }: { part: Plot }) {
         const grid = getComputedStyle(element).getPropertyValue("--edge").trim();
         const style = { text, grid, gap: themed("ruby"), font: 11 * Math.max(1, readSize() / 14), paper: false };
         const made = new uPlot(options(part, shown, colour, style, [element.clientWidth, 260], () => latest.current), columns(part, false), element);
+        element.style.minHeight = "";
         made.over.addEventListener("dblclick", () => setZoom(null));
         made.hooks.setSelect = [(drawn) => {
             const { left, width } = drawn.select;
@@ -293,6 +294,8 @@ export function PlotView({ part }: { part: Plot }) {
         resize.observe(element);
         return () => {
             resize.disconnect();
+            // Until the next chart is in, so the page does not get shorter. Safari would move a page that is scrolled to its end.
+            element.style.minHeight = `${element.getBoundingClientRect().height}px`;
             made.destroy();
             chart.current = null;
         };

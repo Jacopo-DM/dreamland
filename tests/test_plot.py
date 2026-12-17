@@ -25,6 +25,7 @@ from dreamland import (
     Plot,
     PlotLine,
     Section,
+    Text,
     session,
 )
 
@@ -1038,3 +1039,44 @@ def test_one_point(browser: str, tmp_path: Path) -> None:
         )
 
     run(browser, tmp_path, one_point, check)
+
+
+def gaining(sample: Sample) -> list[Part | tuple[Part, ...]]:
+    """Put a plot at the end of a long page, and give it a line on a press.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    lines = [PlotLine("a", [1, 2, 3])]
+    if sample.text == "two":
+        lines.append(PlotLine("b", [3, 2, 1]))
+    return [
+        *(
+            Text(f"Line {number} of the text above the plot")
+            for number in range(60)
+        ),
+        Section(
+            "S",
+            Plot("Loss", [1, 2, 3], lines),
+            Button("Add a line", lambda: sample.take("two")),
+        ),
+    ]
+
+
+@in_each_browser
+def test_new_line_keeps_scroll(browser: str, tmp_path: Path) -> None:
+    """A plot that gains a line does not move a page scrolled to its end."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        legend = tab.get_by_role("figure").locator(".u-legend")
+        await expect(legend).to_have_text("x a", use_inner_text=True)
+        await tab.evaluate("scrollTo(0, document.body.scrollHeight)")
+        before = await tab.evaluate("scrollY")
+        assert before > 0
+        await tab.get_by_role("button", name="Add a line").click()
+        await expect(legend).to_have_text("x a b", use_inner_text=True)
+        assert await tab.evaluate("scrollY") == before
+
+    run(browser, tmp_path, gaining, check)

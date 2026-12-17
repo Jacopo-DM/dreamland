@@ -645,6 +645,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 - For some damaged files, `plistlib.loads` raises `ExpatError`, `AttributeError`, `LookupError` or `RecursionError`, where its other errors are a `ValueError`. So `outside.py` turns all of them into a `ValueError`.
 - In Python 3.13, `Path.exists()` raises `PermissionError` for a file in a folder that the user may not open. So `_is_unreadable` in `install.py` goes by the error of `read_bytes()` instead.
 - Python stops with the app's window program, also after a crash or Force Quit, because `window.py` looks every half second whether it got a new parent process.
+- A plot whose lines change gets a new uPlot chart, and between the old chart and the new one its box has no height. In WebKit, a page that is scrolled to its end then moves up by the plot's height (298 px in `test_new_line_keeps_scroll`), and it stays there. Chromium keeps its place. So `PlotView` in `web/src/plot.tsx` gives the box the old height as its `min-height` until the new chart is in. With `offsetHeight`, which drops the fraction of a pixel, the page still moved by 1 px.
 - uPlot calls an axis's `values` formatter with `null` for a tick that should have no
   label, such as most of those on a log axis, although its types say `number`.
   Formatting `null` as a number printed 0 for each, a column of zeros. uPlot also
