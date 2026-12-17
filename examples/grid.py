@@ -2,11 +2,11 @@
 
 Run it with: uv run dreamland run examples/grid.py.
 
-The cards take the first 8 columns and the side panel the last 4. The two
-cards in the middle row end level, and the last card stretches down to the
-side panel's bottom. At the default page width, two numbers share a row and
-the third gets one of its own. At a page width of 200%, set in the Light or
-dark menu, the three share one row.
+The cards take the first 8 columns and the side panel the last 4. On a
+window at least 1150 pixels wide, the two cards in the middle row end level,
+and the last card stretches down to the side panel's bottom. At the default
+page width, two numbers share a row and the third gets one of its own. At a
+page width of 200%, set in the Light or dark menu, the three share one row.
 """
 
 from typing import override

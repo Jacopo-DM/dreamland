@@ -562,7 +562,7 @@ Cards side by side share one row of the grid, so each is as tall as the tallest.
 
 On a phone, which here means a window at most 700 pixels wide, each `Section` covers the whole width, so the cards stand one under the next and the side panel comes below them. A `Number` in a tuple keeps a minimum of 140 pixels on a phone, so two small numbers can still share a row. On a wider window the side panel is sticky: it stays in view while the page scrolls.
 
-`examples/grid.py` is a page that shows the grid with a side panel, so that the grid can be seen without an app outside dreamland. It has three numbers, of which the first two share a row and the third covers all 8 columns at the default page width, then two cards of different heights side by side, and a short last card that grows down to the panel's bottom. Open it with `uv run dreamland run examples/grid.py`. `tests/test_page_grid.py` checks the columns and the heights on it.
+`examples/grid.py` is an example app whose page shows the grid with a side panel, so that the grid can be seen in dreamland itself. On a window at least 1150 pixels wide, its first row has three `Number` cards: the first two share the row, and the third gets a row of its own across all 8 card columns while the page width setting is at its default of 100%. Below them, a card with one line of text and a card with three stand side by side and end level. The last card holds one line of text, so its content ends well above the side panel's bottom, and it grows down to that bottom. `uv run dreamland run examples/grid.py` serves the page and prints the address to open in a browser. `tests/test_page_grid.py` checks the columns and the heights on it.
 
 ### Times, durations and counts
 
