@@ -625,6 +625,9 @@ user changed.
     plot shows a linear scale.
 *   `x_range` and `y_range` are the bounds that the plot starts with. A
     bound that is None follows the values.
+*   `filling` says that the values are still being measured, so the
+    missing values after a line's last one get no X. Set it to False at
+    the end, so that a value that failed last is marked.
 
 ```python
 Plot(
@@ -652,7 +655,8 @@ Plot(
 One line of a `Plot`.
 
 *   `values` has one value for each x of the plot. None, NaN and inf are
-    missing values, which leave a gap marked with a red X.
+    missing values, which leave a gap marked with a red X. A value between
+    two missing ones is drawn as a dot.
 *   `low` and `high`, if given, are the edges of a shaded band around the
     line, such as the spread over several runs. `band` then says what the
     band shows, such as "min to max of 5 seeds", because a reader cannot

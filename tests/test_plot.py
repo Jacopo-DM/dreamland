@@ -5,6 +5,7 @@ import itertools
 import json
 import re
 import struct
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,15 @@ from pydantic import ValidationError
 from sample import Sample, run
 from test_light import choose
 
-from dreamland import LocalApp, Part, Plot, PlotLine, Section, session
+from dreamland import (
+    Button,
+    LocalApp,
+    Part,
+    Plot,
+    PlotLine,
+    Section,
+    session,
+)
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 
@@ -463,6 +472,9 @@ RUBY_PIXELS = (Path(__file__).parent / "ruby_pixels.js").read_text()
 # An X of two strokes 8 pixels long has more than this.
 X_PIXELS = 20
 
+# The path of an X in a saved figure.
+CROSS = r'd="M[^"]*m0 [^"]*" stroke="#222222"'
+
 
 @in_each_browser
 def test_gap(browser: str, tmp_path: Path) -> None:
@@ -484,10 +496,108 @@ def test_gap_on_paper(browser: str, tmp_path: Path) -> None:
     async def check(tab: Tab, _: Sample) -> None:
         await tab.get_by_role("button", name="Save Loss").click()
         svg = await preview(tab)
-        assert re.search(r'd="M[^"]*m0 [^"]*" stroke="#222222"', svg)
+        assert re.search(CROSS, svg)
         assert "#D55E00" not in svg
 
     run(browser, tmp_path, gapped, check)
+
+
+def filling(
+    values: list[float | None], *, still: bool = True
+) -> Callable[[Sample], list[Part | tuple[Part, ...]]]:
+    """Make a page whose plot has one ruby line, the colour of the X.
+
+    Returns
+    -------
+    Callable[[Sample], list[Part | tuple[Part, ...]]]
+        What builds the page's parts.
+    """
+    line = PlotLine("a", values, colour="ruby")
+    plot = Plot("Loss", [1, 2, 3, 4, 5], [line], filling=still)
+    return lambda _: [Section("S", plot)]
+
+
+@in_each_browser
+@pytest.mark.parametrize(
+    ("values", "seen"),
+    [
+        ([None, None, None, None, None], False),
+        ([1, None, None, None, None], True),
+        ([1, 2, None, None, None], True),
+    ],
+)
+def test_filling(
+    browser: str, tmp_path: Path, values: list[float | None], *, seen: bool
+) -> None:
+    """A filling plot has no X after its last value, and a lone value a dot.
+
+    The line has the colour of the X, so the count is of the line, its dots
+    and the X's together.
+    """
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect(
+            tab.get_by_role("figure").locator("canvas")
+        ).to_be_visible()
+        pixels = await tab.evaluate(RUBY_PIXELS)
+        assert (pixels > 0) is seen
+        # Fewer than the four X's that a plot without `filling` draws.
+        if values[1] is None:
+            assert pixels < 4 * X_PIXELS
+
+    run(browser, tmp_path, filling(values), check)
+
+
+@in_each_browser
+@pytest.mark.parametrize(
+    ("values", "crosses"),
+    [([1, None, 3, None, None], 1), ([None, 2, 3, None, None], 1)],
+)
+def test_filling_on_paper(
+    browser: str, tmp_path: Path, values: list[float | None], crosses: int
+) -> None:
+    """On paper a filling plot keeps the X before its last value."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        assert len(re.findall(CROSS, await preview(tab))) == crosses
+
+    run(browser, tmp_path, filling(values), check)
+
+
+def arriving(sample: Sample) -> list[Part | tuple[Part, ...]]:
+    """Make a plot that gets its missing values when a button is pressed.
+
+    Returns
+    -------
+    list[Part | tuple[Part, ...]]
+        The page's parts.
+    """
+    done = sample.text == "done"
+    values = [1, 2, 3, 4, 5] if done else [1, None, None, None, None]
+    line = PlotLine("a", values)
+    return [
+        Section(
+            "S",
+            Plot("Loss", [1, 2, 3, 4, 5], [line]),
+            Button("Finish", lambda: sample.take("done")),
+        )
+    ]
+
+
+@in_each_browser
+def test_gap_filled(browser: str, tmp_path: Path) -> None:
+    """The X of a missing value goes once the value arrives."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect(
+            tab.get_by_role("figure").locator("canvas")
+        ).to_be_visible()
+        assert await tab.evaluate(RUBY_PIXELS) > X_PIXELS
+        await tab.get_by_role("button", name="Finish").click()
+        await tab.wait_for_function(f"({RUBY_PIXELS})() === 0")
+
+    run(browser, tmp_path, arriving, check)
 
 
 @in_each_browser

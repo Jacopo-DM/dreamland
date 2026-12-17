@@ -240,6 +240,8 @@ export interface Plot {
     scale: Scale;
     x_range: [low: number | null, high: number | null];
     y_range: [low: number | null, high: number | null];
+    // The values are still being measured, so none is missing after a line's last one.
+    filling: boolean;
 }
 
 export interface BarChart {

@@ -152,7 +152,8 @@ class PlotLine(Part):
     """One line of a `Plot`.
 
     *   `values` has one value for each x of the plot. None, NaN and inf are
-        missing values, which leave a gap marked with a red X.
+        missing values, which leave a gap marked with a red X. A value between
+        two missing ones is drawn as a dot.
     *   `low` and `high`, if given, are the edges of a shaded band around the
         line, such as the spread over several runs. `band` then says what the
         band shows, such as "min to max of 5 seeds", because a reader cannot
@@ -211,6 +212,9 @@ class Plot(Part):
         plot shows a linear scale.
     *   `x_range` and `y_range` are the bounds that the plot starts with. A
         bound that is None follows the values.
+    *   `filling` says that the values are still being measured, so the
+        missing values after a line's last one get no X. Set it to False at
+        the end, so that a value that failed last is marked.
     """
 
     part: Literal["plot"] = "plot"
@@ -222,6 +226,7 @@ class Plot(Part):
     scale: Scale
     x_range: tuple[Measured | None, Measured | None]
     y_range: tuple[Measured | None, Measured | None]
+    filling: bool
 
     def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
@@ -234,6 +239,7 @@ class Plot(Part):
         scale: Scale = "linear",
         x_range: tuple[float | None, float | None] = (None, None),
         y_range: tuple[float | None, float | None] = (None, None),
+        filling: bool = False,
     ) -> None:
         xs = tuple(x)
         given = tuple(lines)
@@ -247,6 +253,7 @@ class Plot(Part):
             scale=scale,
             x_range=x_range,
             y_range=y_range,
+            filling=filling,
         )
 
 

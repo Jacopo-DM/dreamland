@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { dash, figureSvg, FONT, INK, isPaper, legend, PAPER, type Paper, points, PRINTED } from "./figure";
+import { dash, figureSvg, FONT, INK, isPaper, legend, missing, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, subscribeLook } from "./store";
@@ -101,7 +101,7 @@ interface Style {
     paper: boolean;
 }
 
-function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, style: Style, size: [number, number]): uPlot.Options {
+function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, style: Style, size: [number, number], newest = () => part): uPlot.Options {
     const font = `${style.font}px ${style.paper ? FONT : "system-ui, -apple-system, sans-serif"}`;
     // A log axis labels only 1, 2 and 5 times a power of 10, and not its own edges, such as 1.087 after a zoom.
     const round = (tick: number) => [1, 2, 5].includes(Number((tick / 10 ** Math.floor(Math.log10(tick))).toPrecision(6)));
@@ -121,7 +121,9 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
         const index = series.length;
         const width = style.paper ? style.font / 7 : 2;
         series.push({
-            label: line.name, stroke: colour(line), width, dash: dash(number).map((step) => step * width), points: { show: false },
+            label: line.name, stroke: colour(line), width, dash: dash(number).map((step) => step * width),
+            // A value between two missing ones has no line, so it gets a dot.
+            points: { show: false, filter: alone, size: 3 * width, width: 0, fill: colour(line) },
             value: (_, value) => (value === null ? "" : short(value)),
         });
         if (line.band !== null) {
@@ -146,7 +148,7 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
             y: { distr: DISTRIBUTION[shown.scale], log: 10, asinh: 1, range: bound(shown.y) },
         },
         axes: [axis(part.x_label, 6, 3), axis(part.y_label, 3, 4, log)],
-        hooks: { draw: [(drawn) => markGaps(drawn, part, style)] },
+        hooks: { draw: [(drawn) => markGaps(drawn, newest(), style)] },
         // uPlot turns each stroke into a function, so the marks read the colours from here.
         legend: { show: !style.paper, markers: { width: 0, fill: (_, index) => marks[index]! } },
         cursor: { show: !style.paper, drag: { x: true, y: false, setScale: false }, points: { size: 8 } },
@@ -155,6 +157,13 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
 
 // uPlot's numbers for the spacing of an axis. Its symlog is the inverse hyperbolic sine, which is linear near 0.
 const DISTRIBUTION = { linear: 1, log: 3, symlog: 4 } as const;
+
+/** The places of a series' values that have no value on either side, or null if there are none. */
+function alone(drawn: uPlot, series: number): number[] | null {
+    const values = drawn.data[series]!;
+    const found = [...values.keys()].filter((at) => values[at] !== null && (values[at - 1] ?? null) === null && (values[at + 1] ?? null) === null);
+    return found.length === 0 ? null : found;
+}
 
 /** The lines that have a band, which the footer names with what each band shows. */
 function banded(part: Plot): PlotLine[] {
@@ -179,7 +188,7 @@ const readings = (line: PlotLine) => [line.values, ...(line.band ?? [])];
 /** Whether every value is above 0, so that a log scale can show it. */
 const positive = (part: Plot) => part.lines.every((line) => readings(line).every((values) => values.every((value) => value === null || value > 0)));
 
-/** A red X where a line has no value, at the height of the value before it, so that a gap is not missed. */
+/** A red X where a line misses a value, so that a gap is not missed. */
 function markGaps(drawn: uPlot, part: Plot, style: Style) {
     const { ctx } = drawn;
     const arm = (style.paper ? style.font / 3 : 4) * devicePixelRatio;
@@ -191,13 +200,7 @@ function markGaps(drawn: uPlot, part: Plot, style: Style) {
     ctx.strokeStyle = style.gap;
     ctx.lineWidth = arm / 2;
     for (const line of part.lines) {
-        let last: number | null = null;
-        for (const [index, value] of line.values.entries()) {
-            if (value !== null) {
-                last = value;
-                continue;
-            }
-            const near = last ?? line.values.find((other) => other !== null) ?? null;
+        for (const [index, near] of missing(part, line)) {
             const x = drawn.valToPos(part.x[index]!, "x", true);
             const y = near === null ? drawn.bbox.top + drawn.bbox.height / 2 : drawn.valToPos(near, "y", true);
             ctx.beginPath();
@@ -214,6 +217,9 @@ function markGaps(drawn: uPlot, part: Plot, style: Style) {
 export function PlotView({ part }: { part: Plot }) {
     const box = useRef<HTMLDivElement>(null);
     const chart = useRef<uPlot | null>(null);
+    // The chart outlives the values that it was made with.
+    const latest = useRef(part);
+    latest.current = part;
     const [kept] = useState(() => readChanges(part.label));
     const [changes, setChanges] = useState<Changes>(kept ?? {});
     const [problem, setProblem] = useState(kept === null
@@ -274,7 +280,7 @@ export function PlotView({ part }: { part: Plot }) {
         const text = getComputedStyle(element).getPropertyValue("--muted").trim();
         const grid = getComputedStyle(element).getPropertyValue("--edge").trim();
         const style = { text, grid, gap: themed("ruby"), font: 11 * Math.max(1, readSize() / 14), paper: false };
-        const made = new uPlot(options(part, shown, colour, style, [element.clientWidth, 260]), columns(part, false), element);
+        const made = new uPlot(options(part, shown, colour, style, [element.clientWidth, 260], () => latest.current), columns(part, false), element);
         made.over.addEventListener("dblclick", () => setZoom(null));
         made.hooks.setSelect = [(drawn) => {
             const { left, width } = drawn.select;

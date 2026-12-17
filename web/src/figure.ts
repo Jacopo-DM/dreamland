@@ -112,7 +112,8 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     const out: string[] = [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${outer[0]}" height="${outer[1]}" viewBox="0 0 ${number(width)} ${number(height)}" font-family="${FONT}" font-size="${text}" fill="${INK}">`,
         `<rect width="100%" height="100%" fill="#ffffff"/>`,
-        `<clipPath id="area"><rect x="${number(box.left)}" y="${number(box.top)}" width="${number(box.width)}" height="${number(box.height)}"/></clipPath>`,
+        // Wider by a dot's radius, so that the dot of a first or last value is whole.
+        `<clipPath id="area"><rect x="${number(box.left - LINE)}" y="${number(box.top - LINE)}" width="${number(box.width + 2 * LINE)}" height="${number(box.height + 2 * LINE)}"/></clipPath>`,
     ];
     const tick = text * 0.4;
     for (const [index, scale] of (["x", "y"] as const).entries()) {
@@ -141,7 +142,7 @@ export function figureSvg(chart: uPlot, part: Plot, colour: (line: PlotLine) => 
     for (const line of part.lines) {
         if (line.band !== null) out.push(band(line.band, part.x, colour(line), at));
     }
-    for (const [index, line] of part.lines.entries()) out.push(...drawn(line, part.x, colour(line), dash(index), at), ...gaps(line, part.x, gap, text, at, box));
+    for (const [index, line] of part.lines.entries()) out.push(...drawn(line, part.x, colour(line), dash(index), at), ...gaps(part, line, gap, text, at, box));
     out.push(`</g>`);
     for (const [index, { line, label, x, y }] of legend(part, paper).entries.entries()) {
         // Long enough for a long dash and its gap.
@@ -185,21 +186,29 @@ function band([low, high]: [(number | null)[], (number | null)[]], x: number[], 
     return `<path d="${shapes.map((shape) => `M${shape}Z`).join("")}" fill="${escape(colour)}" fill-opacity="0.18"/>`;
 }
 
-/** A cross where a line has no value, at the height of the value before it, as on the page. */
-function gaps(line: PlotLine, x: number[], colour: string, text: number, at: At, box: { top: number; height: number }): string[] {
-    const arm = text / 3;
-    const crosses: string[] = [];
-    let last: number | null = null;
-    for (const [index, value] of line.values.entries()) {
-        if (value !== null) {
-            last = value;
-            continue;
-        }
-        const near = last ?? line.values.find((other) => other !== null) ?? null;
-        const [px, py] = [at(x[index]!, "x"), near === null ? number(box.top + box.height / 2) : at(near, "y")];
-        crosses.push(`<path d="M${number(px - arm)} ${number(py - arm)}l${number(2 * arm)} ${number(2 * arm)}m0 ${number(-2 * arm)}l${number(-2 * arm)} ${number(2 * arm)}" stroke="${escape(colour)}" stroke-width="${THIN}"/>`);
+/**
+ * The places where a line's missing value gets an X, each with the value whose height it has: the one before it, or
+ * else the line's first, or null for a line without a value. A filling plot has none after the line's last value.
+ */
+export function missing(part: Plot, line: PlotLine): [index: number, near: number | null][] {
+    const filled = line.values.reduce<number>((end, value, index) => (value === null ? end : index + 1), 0);
+    const end = part.filling ? filled : line.values.length;
+    const found: [number, number | null][] = [];
+    let last = line.values.find((value) => value !== null) ?? null;
+    for (const [index, value] of line.values.slice(0, end).entries()) {
+        if (value === null) found.push([index, last]);
+        else last = value;
     }
-    return crosses;
+    return found;
+}
+
+/** A cross where a line misses a value, as on the page. */
+function gaps(part: Plot, line: PlotLine, colour: string, text: number, at: At, box: { top: number; height: number }): string[] {
+    const arm = text / 3;
+    return missing(part, line).map(([index, near]) => {
+        const [px, py] = [at(part.x[index]!, "x"), near === null ? number(box.top + box.height / 2) : at(near, "y")];
+        return `<path d="M${number(px - arm)} ${number(py - arm)}l${number(2 * arm)} ${number(2 * arm)}m0 ${number(-2 * arm)}l${number(-2 * arm)} ${number(2 * arm)}" stroke="${escape(colour)}" stroke-width="${THIN}"/>`;
+    });
 }
 
 /** A PNG of the SVG, at the dpi above, which it also records, so that it opens at the size of the paper. */

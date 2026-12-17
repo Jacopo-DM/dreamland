@@ -472,6 +472,12 @@ How the parts follow the look:
   a missing value, which leaves a gap in the line with a red X at the height of the
   value before it, so that even a gap of one point is seen. The user chose this on
   2026-12-10, over the error that stopped the app before.
+  A `Plot` with `filling=True` has no X after each line's last value, because values
+  that are not measured yet looked like failed ones. The user chose a setting of the
+  plot over leaving these X's out everywhere, so that a value that failed last is still
+  marked, and over a setting of each line (2026-12-17). A value with no neighbour is
+  drawn as a dot. The chart's draw hook reads the newest values, because a chart is
+  only made again when its shape changes, and the X's of its first values stayed.
 - The y axis has three scales: linear, log and symlog. Symlog is uPlot's inverse
   hyperbolic sine (`distr: 4`), which is linear near 0 and logarithmic further out, so
   it shows values of both signs. Where a value is 0 or below, the menu greys out Log
