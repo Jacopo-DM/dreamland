@@ -5,6 +5,7 @@ import http.client
 import inspect
 import sys
 import tempfile
+import time
 import webbrowser
 from collections.abc import Callable, Generator, Iterable
 from contextlib import ExitStack, contextmanager, suppress
@@ -22,6 +23,9 @@ from dreamland.session import AppError, DataError
 
 # How long, in seconds, the program at the port may take to say what it is.
 PATIENCE = 5
+# How long, in seconds, a server that is to end waits, so that the answer to
+# the click that ended it still reaches the page.
+LAST_ANSWER = 0.5
 # The file of the page that says which app it belongs to.
 NAME = "app"
 
@@ -34,7 +38,9 @@ def serve(
     browser: bool = True,
     until: Event | None = None,
 ) -> None:
-    """Open an app in the browser, and run it until Control+C.
+    """Open an app in the browser, and run it until it ends.
+
+    Control+C, `until` and the app's `end_program` end it.
 
     If the app already runs at this port with this file, only open it, and
     leave its end to the program that started it. If another program uses the
@@ -58,7 +64,8 @@ def serve(
     browser : bool
         Whether to open the app in the browser.
     until : Event | None
-        Ends the app once it is set, as Control+C does.
+        Ends the app once it is set, as Control+C does. The app's `end_program`
+        sets it too.
 
     Raises
     ------
@@ -68,6 +75,7 @@ def serve(
         If there is a file for the data, but a function makes the app, or if
         `app` is neither a class of an app nor a function.
     """
+    end = Event() if until is None else until
     begin: Callable[[], local.LocalSession | DataError]
     if data is None:
         begin = partial(_begin, app)
@@ -77,6 +85,7 @@ def serve(
     else:
         message = "An app that saves its data needs the app's class"
         raise TypeError(message)
+    begin = partial(_ending, begin, end)
     name = _name(app, data)
     with tempfile.TemporaryDirectory() as folder:
         bundle.build(_file(app), None, Path(folder))
@@ -88,7 +97,7 @@ def serve(
                 raise
             _open(port, "already runs", browser=browser)
             return
-        run(web, browser=browser, until=until)
+        run(web, browser=browser, until=end)
 
 
 def find(app: type[LocalApp], ports: Iterable[int], data: Path) -> int | None:
@@ -293,6 +302,7 @@ def run(
 
 def _end(web: ThreadingHTTPServer, until: Event) -> None:
     until.wait()
+    time.sleep(LAST_ANSWER)
     web.shutdown()
 
 
@@ -306,6 +316,15 @@ def _open(port: int, note: str, *, browser: bool) -> None:
 
 def _begin(make: Callable[[], LocalApp]) -> local.LocalSession:
     return local.LocalSession(make(), None)
+
+
+def _ending(
+    begin: Callable[[], local.LocalSession | DataError], end: Event
+) -> local.LocalSession | DataError:
+    session = begin()
+    if not isinstance(session, DataError):
+        session.end_with(end)
+    return session
 
 
 def _name(app: Callable[[], LocalApp], data: Path | None) -> str:

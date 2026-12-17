@@ -5,6 +5,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 from threading import Condition
+from threading import Event as ThreadEvent
 from time import monotonic
 from typing import override
 from uuid import uuid4
@@ -96,6 +97,16 @@ class LocalSession(Session):
             # What the file holds, or what it last could not take.
             self._tried = "" if file is None else app.model_dump_json()
             host.attach(self._note, self._fail)
+
+    def end_with(self, event: ThreadEvent) -> None:
+        """Set this event once the app calls its `end_program`.
+
+        Parameters
+        ----------
+        event : ThreadEvent
+            The event. It is set at once if the app has called it already.
+        """
+        host_of(self._local).end_with(event)
 
     @property
     def files(self) -> Mapping[str, Path]:

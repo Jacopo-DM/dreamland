@@ -7,7 +7,7 @@ from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
-from threading import RLock, Thread
+from threading import Event, RLock, Thread
 from typing import ClassVar, Literal, override
 from uuid import uuid4
 
@@ -183,6 +183,10 @@ class Host:
         self._on_error: Callable[[str], None] | None = None
         # How many tabs show the app.
         self._tabs = 0
+        # `serve` sets this to the event that ends its server.
+        self._end: Event | None = None
+        # Whether the app asked to end before anything served it.
+        self._ending = False
         # Background work that waits until dreamland shows the app.
         self._waiting: list[Callable[[Callable[[str], None]], None]] = []
 
@@ -231,6 +235,28 @@ class Host:
             finally:
                 if self._on_change is not None:
                     self._on_change()
+
+    def end_with(self, event: Event) -> None:
+        """Set this event once the app asks to end.
+
+        Parameters
+        ----------
+        event : Event
+            The event. It is set at once if the app asked before this call.
+        """
+        with self.lock:
+            self._end = event
+            if self._ending:
+                self._ending = False
+                event.set()
+
+    def end(self) -> None:
+        """Set the event that ends the server, now or once there is one."""
+        with self.lock:
+            if self._end is None:
+                self._ending = True
+            else:
+                self._end.set()
 
     def in_background(self, work: Callable[[], None]) -> None:
         """Do work in a thread, once dreamland shows the app.
@@ -330,6 +356,17 @@ class LocalApp(App):
             `change`.
         """
         self._host.every(seconds, work)
+
+    def end_program(self) -> None:
+        """End the program that serves the app, as Control+C does.
+
+        `serve` and `dreamland run` then stop, after a moment in which the
+        page shows the answer to the click. Work in the background ends
+        with the program, so finish what must be finished first, and call
+        this last in a click. An
+        installed app has its own window, and there this does nothing.
+        """
+        self._host.end()
 
     @contextmanager
     def change(self) -> Generator[None]:

@@ -717,3 +717,78 @@ def test_hold_makes_an_old_folder_private(tmp_path: Path) -> None:
         pass
     private = 0o700
     assert data.parent.stat().st_mode & 0o777 == private
+
+
+class Ending(LocalApp):
+    """An app that the test ends from within."""
+
+    @override
+    def page(self) -> Page:
+        return Page("Ending")
+
+
+@pytest.mark.parametrize("given", [True, False])
+def test_end_program_ends_serve(
+    *, given: bool, browser: Browser, port: int
+) -> None:
+    """The app's end_program ends serve, and sets the caller's event."""
+    app = Ending()
+    until = Event() if given else None
+    thread = Thread(
+        target=partial(start.serve, lambda: app, port=port, until=until),
+        daemon=True,
+    )
+    thread.start()
+    assert browser.opened.wait(10)
+    assert app.page().title == "Ending"
+    app.end_program()
+    thread.join(10)
+    assert not thread.is_alive()
+    assert until is None or until.is_set()
+
+
+def test_end_program_before_serving(browser: Browser, port: int) -> None:
+    """An app that ends while it starts is served and ends at once."""
+
+    def quits() -> Ending:
+        app = Ending()
+        app.end_program()
+        return app
+
+    start.serve(quits, port=port)
+    assert browser.urls == [f"http://localhost:{port}"]
+
+
+def test_end_serve_with_broken_data(
+    tmp_path: Path, browser: Browser, port: int
+) -> None:
+    """An app whose data cannot be read is still served until `until`."""
+    data = tmp_path / "data.json"
+    data.write_text("{")
+    until = Event()
+    thread = Thread(
+        target=partial(start.serve, Ending, port=port, data=data, until=until),
+        daemon=True,
+    )
+    thread.start()
+    assert browser.opened.wait(10)
+    until.set()
+    thread.join(10)
+    assert not thread.is_alive()
+
+
+def test_serve_the_same_app_again(browser: Browser, port: int) -> None:
+    """An app that one serve ended is served again until it ends again."""
+    app = Ending()
+    for _ in range(2):
+        browser.opened.clear()
+        thread = Thread(
+            target=partial(start.serve, lambda: app, port=port), daemon=True
+        )
+        thread.start()
+        assert browser.opened.wait(10)
+        thread.join(1)
+        assert thread.is_alive()
+        app.end_program()
+        thread.join(10)
+        assert not thread.is_alive()
