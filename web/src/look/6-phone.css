@@ -30,7 +30,8 @@
     :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: 20px; }
     .look { --control: 44px; --control-text: 16px; }
     html { background-attachment: scroll; }
-    main { padding: 20px 16px 200px; }
+    /* A phone has no room to spare, so the page width that the user chose does not apply. */
+    main { --wider: 1; padding: 20px 16px 200px; }
     main.beside { display: block; }
     .beside > aside { position: static; max-height: none; margin: var(--between) 0 0; padding: 0; overflow: visible; }
     .window > div { flex-direction: column; }

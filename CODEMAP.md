@@ -52,13 +52,13 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 - `main.tsx` (253 lines) is the entry point. It starts Python and draws the page, or the error. It
   shows what another tab saves.
-- `store.ts` (120 lines) has `readLook` and `writeLook`, which keep the look that the user chose, `readSize` and `writeSize`, which keep the size of the text, `subscribeLook`, which tells when either changes, `readFolded` and `writeFolded`, which keep whether the sidebar is folded, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
+- `store.ts` (139 lines) has `readLook` and `writeLook`, which keep the look that the user chose, `readSize` and `writeSize`, which keep the size of the text, `readWidth` and `writeWidth`, which keep the width of the page in percent of the width that dreamland gives it, `subscribeLook`, which tells when any of them changes, `readFolded` and `writeFolded`, which keep whether the sidebar is folded, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
   the name of the app's file. In an installed app, the page asks `Shell.swift` to load and save.
 - `python.ts` (46 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
 - `page.tsx` (276 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It uses `code.tsx`, `frame.tsx`, `keys.ts`, `parts.tsx`, `switch.tsx` and `types.ts`.
-- `switch.tsx` (81 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text. It uses `inputs.tsx` and `store.ts`.
+- `switch.tsx` (108 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (404 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `plot.tsx` and `types.ts`.
 - `inputs.tsx` (325 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `keys.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.

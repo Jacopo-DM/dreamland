@@ -24,9 +24,13 @@
         // The sizes that the menu can give, as in store.ts.
         if (Number.isInteger(size) && size >= 5 && size <= 40) style.setProperty("--letters", size);
         else style.removeProperty("--letters");
+        const width = Number(kept("width"));
+        // In percent, as in store.ts.
+        if (Number.isInteger(width) && width >= 50 && width <= 200) style.setProperty("--wider", width / 100);
+        else style.removeProperty("--wider");
     };
     light.addEventListener("change", follow);
-    // The user chose another look or size, in this tab or in another one.
+    // The user chose another look, size or width, in this tab or in another one.
     addEventListener("look", follow);
     addEventListener("storage", follow);
     follow();

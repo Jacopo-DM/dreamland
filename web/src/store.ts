@@ -13,11 +13,12 @@ type Request =
     | { op: "save"; data: string }
     | { op: "started"; milliseconds: number };
 
-/** What the user chose with the switch, the light look that they chose last, the size of the text, and whether they folded the sidebar: `Look` in Shell.swift. */
+/** What the user chose with the switch, the light look that they chose last, the size of the text, the width of the page, and whether they folded the sidebar: `Look` in Shell.swift. */
 interface Look {
     look?: string;
     light?: string;
     size?: number;
+    width?: number;
     folded?: boolean;
 }
 
@@ -36,7 +37,7 @@ declare global {
 
 // Every app has the same address, so each keeps its look under its own name.
 // The script in index.html reads the look too, and draws it.
-const lookKey = (name: "look" | "light" | "size") => `dreamland-${name}:${document.documentElement.dataset.app}`;
+const lookKey = (name: "look" | "light" | "size" | "width") => `dreamland-${name}:${document.documentElement.dataset.app}`;
 
 export function readLook(): string {
     const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
@@ -68,7 +69,22 @@ export function writeSize(size: number) {
     else tellShell({ size });
 }
 
-/** Calls the listener when the look or the size of the text may have changed, in this tab or in another one. */
+export const narrowest = 50;
+export const widest = 200;
+
+/** In percent of the width that dreamland picks for the page. */
+export function readWidth(): number {
+    const width = Number(window.dreamlandLook === undefined ? localStorage.getItem(lookKey("width")) : window.dreamlandLook.width);
+    // Without a width that the menu can give, the width that dreamland picks, as in index.html.
+    return Number.isInteger(width) && width >= narrowest && width <= widest ? width : 100;
+}
+
+export function writeWidth(width: number) {
+    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("width"), String(width));
+    else tellShell({ width });
+}
+
+/** Calls the listener when the look, the size of the text or the width of the page may have changed, in this tab or in another one. */
 export function subscribeLook(listener: () => void) {
     addEventListener("look", listener);
     addEventListener("storage", listener);

@@ -1,9 +1,9 @@
-// The menu with the dark look, the light ones and the size of the text.
+// The menu with the dark look, the light ones, the size of the text and the width of the page.
 
 import { useId, useState, useSyncExternalStore } from "react";
 
 import { PopupView } from "./inputs";
-import { largest, readLook, readSize, smallest, subscribeLook, writeLook, writeSize } from "./store";
+import { largest, narrowest, readLook, readSize, readWidth, smallest, subscribeLook, widest, writeLook, writeSize, writeWidth } from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
 const looks: [look: string, text: string, icon: string][] = [
@@ -18,46 +18,68 @@ function choose(look: string) {
     dispatchEvent(new Event("look"));
 }
 
-function resize(size: number) {
-    writeSize(Math.min(largest, Math.max(smallest, Math.round(size))));
-    dispatchEvent(new Event("look"));
+/** A number in the menu, which the user sets with − and + or types. */
+interface Step {
+    label: string;
+    less: string;
+    more: string;
+    lowest: number;
+    highest: number;
+    step: number;
+    read: () => number;
+    write: (value: number) => void;
 }
 
+const textSize: Step = {
+    label: "Text size", less: "Smaller text", more: "Larger text", lowest: smallest, highest: largest, step: 1, read: readSize, write: writeSize,
+};
+
+// In percent of the width that dreamland picks for the page, so that a page of text stays narrower than one of plots.
+const pageWidth: Step = {
+    label: "Page width, %", less: "Narrower page", more: "Wider page", lowest: narrowest, highest: widest, step: 10, read: readWidth, write: writeWidth,
+};
+
 // The buttons use aria-disabled, because a button that turns disabled loses the keyboard's focus.
-function SizeView() {
+function StepView({ step: { label, less, more, lowest, highest, step, read, write } }: { step: Step }) {
     const id = useId();
-    const size = useSyncExternalStore(subscribeLook, readSize);
-    // What the user is typing, which may not be a size yet.
+    const value = useSyncExternalStore(subscribeLook, read);
+    // What the user is typing, which may not be a value yet.
     const [typed, type] = useState<string>();
-    // When another tab changes the size, the box shows it and drops what was typed. What the user typed here, such as "05", stays.
-    const [shown, show] = useState(size);
-    if (size !== shown) {
-        show(size);
-        if (Number(typed) !== size) type(undefined);
+    // When another tab changes the value, the box shows it and drops what was typed. What the user typed here, such as "05", stays.
+    const [shown, show] = useState(value);
+    if (value !== shown) {
+        show(value);
+        if (Number(typed) !== value) type(undefined);
+    }
+
+    function set(wanted: number) {
+        // A typed value goes to the nearest step, so that − and + stay on the steps.
+        write(Math.min(highest, Math.max(lowest, Math.round(wanted / step) * step)));
+        dispatchEvent(new Event("look"));
     }
 
     function finish() {
-        if (typed !== undefined && typed !== "") resize(Number(typed));
+        if (typed !== undefined && typed !== "") set(Number(typed));
         type(undefined);
     }
 
     return (
         <div className="size">
-            <label htmlFor={id}>Text size</label>
-            <button type="button" aria-label="Smaller text" aria-disabled={size <= smallest} onClick={() => resize(size - 1)}>−</button>
+            <label htmlFor={id}>{label}</label>
+            <button type="button" aria-label={less} aria-disabled={value <= lowest} onClick={() => set(value - step)}>−</button>
             <input
-                id={id} type="number" min={smallest} max={largest} step={1} value={typed ?? size}
+                id={id} type="number" min={lowest} max={highest} step={step} value={typed ?? value}
                 onChange={({ target }) => {
                     type(target.value);
                     const wanted = Number(target.value);
-                    if (Number.isInteger(wanted) && wanted >= smallest && wanted <= largest) resize(wanted);
+                    if (Number.isInteger(wanted / step) && wanted >= lowest && wanted <= highest) set(wanted);
                 }}
                 onBlur={finish}
                 onKeyDown={({ key }) => {
                     if (key === "Enter") finish();
                 }}
             />
-            <button type="button" aria-label="Larger text" aria-disabled={size >= largest} onClick={() => resize(size + 1)}>+</button>
+            <button type="button" aria-label={more} aria-disabled={value >= highest} onClick={() => set(value + step)}>+</button>
         </div>
     );
 }
@@ -80,7 +102,7 @@ export function LookSwitch() {
                         {text}
                         {look === chosen && <span aria-hidden="true">✓</span>}
                     </button>
-                )), <SizeView key="size" />]}
+                )), <StepView key="size" step={textSize} />, <StepView key="width" step={pageWidth} />]}
             />
         </div>
     );

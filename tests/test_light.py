@@ -40,6 +40,10 @@ DAMAGE_SIZE = """size => {
     const { app } = document.documentElement.dataset;
     localStorage.setItem(`dreamland-size:${app}`, size);
 }"""
+DAMAGE_WIDTH = """width => {
+    const { app } = document.documentElement.dataset;
+    localStorage.setItem(`dreamland-width:${app}`, width);
+}"""
 
 
 class Wide(Framed):
@@ -99,8 +103,8 @@ async def expect_chosen(tab: Tab, look: str) -> None:
     await expect(menu.get_by_role("button", pressed=True)).to_have_text(
         f"{look}✓"
     )
-    # Four looks, and two for the size of the text.
-    await expect(menu.get_by_role("button")).to_have_count(6)
+    # Four looks, two for the size of the text and two for the width.
+    await expect(menu.get_by_role("button")).to_have_count(8)
     await opener.click()
     await expect(menu).to_be_hidden()
 
@@ -197,6 +201,59 @@ def test_text_size(browser: str, tmp_path: Path) -> None:
             await expect(text).to_have_css("font-size", "14px")
             await opener.click()
             await expect(size).to_have_value("14")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_page_width(browser: str, tmp_path: Path) -> None:
+    """The user can widen the page in percent, and the app remembers it."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        page = tab.locator("main")
+        opener = tab.get_by_role("button", name="Light or dark")
+        width = tab.get_by_label("Page width, %")
+        narrower = tab.get_by_role("button", name="Narrower page")
+        wider = tab.get_by_role("button", name="Wider page")
+        # A page of text is at most 640 px wide.
+        await expect(page).to_have_css("max-width", "640px")
+        await opener.click()
+        await expect(width).to_have_value("100")
+        await wider.click()
+        await expect(page).to_have_css("max-width", "704px")
+        await narrower.click()
+        await narrower.click()
+        await expect(page).to_have_css("max-width", "576px")
+        await width.fill("200")
+        await expect(page).to_have_css("max-width", "1280px")
+        await expect(wider).to_be_disabled()
+        await width.fill("50")
+        await expect(page).to_have_css("max-width", "320px")
+        await expect(narrower).to_be_disabled()
+        for typed, kept in (
+            ("999", "200"),
+            ("", "200"),
+            ("1", "50"),
+            ("125", "130"),
+        ):
+            await width.fill(typed)
+            await width.press("Enter")
+            await expect(width).to_have_value(kept)
+        await expect(page).to_have_css("max-width", "832px")
+        await tab.reload()
+        await expect(page).to_have_css("max-width", "832px")
+        # The menu cannot have saved these.
+        for damaged in ("abc", "", "49", "201", "120.5"):
+            await tab.evaluate(DAMAGE_WIDTH, damaged)
+            await tab.reload()
+            await expect(page).to_have_css("max-width", "640px")
+            await opener.click()
+            await expect(width).to_have_value("100")
+        # A phone keeps its width.
+        await tab.evaluate(DAMAGE_WIDTH, "50")
+        await tab.set_viewport_size({"width": 390, "height": 700})
+        await tab.reload()
+        await expect(page).to_have_css("max-width", "640px")
 
     run(browser, tmp_path, build, check)
 
