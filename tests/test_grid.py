@@ -26,6 +26,11 @@ MANY = 7
 PHONE: ViewportSize = {"width": 440, "height": 956}
 
 
+# Every part of the grid starts at the same left edge.
+ONE_COLUMN = """() => new Set([...document.querySelectorAll(".grid > *")]
+    .map(part => part.getBoundingClientRect().left)).size === 1"""
+
+
 async def rows(tab: Tab, parts: str) -> list[list[tuple[float, float]]]:
     """Find the left edge and the width of each part, row by row.
 
@@ -73,6 +78,9 @@ def test_grid(browser: str, kind: str, tmp_path: Path) -> None:
         assert all(row == first[: len(row)] for row in others)
 
         await tab.set_viewport_size(PHONE)
+        # The page picks the columns of cards after it has measured the new
+        # width, a frame after the resize.
+        await tab.wait_for_function(ONE_COLUMN)
         edges = await rows(tab, ".grid > *")
         assert len(edges) == MANY
         assert all(row == edges[0] for row in edges)
