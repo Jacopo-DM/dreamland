@@ -1,6 +1,6 @@
 // The page, with its sidebar, its cards and what is over it.
 
-import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { MarkView } from "./code";
 import { type Area, gridSpan, type Need, rowSpans } from "./columns";
@@ -275,6 +275,7 @@ function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; column
         } else if (Array.isArray(last)) last.push(part);
         else rows.push([part]);
     }
+    const across = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
     const nextKey = counter();
     let cards = 0;
     let numbers = 0;
@@ -302,9 +303,9 @@ function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; column
         const spans = grid ? needs.map(() => gridSpan(needs, area)) : rowSpans(needs, area);
         // The cards of a grid come and go, and it stays.
         const key = nextKey(grid ? "grid" : `row ${row.cards.map(nameOf).join()}`);
-        return <div key={key} className={row.look}>{row.cards.map((card, index) => view(card, " small", grid, spans[index]))}</div>;
+        return <div key={key} className={row.look} style={across}>{row.cards.map((card, index) => view(card, " small", grid, spans[index]))}</div>;
     });
-    return <div className="cards" ref={box} style={{ "--columns": columns } as CSSProperties}>{views}</div>;
+    return <div className="cards" ref={box}>{views}</div>;
 }
 
 export function MessageView({ message, send }: { message: Message; send: Send }) {

@@ -183,10 +183,10 @@ main > header > form { flex: 0 1 260px; }
 
 .cards > :last-child:is(.card, .row) { flex-grow: 1; }
 
-/* A row of cards is cut into the page's columns, and page.tsx says how many each
+/* page.tsx cuts a row of cards into the page's columns and says how many each
    card covers, so the side edges of cards line up from row to row. The cards of
    one line of the grid get one height. */
-.cards > .row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: var(--between); }
+.cards > .row { display: grid; gap: var(--between); }
 
 .row > .card { min-width: 0; }
 
