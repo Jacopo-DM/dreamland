@@ -78,8 +78,8 @@ def test_grid(browser: str, kind: str, tmp_path: Path) -> None:
         assert all(row == first[: len(row)] for row in others)
 
         await tab.set_viewport_size(PHONE)
-        # The page picks the columns of cards after it has measured the new
-        # width, a frame after the resize.
+        # The page picks the columns of cards only once a ResizeObserver has
+        # reported the new width, which Playwright does not wait for.
         await tab.wait_for_function(ONE_COLUMN)
         edges = await rows(tab, ".grid > *")
         assert len(edges) == MANY

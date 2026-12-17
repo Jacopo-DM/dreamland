@@ -1,6 +1,7 @@
 // The page, with its sidebar, its cards and what is over it.
 
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import { MarkView } from "./code";
 import { type Area, gridSpan, type Need, rowSpans } from "./columns";
@@ -244,7 +245,8 @@ function useArea(columns: number) {
             setArea((last) => last.width === width && last.gap === gap && last.columns === columns ? last : { width, columns, gap });
         };
         measure();
-        const watch = new ResizeObserver(measure);
+        // Draws the new columns before the browser paints the new width.
+        const watch = new ResizeObserver(() => flushSync(measure));
         watch.observe(cards);
         return () => watch.disconnect();
     }, [columns]);

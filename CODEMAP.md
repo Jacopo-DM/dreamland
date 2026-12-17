@@ -57,7 +57,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `python.ts` (46 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (67 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
-- `page.tsx` (318 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
+- `page.tsx` (320 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (109 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (407 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `plot.tsx` and `types.ts`.
