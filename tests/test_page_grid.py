@@ -128,6 +128,21 @@ def test_columns(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_wider_page(browser: str, tmp_path: Path) -> None:
+    """A page widened to 200% has room for three cards in one row."""
+
+    async def check(tab: Tab) -> None:
+        await tab.get_by_role("button", name="Light or dark").click()
+        await tab.get_by_label("Page width, %").fill("200")
+        await tab.keyboard.press("Escape")
+        await expect(tab.locator("main")).to_have_css("max-width", "2200px")
+        assert await spans(tab, ["N0", "N1", "N2"], 8) == [3, 3, 2]
+        assert await spans(tab, ["Short", "Tall"], 8) == [4, 4]
+
+    run(browser, tmp_path, Gridded(), {"width": 2400, "height": 900}, check)
+
+
+@in_each_browser
 def test_columns_without_side(browser: str, tmp_path: Path) -> None:
     """Without a side panel, the cards share all 12 columns."""
 
