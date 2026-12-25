@@ -209,3 +209,32 @@ def test_picked_file(content: bytes) -> None:
     assert shown(keeper.reply()) == shown(reply)
     with pytest.raises(KeyError):
         keeper.held("other")
+
+
+FRAIL = """
+from dreamland import App, Button, Page
+
+
+class Frail(App):
+    broken: bool = False
+
+    def page(self):
+        if self.broken:
+            raise LookupError
+        return Page("Hello", Button("Go", self.break_it))
+
+    def break_it(self):
+        self.broken = True
+"""
+
+
+def test_press_after_mistake(folder: Path) -> None:
+    """A page that could not be made leaves nothing to press."""
+    (folder / "app_frail.py").write_text(FRAIL)
+    running = session.start("app_frail", None)
+    running.reply()
+    press = session.Event(call=0, text="").model_dump_json()
+    with pytest.raises(LookupError):
+        running.send(press)
+    with pytest.raises(session.CallError):
+        running.send(press)

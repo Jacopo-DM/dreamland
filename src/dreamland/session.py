@@ -80,6 +80,8 @@ class Session:
             A Reply as JSON.
         """
         drawing = Drawing(self._drawing.files)
+        # If page() raises, what is left of the old page must not be pressed.
+        self._drawing.calls = []
         reply = Reply(
             page=self._app.page(),
             pages=dict(self._app.pages()),
