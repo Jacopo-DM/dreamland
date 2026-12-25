@@ -4,6 +4,7 @@ import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, u
 
 import { content } from "./held";
 import { keyName } from "./keys";
+import { kindOf } from "./picked";
 import {
     address, type Choice, type CopyButton, type Menu, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
 } from "./types";
@@ -274,11 +275,6 @@ export function OpenButtonView({ part, send }: { part: OpenButton; send: Send })
     return <Picker text={part.text} read={readText} give={(text) => void send(part.on_open, text)} />;
 }
 
-// The first bytes of a PNG and of a JPEG file.
-const PICTURES = [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], [0xff, 0xd8, 0xff]];
-// A HEIC or HEIF file starts with a box "ftyp" that names one of these kinds.
-const HEIC = /^ftyp(hei[cxms]|hev[cxms]|mif1|msf1)$/;
-
 const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = async (file) => {
     let bytes;
     try {
@@ -289,12 +285,11 @@ const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = asyn
     }
     if (bytes.length === 0) return { problem: `${file.name} is empty.` };
     const wrong = { problem: `${file.name} is not a PNG, JPEG or HEIC picture, or is damaged.` };
-    // Chromium cannot show a HEIC picture, so the app gets it unread.
-    if (HEIC.test(String.fromCharCode(...bytes.subarray(4, 12)))) return { got: { name: file.name, bytes } };
-    if (!PICTURES.some((start) => start.every((byte, index) => bytes[index] === byte))) return wrong;
+    const kind = kindOf(bytes);
+    if (kind === undefined) return wrong;
     try {
-        // A file may only start like a picture. The browser reads all of it, so the app need not check that it can be shown.
-        (await createImageBitmap(file)).close();
+        // The browser reads the pixels too, so the app need not check that it can be shown.
+        if (kind === "web") (await createImageBitmap(file)).close();
     } catch (error) {
         console.error(error);
         return wrong;

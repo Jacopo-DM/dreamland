@@ -32,6 +32,9 @@ _logger = logging.getLogger(__name__)
 # At most 10 pages a second come by themselves, so 100 pages cover 10 seconds.
 PAUSE = 0.1
 KEPT = 100
+# How long, in seconds, the bytes of a page are kept once there is a newer one.
+# A tab waits up to a second with a new page while the user presses.
+HELD = 3.0
 
 
 class _Made(Model):
@@ -87,10 +90,12 @@ class LocalSession(Session):
         self._drawn = -PAUSE
         self._stale = True
         self._pages: dict[int, list[Call]] = {}
-        # The bytes of the last two pages, because a tab may still ask for
-        # those of the page before. Another thread reads it without the lock,
-        # so it is only ever replaced.
+        # The bytes of the last two pages and of those before them that a tab
+        # may still show, by key. Another thread reads it without the lock, so
+        # it is only ever replaced.
         self._held: Mapping[str, bytes] = {}
+        # Until when to keep the bytes that the newest page no longer has.
+        self._ends: Mapping[str, float] = {}
         # The last pages that the app could make.
         self._made = _Made(page=Page(type(app).__name__), pages={})
         # The last error of page(), and the one that the user dismissed.
@@ -183,11 +188,14 @@ class LocalSession(Session):
         )
         json = reply.model_dump_json(context=drawing)
         self._pages[self._number] = drawing.calls
-        self._held = {
-            key: content
-            for files in (self._drawing.files, drawing.files)
-            for content, key in files.items()
+        now = monotonic()
+        ends = {key: end for key, end in self._ends.items() if end > now}
+        ends.update(dict.fromkeys(self._drawing.files.values(), now + HELD))
+        held = {
+            key: content for key, content in self._held.items() if key in ends
         }
+        held.update({key: content for content, key in drawing.files.items()})
+        self._ends, self._held = ends, held
         self._drawing = drawing
         return json
 

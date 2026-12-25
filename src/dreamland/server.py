@@ -153,6 +153,8 @@ class _AppHandler(_FileHandler):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(content)))
+        # Or the browser may keep the user's pictures on the disk.
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(content)
 

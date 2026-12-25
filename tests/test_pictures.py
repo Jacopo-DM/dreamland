@@ -148,3 +148,21 @@ def test_picture_of_bytes(browser: str, tmp_path: Path) -> None:
         assert len(asked) == TWICE
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_lost_picture(browser: str, tmp_path: Path) -> None:
+    """The page says so if it cannot get the bytes of a picture."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Picture("Cat", png(10))]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.route("**/held/*", lambda route: route.fulfill(status=404))
+        await tab.reload()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("Cat cannot be shown.")
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
+
+    run(browser, tmp_path, build, check)

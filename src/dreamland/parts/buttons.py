@@ -101,10 +101,11 @@ class OpenPictureButton(Part):
     *   A phone's picture may lie on its side in the bytes, with a note in them
         (EXIF) of how to turn it. The page turns it as the note says, but the
         app's own code must do that itself before it changes the pixels.
-    *   If the file is empty, or is none of these pictures, the page says so,
-        and the app gets nothing. The page tries to show a PNG or JPEG file
-        first, but checks only how a HEIC file starts, so it may be damaged.
-        A picture that the app cannot use may raise a `UserError`.
+    *   If the file is empty, cut off or none of these pictures, the page says
+        so, and the app gets nothing. The page also tries to show a PNG or
+        JPEG file first. It cannot do so with a HEIC file, whose pixels may
+        still be damaged. For a picture that the app cannot use, `on_open` may
+        raise a `UserError`.
     *   The app keeps the bytes only if it does so itself. A private attribute,
         such as `_photo: bytes`, is not part of the app's saved data.
     """

@@ -197,8 +197,39 @@ async def pick(tab: Tab, name: str, content: bytes) -> None:
     await (await waiting.value).set_files(file)
 
 
-# The first bytes of a HEIC file. The page does not read further.
-HEIC = b"\0\0\0\x18ftypheic\0\0\0\0mif1heic"
+def box(name: str, content: bytes = b"") -> bytes:
+    """Make one of the boxes that a HEIC file consists of.
+
+    Returns
+    -------
+    bytes
+        The box.
+    """
+    return (len(content) + 8).to_bytes(4) + name.encode() + content
+
+
+KIND = box("ftyp", b"heic\0\0\0\0mif1heic")
+# Box by box a whole HEIC file, but without a picture in it.
+HEIC = KIND + box("meta", b"what is where") + box("mdat", b"pixels")
+# The size of a box may also be 0, for the rest of the file, or stand after its
+# name. Some phones add bytes at the end.
+HEICS = [
+    KIND + box("meta") + b"\0\0\0\0mdatpixels",
+    KIND + b"\0\0\0\x01mdat" + (18).to_bytes(8) + b"px" + box("meta"),
+    HEIC + b"more",
+]
+AVIF = box("ftyp", b"mif1\0\0\0\0mif1avif") + box("meta") + box("mdat")
+
+
+def half(content: bytes) -> bytes:
+    return content[: len(content) // 2]
+
+
+def noise(kind: str) -> bytes:
+    file = BytesIO()
+    Image.effect_noise((200, 200), 90).save(file, kind)
+    return file.getvalue()
+
 
 BAD = [
     ("none.png", b"", "none.png is empty."),
@@ -211,6 +242,12 @@ BAD = [
         b"\0\0\0\x18ftypisom",
         "film.heic is not a PNG, JPEG or HEIC",
     ),
+    ("half.png", half(noise("PNG")), "half.png is not a PNG, JPEG or HEIC"),
+    ("half.jpg", half(noise("JPEG")), "half.jpg is not a PNG, JPEG or HEIC"),
+    ("start.jpg", noise("JPEG")[:30], "start.jpg is not a PNG, JPEG or HEIC"),
+    ("half.heic", HEIC[:-1], "half.heic is not a PNG, JPEG or HEIC"),
+    ("start.heic", KIND, "start.heic is not a PNG, JPEG or HEIC"),
+    ("avif.heic", AVIF, "avif.heic is not a PNG, JPEG or HEIC"),
 ]
 
 
@@ -243,7 +280,13 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         await (await waiting.value).set_files([])
         await expect(problem).to_have_count(0)
         assert got == []
-        picked = [("a b.png", png), ("x.HEIF", HEIC), ("\u00e9.jpg", jpeg)]
+        picked = [
+            ("a b.png", png),
+            ("x.HEIF", HEIC),
+            *((f"{at}.heic", content) for at, content in enumerate(HEICS)),
+            ("noise.jpg", noise("JPEG") + b"added by a camera"),
+            ("\u00e9.jpg", jpeg),
+        ]
         for name, content in picked:
             await pick(tab, name, content)
             await expect(tab.get_by_text(name, exact=True)).to_be_visible()

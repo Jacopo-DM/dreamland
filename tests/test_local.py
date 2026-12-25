@@ -5,6 +5,7 @@ import json
 import re
 import socket
 import stat
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from functools import partial
@@ -519,8 +520,9 @@ class Holder(LocalApp):
         self._content = name.encode() + content
 
 
-def test_held_bytes(tmp_path: Path) -> None:
+def test_held_bytes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A picked file and the bytes of a page go over the web server."""
+    monkeypatch.setattr(local, "HELD", 0)
     # Also line breaks, which end the event before them.
     content = b"\n{}\r\n" + bytes(range(256))
     with serve_app(Holder(), tmp_path) as url:
@@ -531,6 +533,10 @@ def test_held_bytes(tmp_path: Path) -> None:
             try:
                 connection.request(method, path, body)
                 response = connection.getresponse()
+                if response.status == OK:
+                    # Or the browser may keep private pictures on the disk.
+                    kept = response.headers.get_all("Cache-Control", [])
+                    assert "no-store" in kept
                 return response.status, response.read()
             finally:
                 connection.close()
@@ -550,3 +556,27 @@ def test_held_bytes(tmp_path: Path) -> None:
         assert request("POST", "/reply", b"")[0] == OK
         assert request("GET", key(first), b"")[0] == MISSING
         assert request("GET", "/held/none", b"")[0] == MISSING
+
+
+def test_held_while_it_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A tab that is some quick changes behind still gets its bytes."""
+
+    def key(reply: str) -> str:
+        found = json.loads(reply)["page"]["parts"][1]["file"]["held"]
+        assert isinstance(found, str)
+        return found
+
+    app = Holder()
+    running = local.LocalSession(app, None)
+    first = key(running.reply())
+    for number in range(5):
+        app.take(str(number), b"")
+        running.reply()
+    assert running.held(first) == b"first"
+    # Later, only the last two pages count.
+    monkeypatch.setattr(local, "monotonic", lambda: time.monotonic() + 60)
+    app.take("later", b"")
+    running.reply()
+    with pytest.raises(KeyError):
+        running.held(first)
+    assert running.held(key(running.reply())) == b"later"

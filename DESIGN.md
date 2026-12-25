@@ -289,20 +289,25 @@ The user agreed on 2026-12-09 that the test of element_51's real canvas inside a
 Added on 2026-12-25 (G0T85), so that an app can open a picture from the user's device, change it in Python, show the
 result and save it. `OpenPictureButton` gives the app the name and the unchanged bytes of a PNG, JPEG or HEIC file.
 `Picture`, which shows a picture, and `SaveButton` now take bytes as well as what they took before. dreamland never
-decodes a picture. The web page checks the first bytes of a picked file. It also has the browser try to decode a PNG
-or JPEG file, so that a damaged one is refused before the app gets it.
+decodes a picture. The web page checks how a picked file is built (`picked.ts`), so that one that is cut off is
+refused before the app gets it. It also has the browser try to decode a PNG or JPEG file. That alone is not enough,
+because WebKit takes half a file for a whole one (tried on 2026-12-25). Damage inside the pixels gets past WebKit, and
+past both browsers in a HEIC file.
 
 In the JSON that describes a page, a short key stands where bytes would be (`Drawing` in `parts/base.py` does this).
 The web page asks for each key's bytes once: from `Session.held` with Python in the page, and by `GET /held/<key>`
 from a `LocalApp`. Bytes that equal those of the page before keep their key, so a redraw does not send them again.
 Python stores the hash of a `bytes` object, so an app that passes the same object again does not have it read again,
-however large it is. A `LocalApp` keeps the bytes of its last two pages, because a tab may still ask for those of the
-page before. `Picture` and `SaveButton` turn the bytes into a `blob:` address. The installed Mac app (`Shell.swift`)
+however large it is. A `LocalApp` keeps the bytes of its last two pages, and those of an older page for three seconds
+after the next one, because a tab may still show it: while the user presses the mouse button, the tab waits up to a
+second with new pages. The web server tells the browser not to store the bytes on the disk. `Picture` and `SaveButton` turn the bytes into a `blob:` address. The installed Mac app (`Shell.swift`)
 already saves downloads from such addresses. The body of a `/send` request is the event as one line of JSON, then, for
 a picked file, a line break and the file's bytes, so the first line break marks where the file starts.
 
 The bytes are not part of the app's saved data. An app that wants to keep them declares a field for them, such as one
-of pydantic's `Base64Bytes`. An attribute whose name starts with `_` is not saved either.
+of pydantic's `Base64Bytes`. This does not work for a photo in an `App` that runs in a browser tab, whose data is in
+the browser's `localStorage`: Chromium refused the 9 million characters of a 7 MB photo there. An attribute whose name
+starts with `_` is not saved either.
 
 Choices:
 
@@ -323,6 +328,10 @@ A 6.9 MB JPEG of 4032 x 3024 pixels was measured on the Mac. With Python in the 
 0.54 s and 0.56 s, and the page froze for at most 0.06 s or 0.14 s. A save took under 0.1 s, and a later redraw under
 0.05 s. These are medians of three runs on 2026-12-25. The app did nothing with the pixels, and nothing was measured on
 an iPhone.
+
+A 32 MB JPEG of 8064 x 6048 pixels appeared in a `LocalApp` after 0.6 s in Chromium and 1.2 s in WebKit. With Python
+in the page it took 5.3 s and 4.3 s. Why that is so much slower than with the smaller photo was not looked into. These
+too are medians of three runs on 2026-12-25.
 
 ### Mistakes in an app's code during an install
 
