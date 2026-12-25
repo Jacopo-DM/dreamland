@@ -8,16 +8,17 @@ export interface Session {
     held(key: string): Uint8Array<ArrayBuffer>;
 }
 
-// What Python gives or gets as it is, which must be let go of by hand.
-interface Proxy {
+// Bytes of Python, which stay there until they are let go of by hand.
+interface Bytes {
+    toJs(): Uint8Array<ArrayBuffer>;
     destroy(): void;
 }
 
 interface PythonSession {
     reply(): string;
-    send(event: string, content?: Proxy): string;
+    send(event: string, content?: Uint8Array): string;
     load(saved: string | undefined): string;
-    held(key: string): Proxy & { toJs(): Uint8Array<ArrayBuffer> };
+    held(key: string): Bytes;
 }
 
 interface Pyodide {
@@ -26,7 +27,6 @@ interface Pyodide {
         errorCallback: (text: string) => void;
     }): Promise<unknown>;
     unpackArchive(content: ArrayBuffer, format: string): void;
-    toPy(value: Uint8Array): Proxy;
     pyimport(module: "dreamland.session"): { start(module: string, saved: string | undefined): PythonSession };
 }
 
@@ -54,16 +54,8 @@ export async function startPython(app: string, saved: string | undefined): Promi
     return {
         reply: () => session.reply(),
         load: (stored) => session.load(stored),
-        send(event, content) {
-            if (content === undefined) return session.send(event);
-            // Or Python would get a JavaScript object, which `bytes` cannot read.
-            const view = pyodide.toPy(content);
-            try {
-                return session.send(event, view);
-            } finally {
-                view.destroy();
-            }
-        },
+        // Python would get an `undefined` as None.
+        send: (event, content) => content === undefined ? session.send(event) : session.send(event, content),
         held(key) {
             const bytes = session.held(key);
             try {
