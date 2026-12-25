@@ -3,7 +3,16 @@
 import pytest
 
 import dreamland
-from dreamland import Branch, Button, Checkbox, List, Page, TextBox
+from dreamland import (
+    Branch,
+    Button,
+    Checkbox,
+    List,
+    Page,
+    Picture,
+    SaveButton,
+    TextBox,
+)
 from dreamland.parts import Drawing
 from dreamland.parts.base import Line
 
@@ -128,3 +137,13 @@ def test_copyable() -> None:
     assert warning == dreamland.Text("Slow", kind="warning")
     with pytest.raises(ValueError, match="cannot be empty"):
         dreamland.copyable("")
+
+
+def test_same_bytes() -> None:
+    """A picture that can also be saved has one key."""
+    photo = b"\x89PNG"
+    drawing = Drawing()
+    Page(
+        "Photo", Picture("Photo", photo), SaveButton("Save", "a.png", photo)
+    ).model_dump_json(context=drawing)
+    assert list(drawing.files) == [photo]
