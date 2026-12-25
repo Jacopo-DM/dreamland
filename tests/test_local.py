@@ -14,14 +14,24 @@ from threading import Thread
 from typing import override
 
 import pytest
-from browsers import POLL, blank_page, in_each_browser, shared
+from browsers import POLL, blank_page, in_each_browser, serve_app, shared
 from hypothesis import example, given
 from hypothesis import strategies as st
 from playwright.async_api import expect
-from pydantic import ValidationError
+from pydantic import PrivateAttr, ValidationError
 from test_frame import counter_app
 
-from dreamland import LocalApp, Page, TextBox, bundle, local, server, session
+from dreamland import (
+    LocalApp,
+    OpenPictureButton,
+    Page,
+    Picture,
+    TextBox,
+    bundle,
+    local,
+    server,
+    session,
+)
 
 WORDS = """
 import subprocess
@@ -495,3 +505,48 @@ def test_saved_restart(browser: str, app: Path) -> None:
         shared.run(check(port, "one", "ONE"))
     with serve(app) as port:
         shared.run(check(port, "two", "ONE", "TWO"))
+
+
+class Holder(LocalApp):
+    _content: bytes = PrivateAttr(default=b"first")
+
+    @override
+    def page(self) -> Page:
+        button = OpenPictureButton("Open", self.take)
+        return Page("Holder", button, Picture("Held", self._content))
+
+    def take(self, name: str, content: bytes) -> None:
+        self._content = name.encode() + content
+
+
+def test_held_bytes(tmp_path: Path) -> None:
+    """A picked file and the bytes of a page go over the web server."""
+    # Also line breaks, which end the event before them.
+    content = b"\n{}\r\n" + bytes(range(256))
+    with serve_app(Holder(), tmp_path) as url:
+        port = int(url.rstrip("/").rpartition(":")[2])
+
+        def request(method: str, path: str, body: bytes) -> tuple[int, bytes]:
+            connection = http.client.HTTPConnection("127.0.0.1", port)
+            try:
+                connection.request(method, path, body)
+                response = connection.getresponse()
+                return response.status, response.read()
+            finally:
+                connection.close()
+
+        def key(reply: bytes) -> str:
+            page = json.loads(reply)["page"]
+            found = page["parts"][1]["file"]["held"]
+            return f"/held/{found}"
+
+        first = request("POST", "/reply", b"")[1]
+        sent = event(first.decode(), 0, "a").encode() + b"\n" + content
+        status_, second = request("POST", "/send", sent)
+        assert status_ == OK
+        assert request("GET", key(second), b"") == (OK, b"a" + content)
+        # A tab may still ask for what the page before showed.
+        assert request("GET", key(first), b"") == (OK, b"first")
+        assert request("POST", "/reply", b"")[0] == OK
+        assert request("GET", key(first), b"")[0] == MISSING
+        assert request("GET", "/held/none", b"")[0] == MISSING

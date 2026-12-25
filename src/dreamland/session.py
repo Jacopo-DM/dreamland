@@ -5,14 +5,21 @@ The web page talks to Python only through this module.
 
 import importlib
 import inspect
-from collections.abc import Mapping
+from collections.abc import Buffer, Mapping
 from typing import Annotated
 
 from pydantic import NonNegativeInt, StringConstraints, ValidationError
 
 from dreamland.app import App, UserError
 from dreamland.model import Model
-from dreamland.parts import Button, Calls, CopyButton, Message, Page
+from dreamland.parts import (
+    Button,
+    Call,
+    CopyButton,
+    Drawing,
+    Message,
+    Page,
+)
 
 
 class AppError(Exception):
@@ -56,7 +63,7 @@ class Session:
 
     def __init__(self, app: App) -> None:
         self._app = app
-        self._calls: Calls = []
+        self._drawing = Drawing()
         self._error: Message | None = None
 
     def reply(self, *, accepted: bool = True) -> str:
@@ -72,7 +79,7 @@ class Session:
         str
             A Reply as JSON.
         """
-        self._calls = []
+        drawing = Drawing(self._drawing.files)
         reply = Reply(
             page=self._app.page(),
             pages=dict(self._app.pages()),
@@ -80,15 +87,19 @@ class Session:
             data=self._app.model_dump_json(),
             accepted=accepted,
         )
-        return reply.model_dump_json(context=self._calls)
+        json = reply.model_dump_json(context=drawing)
+        self._drawing = drawing
+        return json
 
-    def send(self, event: str) -> str:
+    def send(self, event: str, content: Buffer = b"") -> str:
         """Do what the user asked for.
 
         Parameters
         ----------
         event : str
             An Event as JSON, for the page of the last reply.
+        content : Buffer
+            The bytes of the file that the user picked, if the event is that.
 
         Returns
         -------
@@ -96,7 +107,32 @@ class Session:
             A Reply as JSON.
         """
         parsed = Event.model_validate_json(event)
-        return self.reply(accepted=self._do(self._calls, parsed))
+        # A web page gives a view of its own memory, which the app cannot keep.
+        done = self._do(self._drawing.calls, parsed, bytes(content))
+        return self.reply(accepted=done)
+
+    def held(self, key: str) -> bytes:
+        """Give bytes that the page of the last reply shows or saves.
+
+        Parameters
+        ----------
+        key : str
+            What the JSON of the page has in their place.
+
+        Returns
+        -------
+        bytes
+            The bytes.
+
+        Raises
+        ------
+        KeyError
+            If the page has no such key.
+        """
+        for content, each in self._drawing.files.items():
+            if each == key:
+                return content
+        raise KeyError(key)
 
     def load(self, saved: str | None) -> str:
         """Take over the data that another tab saved.
@@ -115,12 +151,12 @@ class Session:
         vars(self._app).update(vars(read(type(self._app), saved)))
         return self.reply(accepted=False)
 
-    def _do(self, calls: Calls, event: Event) -> bool:
+    def _do(self, calls: list[Call], event: Event, content: bytes) -> bool:
         if event.call >= len(calls):
             message = f"The page has no call {event.call}"
             raise CallError(message)
         try:
-            calls[event.call](event.text)
+            calls[event.call](event.text, content)
         except UserError as error:
             self._fail(str(error))
             return False

@@ -1,5 +1,6 @@
 """Tests of starting an app."""
 
+import json
 import re
 from functools import partial
 from pathlib import Path
@@ -8,9 +9,18 @@ from typing import override
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
-from pydantic import ValidationError
+from pydantic import PrivateAttr, ValidationError
 
-from dreamland import App, Button, Page, TextBox, UserError, session
+from dreamland import (
+    App,
+    Button,
+    OpenPictureButton,
+    Page,
+    Picture,
+    TextBox,
+    UserError,
+    session,
+)
 
 ONE = """
 from dreamland import App, Page
@@ -154,3 +164,48 @@ def test_saved_round_trip(echo_module: str, last: str) -> None:
     saved = Echo(last=last).model_dump_json()
     reply = session.start(echo_module, saved).reply()
     assert reply == session.Session(Echo(last=last)).reply()
+
+
+def shown(reply: str) -> str:
+    """Find the key of the picture on the page of a reply.
+
+    Returns
+    -------
+    str
+        The key.
+    """
+    page = json.loads(reply)["page"]
+    key = page["parts"][1]["file"]["held"]
+    assert isinstance(key, str)
+    return key
+
+
+@given(st.binary())
+def test_picked_file(content: bytes) -> None:
+    """A picked file's bytes reach the app, and the page asks for them."""
+
+    # Inside, because a module defines one app.
+    class Keeper(App):
+        last: str = ""
+        _content: bytes = PrivateAttr(default=b"")
+
+        @override
+        def page(self) -> Page:
+            picture = Picture("Kept", self._content)
+            return Page("Keeper", OpenPictureButton("Open", self.take), picture)
+
+        def take(self, name: str, content: bytes) -> None:
+            self.last, self._content = name, content
+
+    keeper = session.Session(Keeper())
+    keeper.reply()
+    event = session.Event(call=0, text="a.png").model_dump_json()
+    # A web page gives a view of memory.
+    reply = keeper.send(event, memoryview(content))
+    assert keeper.held(shown(reply)) == content
+    # The bytes are not in the saved data.
+    assert json.loads(reply)["data"] == '{"last":"a.png"}'
+    # Unchanged bytes keep their key, so the page does not get them again.
+    assert shown(keeper.reply()) == shown(reply)
+    with pytest.raises(KeyError):
+        keeper.held("other")

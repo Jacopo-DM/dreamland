@@ -2,7 +2,8 @@ import { type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
-import { ask, listen, Stopped } from "./computer";
+import { ask, fetchHeld, listen, Stopped } from "./computer";
+import { connect } from "./held";
 import { MessageView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { openStore, type Store } from "./store";
@@ -98,12 +99,12 @@ function show(view: View, send: Send, notice?: ReactNode) {
 // `saved` is what the store held when this tab last read or wrote it.
 function run(session: Session, store: Store, saved: string | undefined) {
     // It never waits, so a press is done before the next one arrives.
-    const send: Send = async (call, text = "", around = (_, draw) => draw()) => {
+    const send: Send = async (call, text = "", around = (_, draw) => draw(), content) => {
         let accepted = false;
         try {
             around("answer", () => {
                 // Without this, the old data of this tab would replace the new.
-                if (!load()) accepted = save(session.send(JSON.stringify({ call, text })));
+                if (!load()) accepted = save(session.send(JSON.stringify({ call, text }), content));
             });
             return accepted;
         } catch (error) {
@@ -161,6 +162,7 @@ for (const end of ["pointerup", "pointercancel"]) {
 
 // Runs an app whose Python is on the computer.
 async function runOnComputer() {
+    connect(fetchHeld);
     let shown = JSON.parse(await ask("reply")) as LocalReply;
     // Whether the page says that Python has stopped.
     let warning = false;
@@ -173,14 +175,16 @@ async function runOnComputer() {
     function draw() {
         // A click does what it says on the page where it was made.
         const { run, number } = shown;
-        const send: Send = (call, text = "", around) => {
+        const send: Send = (call, text = "", around, content) => {
             waiting += 1;
             // One at a time, so that they arrive in order.
             const turn = last.then(async () => {
                 try {
                     // Not `number`, because an earlier answer may have come since.
                     const seen = around === undefined ? null : shown.number;
-                    const lines = (await ask("send", JSON.stringify({ call, text, run, number, seen }))).split("\n");
+                    const event = JSON.stringify({ call, text, run, number, seen });
+                    // The bytes of a picked file come after a line break, which JSON never has.
+                    const lines = (await ask("send", content === undefined ? event : new Blob([event, "\n", content]))).split("\n");
                     // A change could move what the user presses, and they would miss it.
                     await press;
                     for (const [index, line] of lines.entries()) {
@@ -246,7 +250,9 @@ async function start(app: string) {
     if (document.documentElement.dataset["python"] === "computer") return runOnComputer();
     const store = await openStore(app);
     const saved = store.read();
-    run(await startPython(app, saved), store, saved);
+    const session = await startPython(app, saved);
+    connect(async (key) => new Blob([session.held(key)]));
+    run(session, store, saved);
     store.started();
 }
 

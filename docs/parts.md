@@ -47,7 +47,7 @@ In the examples below, `self` is the app: `self.title` is one of its fields,
 and `self.save` one of its functions.
 
 - Pages: [Page](#page), [Section](#section), [Panel](#panel), [Grid](#grid), [Fold](#fold), [Question](#question), [Search](#search)
-- Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton)
+- Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton), [OpenPictureButton](#openpicturebutton)
 - Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [Field](#field)
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
@@ -292,9 +292,11 @@ CopyButton("Copy the title", self.title)
 
 ### SaveButton
 
-A button that saves a text as a file on the user's device.
+A button that saves a text or bytes as a file on the user's device.
 
-`file` is the name that it suggests, and `saves` is the text.
+`file` is the name that it suggests, and `saves` is what the file holds. A
+text is saved as UTF-8, and bytes, such as those of a picture that the app
+made, as they are. The page gets bytes only when the user presses.
 
 ```python
 SaveButton("Save the title", "title.txt", self.title)
@@ -314,6 +316,27 @@ OpenButton("Open a file", self.set_title)
 ```
 
 <img src="gallery/OpenButton.png" alt="OpenButton" width="600">
+
+### OpenPictureButton
+
+A button that lets the user pick a PNG or JPEG picture on their device.
+
+*   `on_open` gets the name of the file and its bytes, unchanged.
+    dreamland does not decode them.
+*   A phone's picture may lie on its side in the bytes, with a note in them
+    (EXIF) of how to turn it. The page turns it as the note says, but the
+    app's own code must do that itself before it changes the pixels.
+*   If the file is empty, or is not a PNG or JPEG picture that the browser
+    can show, the page says so, and the app gets nothing. A picture that
+    the app cannot use may raise a `UserError`.
+*   The app keeps the bytes only if it does so itself. A private attribute,
+    such as `_photo: bytes`, is not part of the app's saved data.
+
+```python
+OpenPictureButton("Open a picture", self.take_picture)
+```
+
+<img src="gallery/OpenPictureButton.png" alt="OpenPictureButton" width="600">
 
 ## Forms
 
@@ -788,7 +811,9 @@ A picture.
 
 *   `label` says what is on it, for those who cannot see it.
 *   `file` is the path of the file in the app's own folder, as in `Frame`,
-    or a web address that starts with `https://`.
+    or a web address that starts with `https://`. Or it is the bytes of a
+    picture file, such as a PNG that the app made. The page gets them only
+    once, until they change.
 *   One of kind "small" is as large as others of its kind, as in a list.
     What does not fit is cut off.
 

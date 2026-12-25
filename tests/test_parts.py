@@ -1,15 +1,11 @@
 """Tests of the parts of a page."""
 
-from typing import TYPE_CHECKING
-
 import pytest
 
 import dreamland
 from dreamland import Branch, Button, Checkbox, List, Page, TextBox
+from dreamland.parts import Drawing
 from dreamland.parts.base import Line
-
-if TYPE_CHECKING:
-    from dreamland.parts import Calls
 
 
 def test_calls() -> None:
@@ -23,14 +19,15 @@ def test_calls() -> None:
         ]),
         TextBox("Two", button="Send", on_enter=heard.append),
     )
-    calls: Calls = []
-    json = page.model_dump_json(context=calls)
+    drawing = Drawing()
+    json = page.model_dump_json(context=drawing)
     assert '"on_enter":0' in json
     assert '"on_press":1' in json
     assert '"on_enter":2' in json
-    calls[2]("no")
-    calls[1]("")
-    calls[2]("hello")
+    calls = drawing.calls
+    calls[2]("no", b"")
+    calls[1]("", b"")
+    calls[2]("hello", b"")
     assert heard == ["hello"]
 
 
@@ -38,13 +35,13 @@ def test_calls() -> None:
 def test_checkbox(*, checked: bool) -> None:
     """A checkbox says its new value, the opposite of what it showed."""
     heard: list[bool] = []
-    calls: Calls = []
+    drawing = Drawing()
     box = Checkbox("Tick", checked=checked, on_change=heard.append)
-    box.model_dump_json(context=calls)
-    (call,) = calls
-    call("")
+    box.model_dump_json(context=drawing)
+    (call,) = drawing.calls
+    call("", b"")
     # A second press before the page has changed asks for the same.
-    call("")
+    call("", b"")
     assert heard == [not checked, not checked]
 
 

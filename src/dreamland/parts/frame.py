@@ -1,9 +1,9 @@
-"""What shows a file of the app: a picture, or a page in a frame."""
+"""What shows a picture, or a page of the app in a frame."""
 
 from collections.abc import Callable, Mapping
 from typing import Literal
 
-from dreamland.parts.base import File, OnText, Part
+from dreamland.parts.base import Content, File, OnText, Part
 
 
 class Picture(Part):
@@ -11,20 +11,22 @@ class Picture(Part):
 
     *   `label` says what is on it, for those who cannot see it.
     *   `file` is the path of the file in the app's own folder, as in `Frame`,
-        or a web address that starts with `https://`.
+        or a web address that starts with `https://`. Or it is the bytes of a
+        picture file, such as a PNG that the app made. The page gets them only
+        once, until they change.
     *   One of kind "small" is as large as others of its kind, as in a list.
         What does not fit is cut off.
     """
 
     part: Literal["picture"] = "picture"
     label: str
-    file: File
+    file: File | Content
     kind: Literal["normal", "small"]
 
     def __init__(
         self,
         label: str,
-        file: str,
+        file: str | bytes,
         *,
         kind: Literal["normal", "small"] = "normal",
     ) -> None:

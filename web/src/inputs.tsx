@@ -2,8 +2,11 @@
 
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { content } from "./held";
 import { keyName } from "./keys";
-import { address, type Choice, type CopyButton, type Menu, type OpenButton, type SaveButton, type Send, type Slider, type TextBox } from "./types";
+import {
+    address, type Choice, type CopyButton, type Menu, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
+} from "./types";
 
 interface Popup {
     label: string;
@@ -179,23 +182,53 @@ export function CopyButtonView({ part: { text, copies } }: { part: CopyButton })
     );
 }
 
-export function save({ file, saves }: SaveButton) {
+function download(file: string, blob: Blob) {
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([saves], { type: "text/plain" }));
+    link.href = URL.createObjectURL(blob);
     link.download = file;
     link.click();
     // The browser may start to read it only after a while.
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
-export function OpenButtonView({ part, send }: { part: OpenButton; send: Send }) {
+export function SaveButtonView({ part: { text, file, saves } }: { part: SaveButton }) {
+    const [problem, setProblem] = useState("");
+
+    async function save() {
+        setProblem("");
+        if (typeof saves === "string") {
+            download(file, new Blob([saves], { type: "text/plain" }));
+            return;
+        }
+        try {
+            // Without a type, some browsers would add an ending to the name.
+            download(file, new Blob([await content(saves.held)], { type: "application/octet-stream" }));
+        } catch (error) {
+            console.error(error);
+            setProblem(`${file} was not saved.`);
+        }
+    }
+
+    return (
+        <>
+            <button type="button" onClick={() => void save()}>{text}</button>
+            {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
+        </>
+    );
+}
+
+// What is wrong with the file, or else what the app gets.
+type Read<T> = (file: File) => Promise<{ problem: string } | { got: T }>;
+
+// A button with which the user picks a file. `give` passes on what `read` made of it.
+function Picker<T>({ text, accept, read, give }: { text: string; accept?: string; read: Read<T>; give: (got: T) => void }) {
     const input = useRef<HTMLInputElement>(null);
     const [problem, setProblem] = useState("");
     // Undefined once the button is gone.
-    const take = useRef<(text: string) => void>(undefined);
+    const take = useRef<(got: T) => void>(undefined);
 
     useLayoutEffect(() => {
-        take.current = (text) => void send(part.on_open, text);
+        take.current = give;
         return () => {
             take.current = undefined;
         };
@@ -203,23 +236,18 @@ export function OpenButtonView({ part, send }: { part: OpenButton; send: Send })
 
     async function open(file: File) {
         setProblem("");
-        let text;
-        try {
-            text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-        } catch (error) {
-            console.error(error);
-            setProblem(`${file.name} is not a text file, or cannot be read.`);
-            return;
-        }
-        take.current?.(text);
+        const result = await read(file);
+        if ("problem" in result) setProblem(result.problem);
+        else take.current?.(result.got);
     }
 
     return (
         <>
-            <button type="button" onClick={() => input.current?.click()}>{part.text}</button>
+            <button type="button" onClick={() => input.current?.click()}>{text}</button>
             <input
                 ref={input}
                 type="file"
+                accept={accept}
                 hidden
                 onChange={({ target }) => {
                     const [file] = target.files ?? [];
@@ -230,6 +258,53 @@ export function OpenButtonView({ part, send }: { part: OpenButton; send: Send })
             />
             {problem !== "" && <Problem text={problem} onDismiss={() => setProblem("")} />}
         </>
+    );
+}
+
+const readText: Read<string> = async (file) => {
+    try {
+        return { got: new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()) };
+    } catch (error) {
+        console.error(error);
+        return { problem: `${file.name} is not a text file, or cannot be read.` };
+    }
+};
+
+export function OpenButtonView({ part, send }: { part: OpenButton; send: Send }) {
+    return <Picker text={part.text} read={readText} give={(text) => void send(part.on_open, text)} />;
+}
+
+// The first bytes of a PNG and of a JPEG file.
+const PICTURES = [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], [0xff, 0xd8, 0xff]];
+
+const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = async (file) => {
+    let bytes;
+    try {
+        bytes = new Uint8Array(await file.arrayBuffer());
+    } catch (error) {
+        console.error(error);
+        return { problem: `${file.name} cannot be read.` };
+    }
+    if (bytes.length === 0) return { problem: `${file.name} is empty.` };
+    const wrong = { problem: `${file.name} is not a PNG or JPEG picture, or is damaged.` };
+    if (!PICTURES.some((start) => start.every((byte, index) => bytes[index] === byte))) return wrong;
+    try {
+        // A file may only start like a picture. The browser reads all of it, so the app need not check that it can be shown.
+        (await createImageBitmap(file)).close();
+    } catch (error) {
+        console.error(error);
+        return wrong;
+    }
+    return { got: { name: file.name, bytes } };
+};
+
+export function OpenPictureButtonView({ part, send }: { part: OpenPictureButton; send: Send }) {
+    return (
+        // Named types make an iPhone give a photo as JPEG.
+        <Picker
+            text={part.text} accept="image/png,image/jpeg" read={readPicture}
+            give={({ name, bytes }) => void send(part.on_open, name, undefined, bytes)}
+        />
     );
 }
 

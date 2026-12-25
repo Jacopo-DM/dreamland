@@ -25,6 +25,7 @@ from dreamland import (
     Text,
     TextBox,
 )
+from dreamland.parts import Drawing
 
 KEYS = (
     "Delete",
@@ -302,10 +303,10 @@ def test_not_twice() -> None:
 
 def test_json() -> None:
     """The web page gets the keys under their names, with their calls."""
-    calls: list[Callable[[str], None]] = []
+    drawing = Drawing()
     heard: list[str] = []
     page = Page("Title", keys={"Mod++": lambda: heard.append("plus")})
-    dumped = page.model_dump(context=calls)
+    dumped = page.model_dump(context=drawing)
     assert dumped["keys"] == (("Mod++", 0),)
-    calls[0]("")
+    drawing.calls[0]("", b"")
     assert heard == ["plus"]

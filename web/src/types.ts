@@ -36,7 +36,7 @@ export interface Search {
 
 export type Part =
     | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
-    | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
+    | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | OpenPictureButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
 interface Button {
@@ -54,15 +54,26 @@ export interface CopyButton {
     copies: string;
 }
 
+// Bytes that Python holds under a key: `Held` in parts/base.py.
+export interface Held {
+    held: string;
+}
+
 export interface SaveButton {
     part: "save_button";
     text: string;
     file: string;
-    saves: string;
+    saves: string | Held;
 }
 
 export interface OpenButton {
     part: "open_button";
+    text: string;
+    on_open: number;
+}
+
+export interface OpenPictureButton {
+    part: "open_picture_button";
     text: string;
     on_open: number;
 }
@@ -340,10 +351,10 @@ export interface Tree {
     selected: string | null;
 }
 
-interface Picture {
+export interface Picture {
     part: "picture";
     label: string;
-    file: string;
+    file: string | Held;
     kind: "normal" | "small";
 }
 
@@ -365,9 +376,12 @@ interface List {
 /**
  * Returns whether the app did what was asked. `around` is given the function
  * that draws the answer, and must call it. If the app changed before it did
- * what was asked, `around` is first called for that change.
+ * what was asked, `around` is first called for that change. `content` is the
+ * bytes of a file that the user picked.
  */
-export type Send = (call: number, text?: string, around?: (what: "before" | "answer", draw: () => void) => void) => Promise<boolean>;
+export type Send = (
+    call: number, text?: string, around?: (what: "before" | "answer", draw: () => void) => void, content?: Uint8Array<ArrayBuffer>,
+) => Promise<boolean>;
 
 /** The part of the address after the page's own, for one of the app's pages. */
 export function address(page: string): string {

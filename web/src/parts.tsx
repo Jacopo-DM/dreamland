@@ -2,11 +2,12 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { PictureView } from "./picture";
 import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
-import { ChoiceView, CopyButtonView, MenuView, OpenButtonView, save, SliderView, TextBoxView } from "./inputs";
+import { ChoiceView, CopyButtonView, MenuView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
 import { address, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 
 export function LinkPicture({ icon, picture }: Pick<Link, "icon" | "picture">) {
@@ -102,9 +103,11 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "copy_button":
             return <CopyButtonView part={part} />;
         case "save_button":
-            return <button type="button" onClick={() => save(part)}>{part.text}</button>;
+            return <SaveButtonView part={part} />;
         case "open_button":
             return <OpenButtonView part={part} send={send} />;
+        case "open_picture_button":
+            return <OpenPictureButtonView part={part} send={send} />;
         case "menu":
             return <MenuView part={part} send={send} />;
         case "link":
@@ -129,8 +132,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "frame":
             return <FrameView part={part} send={send} />;
         case "picture":
-            // The website of a picture has no need to know which app shows it.
-            return <img className={`picture ${part.kind}`} src={source(part.file)} alt={part.label} loading="lazy" referrerPolicy="no-referrer" />;
+            return <PictureView part={part} />;
         case "checkbox":
             return (
                 <label className={part.kind}>

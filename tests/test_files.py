@@ -2,22 +2,28 @@
 
 import platform
 from functools import partial
+from io import BytesIO
 from pathlib import Path
 
-from browsers import in_each_browser
+from browsers import blank_page, in_each_browser, serve, shared
+from PIL import Image
+from playwright.async_api import FilePayload, expect
 from playwright.async_api import Page as Tab
-from playwright.async_api import expect
 from sample import Sample, run
 
 from dreamland import (
     Button,
     CopyButton,
     OpenButton,
+    OpenPictureButton,
     Part,
     SaveButton,
     Text,
     TextBox,
+    UserError,
 )
+
+PHOTO = Path(__file__).parents[1] / "examples" / "photo.py"
 
 TEXT = "One\n  two \u00e9 \U0001f600"
 
@@ -176,3 +182,126 @@ def test_copy_in_message(browser: str, tmp_path: Path) -> None:
         await expect(box).to_have_value(TEXT)
 
     run(browser, tmp_path, build, check)
+
+
+def picture(kind: str, width: int = 40, height: int = 30) -> bytes:
+    file = BytesIO()
+    Image.new("RGB", (width, height), "purple").save(file, kind)
+    return file.getvalue()
+
+
+async def pick(tab: Tab, name: str, content: bytes) -> None:
+    async with tab.expect_file_chooser() as waiting:
+        await tab.get_by_role("button", name="Open a picture").click()
+    file = FilePayload(name=name, mimeType="", buffer=content)
+    await (await waiting.value).set_files(file)
+
+
+BAD = [
+    ("none.png", b"", "none.png is empty."),
+    ("notes.png", b"Not a picture", "notes.png is not a PNG or JPEG"),
+    ("a.gif", b"GIF89a\x01\x00", "a.gif is not a PNG or JPEG"),
+    ("cut.png", b"\x89PNG\r\n\x1a\nno", "cut.png is not a PNG or JPEG"),
+]
+
+
+@in_each_browser
+def test_open_picture(browser: str, tmp_path: Path) -> None:
+    """The app gets a picture's bytes, and the page refuses all else."""
+    png, jpeg = picture("PNG"), picture("JPEG")
+    got: list[tuple[str, bytes]] = []
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def take(name: str, content: bytes) -> None:
+            got.append((name, content))
+            app.text = name
+            if name == "no.png":
+                message = "Not this one."
+                raise UserError(message)
+
+        return [Text(app.text), OpenPictureButton("Open a picture", take)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        problem = tab.get_by_role("alert")
+        for name, content, said in BAD:
+            await pick(tab, name, content)
+            await expect(problem).to_contain_text(said)
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
+        # A cancelled pick.
+        async with tab.expect_file_chooser() as waiting:
+            await tab.get_by_role("button", name="Open a picture").click()
+        await (await waiting.value).set_files([])
+        await expect(problem).to_have_count(0)
+        assert got == []
+        for name, content in [("a b.png", png), ("\u00e9.jpg", jpeg)]:
+            await pick(tab, name, content)
+            await expect(tab.get_by_text(name, exact=True)).to_be_visible()
+        # The same file again.
+        await pick(tab, "\u00e9.jpg", jpeg)
+        await pick(tab, "no.png", png)
+        await expect(problem).to_contain_text("Not this one.")
+        assert got == [
+            ("a b.png", png),
+            ("\u00e9.jpg", jpeg),
+            ("\u00e9.jpg", jpeg),
+            ("no.png", png),
+        ]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_save_bytes(browser: str, tmp_path: Path) -> None:
+    """The saved file holds exactly the bytes."""
+    content = bytes(range(256)) * 100
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [SaveButton("Save", "out.png", content)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        async with tab.expect_download() as waiting:
+            await tab.get_by_role("button", name="Save").click()
+        download = await waiting.value
+        assert download.suggested_filename == "out.png"
+        saved = tmp_path / "saved"
+        await download.save_as(saved)
+        assert saved.read_bytes() == content
+        # If the app no longer has the bytes, the page says so.
+        await tab.route("**/held/*", lambda route: route.fulfill(status=404))
+        await tab.get_by_role("button", name="Save").click()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("out.png was not saved.")
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_photo_example(browser: str, tmp_path: Path) -> None:
+    """With Python in the page, a picture opens, shows and is saved."""
+    content = picture("JPEG", 60, 40)
+
+    async def check(url: str) -> None:
+        async with blank_page(browser) as tab:
+            await tab.goto(url)
+            await pick(tab, "none.jpg", b"")
+            await expect(tab.get_by_role("alert")).to_contain_text("empty")
+            await pick(tab, "cat.jpg", content)
+            shown = tab.get_by_role("img", name="cat.jpg")
+            await expect(shown).to_have_js_property("naturalWidth", 60)
+            await expect(tab.get_by_role("alert")).to_have_count(0)
+            async with tab.expect_download() as waiting:
+                await tab.get_by_role("button", name="Save a copy").click()
+            download = await waiting.value
+            assert download.suggested_filename == "copy of cat.jpg"
+            saved = tmp_path / "saved"
+            await download.save_as(saved)
+            assert saved.read_bytes() == content
+            # The app keeps it only until the page is loaded again.
+            data = await tab.evaluate("JSON.stringify(localStorage)")
+            assert "cat.jpg" not in data
+
+    with serve(PHOTO) as port:
+        shared.run(check(f"http://localhost:{port}"))

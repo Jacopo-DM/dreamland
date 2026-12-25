@@ -3,7 +3,15 @@
 from collections.abc import Callable
 from typing import Literal
 
-from dreamland.parts.base import File, Key, OnPress, OnText, Part
+from dreamland.parts.base import (
+    Content,
+    File,
+    Key,
+    OnFile,
+    OnPress,
+    OnText,
+    Part,
+)
 from dreamland.parts.texts import Mark
 
 
@@ -49,17 +57,19 @@ class CopyButton(Part):
 
 
 class SaveButton(Part):
-    """A button that saves a text as a file on the user's device.
+    """A button that saves a text or bytes as a file on the user's device.
 
-    `file` is the name that it suggests, and `saves` is the text.
+    `file` is the name that it suggests, and `saves` is what the file holds. A
+    text is saved as UTF-8, and bytes, such as those of a picture that the app
+    made, as they are. The page gets bytes only when the user presses.
     """
 
     part: Literal["save_button"] = "save_button"
     text: str
     file: str
-    saves: str
+    saves: str | Content
 
-    def __init__(self, text: str, file: str, saves: str) -> None:
+    def __init__(self, text: str, file: str, saves: str | bytes) -> None:
         super().__init__(text=text, file=file, saves=saves)
 
 
@@ -75,6 +85,31 @@ class OpenButton(Part):
     on_open: OnText
 
     def __init__(self, text: str, on_open: Callable[[str], None]) -> None:
+        super().__init__(text=text, on_open=on_open)
+
+
+class OpenPictureButton(Part):
+    """A button that lets the user pick a PNG or JPEG picture on their device.
+
+    *   `on_open` gets the name of the file and its bytes, unchanged.
+        dreamland does not decode them.
+    *   A phone's picture may lie on its side in the bytes, with a note in them
+        (EXIF) of how to turn it. The page turns it as the note says, but the
+        app's own code must do that itself before it changes the pixels.
+    *   If the file is empty, or is not a PNG or JPEG picture that the browser
+        can show, the page says so, and the app gets nothing. A picture that
+        the app cannot use may raise a `UserError`.
+    *   The app keeps the bytes only if it does so itself. A private attribute,
+        such as `_photo: bytes`, is not part of the app's saved data.
+    """
+
+    part: Literal["open_picture_button"] = "open_picture_button"
+    text: str
+    on_open: OnFile
+
+    def __init__(
+        self, text: str, on_open: Callable[[str, bytes], None]
+    ) -> None:
         super().__init__(text=text, on_open=on_open)
 
 

@@ -1,10 +1,12 @@
 """The parts that a page is made of.
 
 A part becomes JSON for the web page. A function cannot, so its place is taken
-by its number in a list of calls, which is the context of the serialization.
+by its number in a list of calls. Bytes, such as those of a picture, are left
+out too, and a key stands in their place. A `Drawing` keeps both, as the context
+of the serialization.
 """
 
-from dreamland.parts.base import Calls, Part, Row
+from dreamland.parts.base import Call, Drawing, Part, Row
 from dreamland.parts.buttons import (
     Button,
     CopyButton,
@@ -12,6 +14,7 @@ from dreamland.parts.buttons import (
     Link,
     Menu,
     OpenButton,
+    OpenPictureButton,
     SaveButton,
 )
 from dreamland.parts.charts import (
@@ -72,11 +75,12 @@ __all__ = [
     "Branch",
     "Bullets",
     "Button",
-    "Calls",
+    "Call",
     "Checkbox",
     "Choice",
     "Code",
     "CopyButton",
+    "Drawing",
     "Dropdown",
     "Empty",
     "Field",
@@ -94,6 +98,7 @@ __all__ = [
     "Message",
     "Number",
     "OpenButton",
+    "OpenPictureButton",
     "Outline",
     "Page",
     "Panel",

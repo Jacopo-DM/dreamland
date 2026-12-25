@@ -33,6 +33,8 @@ TRIES = 10
 BEAT = 1.0
 # Where the files of an app are.
 FILES = "/files/"
+# Where the bytes are that a page holds only the key of.
+HELD = "/held/"
 
 
 class PortError(KnownError):
@@ -94,7 +96,9 @@ class _AppHandler(_FileHandler):
     # http.server sets the names.
     @override
     def do_GET(self) -> None:
-        if self.path != "/pages":
+        if self.path.startswith(HELD) and isinstance(self._app, LocalSession):
+            self._give(self._app, self.path.removeprefix(HELD))
+        elif self.path != "/pages":
             super().do_GET()
         elif isinstance(self._app, DataError):
             self._write(HTTPStatus.INTERNAL_SERVER_ERROR, str(self._app))
@@ -119,6 +123,15 @@ class _AppHandler(_FileHandler):
             return
         self._write(HTTPStatus.OK, reply)
 
+    def _give(self, app: LocalSession, key: str) -> None:
+        try:
+            content = app.held(key)
+        except KeyError:
+            # The page has changed since.
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        self._send(HTTPStatus.OK, "application/octet-stream", content)
+
     def _stream(self, app: LocalSession) -> None:
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/event-stream")
@@ -134,9 +147,11 @@ class _AppHandler(_FileHandler):
                 self.wfile.write(f"data: {newer.reply}\n\n".encode())
 
     def _write(self, status: HTTPStatus, text: str) -> None:
-        content = text.encode()
+        self._send(status, "text/plain; charset=utf-8", text.encode())
+
+    def _send(self, status: HTTPStatus, kind: str, content: bytes) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
@@ -283,12 +298,14 @@ def _answer(app: LocalSession, path: str, body: bytes) -> str | HTTPStatus:
         return app.reply()
     if path != "/send":
         return HTTPStatus.NOT_FOUND
+    # JSON has no line breaks, so the bytes of a picked file come after one.
+    head, _, content = body.partition(b"\n")
     try:
         # The app's own code can raise this error too, so not in app.send.
-        event = LocalEvent.model_validate_json(body)
+        event = LocalEvent.model_validate_json(head)
     except ValidationError:
         return HTTPStatus.BAD_REQUEST
     try:
-        return app.send(event.model_dump_json())
+        return app.send(event.model_dump_json(), content)
     except CallError:
         return HTTPStatus.BAD_REQUEST

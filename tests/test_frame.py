@@ -3,16 +3,13 @@
 import socket
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from browsers import TIMEOUT, blank_page, in_each_browser, serve, shared
 from PIL import Image
 from playwright.async_api import expect
 
 from dreamland import Frame
-
-if TYPE_CHECKING:
-    from dreamland.parts import Calls
+from dreamland.parts import Drawing
 
 # The page is near black. Opaque white is 255 in each channel.
 LIGHTEST_DARK = 100
@@ -93,9 +90,9 @@ def counter_app(folder: Path) -> Path:
 def test_json() -> None:
     """The web page gets the fields of a frame under their names."""
     heard: list[str] = []
-    calls: Calls = []
+    drawing = Drawing()
     frame = Frame("Inner", "a/b.html", text="hi", on_message=heard.append)
-    assert frame.model_dump(context=calls) == {
+    assert frame.model_dump(context=drawing) == {
         "part": "frame",
         "title": "Inner",
         "file": "a/b.html",
@@ -103,7 +100,7 @@ def test_json() -> None:
         "messages": (),
         "on_message": 0,
     }
-    calls[0]("hello")
+    drawing.calls[0]("hello", b"")
     assert heard == ["hello"]
 
 

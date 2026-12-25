@@ -2,7 +2,7 @@
 
 import logging
 import sys
-from collections.abc import Mapping
+from collections.abc import Buffer, Mapping
 from pathlib import Path
 from threading import Condition
 from threading import Event as ThreadEvent
@@ -15,7 +15,7 @@ from pydantic_core import PydanticSerializationError
 
 from dreamland.app import LocalApp, describe, host_of
 from dreamland.model import Model
-from dreamland.parts import Calls, Page
+from dreamland.parts import Call, Drawing, Page
 from dreamland.session import (
     AppError,
     CallError,
@@ -86,7 +86,11 @@ class LocalSession(Session):
         self._last = ""
         self._drawn = -PAUSE
         self._stale = True
-        self._pages: dict[int, Calls] = {}
+        self._pages: dict[int, list[Call]] = {}
+        # The bytes of the last two pages, because a tab may still ask for
+        # those of the page before. Another thread reads it without the lock,
+        # so it is only ever replaced.
+        self._held: Mapping[str, bytes] = {}
         # The last pages that the app could make.
         self._made = _Made(page=Page(type(app).__name__), pages={})
         # The last error of page(), and the one that the user dismissed.
@@ -112,6 +116,11 @@ class LocalSession(Session):
     def files(self) -> Mapping[str, Path]:
         """The files from elsewhere that its page may show now."""
         return self._local.more_files
+
+    @override
+    def held(self, key: str) -> bytes:
+        # Without the lock, which a click holds as long as the app works.
+        return self._held[key]
 
     @override
     def reply(self, *, accepted: bool = True) -> str:
@@ -141,7 +150,7 @@ class LocalSession(Session):
             return self._last
 
     @override
-    def send(self, event: str) -> str:
+    def send(self, event: str, content: Buffer = b"") -> str:
         parsed = LocalEvent.model_validate_json(event)
         with self._changed:
             calls = None
@@ -151,7 +160,8 @@ class LocalSession(Session):
                 self._fail("The page was out of date. Please press again.")
                 return self.reply(accepted=False)
             before = self._missed(parsed.seen)
-            return before + self.reply(accepted=self._do(calls, parsed))
+            done = self._do(calls, parsed, bytes(content))
+            return before + self.reply(accepted=done)
 
     def _missed(self, seen: int | None) -> str:
         if seen is None:
@@ -162,7 +172,7 @@ class LocalSession(Session):
         return "" if self._number == seen else f"{self._last}\n"
 
     def _draw(self, made: _Made, *, accepted: bool) -> str:
-        calls: Calls = []
+        drawing = Drawing(self._drawing.files)
         reply = LocalReply(
             page=made.page,
             pages=made.pages,
@@ -171,15 +181,21 @@ class LocalSession(Session):
             run=self._run,
             number=self._number,
         )
-        json = reply.model_dump_json(context=calls)
-        self._pages[self._number] = calls
+        json = reply.model_dump_json(context=drawing)
+        self._pages[self._number] = drawing.calls
+        self._held = {
+            key: content
+            for files in (self._drawing.files, drawing.files)
+            for content, key in files.items()
+        }
+        self._drawing = drawing
         return json
 
     @override
-    def _do(self, calls: Calls, event: Event) -> bool:
+    def _do(self, calls: list[Call], event: Event, content: bytes) -> bool:
         self._dismissed = None
         try:
-            return super()._do(calls, event)
+            return super()._do(calls, event, content)
         except CallError:
             raise
         except Exception as error:

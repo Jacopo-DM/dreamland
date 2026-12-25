@@ -1,15 +1,28 @@
 """Tests of pictures."""
 
+from functools import partial
+from io import BytesIO
 from pathlib import Path
 from typing import override
 
 import pytest
 from browsers import blank_page, in_each_browser, serve_app, shared
+from PIL import Image
 from playwright.async_api import Page as Tab
-from playwright.async_api import Route
+from playwright.async_api import Request, Route, expect
 from pydantic import ValidationError
+from sample import Sample, run
 
-from dreamland import List, LocalApp, Page, Picture, Section, Text
+from dreamland import (
+    Button,
+    List,
+    LocalApp,
+    Page,
+    Part,
+    Picture,
+    Section,
+    Text,
+)
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "videos"
 WIDTH = 320
@@ -79,3 +92,59 @@ def test_mistakes(file: str) -> None:
     """A picture is a file of the app, or has a safe web address."""
     with pytest.raises(ValidationError):
         Picture("Label", file)
+
+
+# How often the page asks for the bytes: at first, and once they change.
+ONCE, TWICE = 1, 2
+
+
+def png(width: int) -> bytes:
+    file = BytesIO()
+    Image.new("RGB", (width, 8), "purple").save(file, "PNG")
+    return file.getvalue()
+
+
+@in_each_browser
+def test_picture_of_bytes(browser: str, tmp_path: Path) -> None:
+    """The page shows the app's bytes, and gets them once until they change."""
+    first, second = png(10), png(20)
+    content = [first]
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def change(to: bytes) -> None:
+            content[0] = to
+
+        # Before the picture, so that its place on the page changes.
+        more = [Text(word) for word in app.heard]
+        return [
+            Button("Say", partial(app.hear, "said")),
+            Button("Same", lambda: change(bytes(bytearray(content[0])))),
+            Button("Change", lambda: change(second)),
+            *more,
+            Picture("Held", content[0]),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        asked: list[str] = []
+
+        def note(request: Request) -> None:
+            if "/held/" in request.url:
+                asked.append(request.url)
+
+        tab.on("request", note)
+        await tab.reload()
+        shown = tab.get_by_role("img", name="Held")
+        await expect(shown).to_have_js_property("naturalWidth", 10)
+        address = await shown.get_attribute("src")
+        await tab.get_by_role("button", name="Say").click()
+        await expect(tab.get_by_text("said", exact=True)).to_be_visible()
+        await tab.get_by_role("button", name="Same").click()
+        await tab.get_by_role("button", name="Say").click()
+        await expect(tab.get_by_text("said", exact=True)).to_have_count(2)
+        await expect(shown).to_have_attribute("src", address or "")
+        assert len(asked) == ONCE
+        await tab.get_by_role("button", name="Change").click()
+        await expect(shown).to_have_js_property("naturalWidth", 20)
+        assert len(asked) == TWICE
+
+    run(browser, tmp_path, build, check)

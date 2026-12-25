@@ -3,8 +3,21 @@
 /** A running app: `Session` in session.py. */
 export interface Session {
     reply(): string;
-    send(event: string): string;
+    send(event: string, content?: Uint8Array): string;
     load(saved: string | undefined): string;
+    held(key: string): Uint8Array<ArrayBuffer>;
+}
+
+// What Python gives or gets as it is, which must be let go of by hand.
+interface Proxy {
+    destroy(): void;
+}
+
+interface PythonSession {
+    reply(): string;
+    send(event: string, content?: Proxy): string;
+    load(saved: string | undefined): string;
+    held(key: string): Proxy & { toJs(): Uint8Array<ArrayBuffer> };
 }
 
 interface Pyodide {
@@ -13,7 +26,8 @@ interface Pyodide {
         errorCallback: (text: string) => void;
     }): Promise<unknown>;
     unpackArchive(content: ArrayBuffer, format: string): void;
-    pyimport(module: "dreamland.session"): { start(module: string, saved: string | undefined): Session };
+    toPy(value: Uint8Array): Proxy;
+    pyimport(module: "dreamland.session"): { start(module: string, saved: string | undefined): PythonSession };
 }
 
 export async function startPython(app: string, saved: string | undefined): Promise<Session> {
@@ -36,7 +50,29 @@ export async function startPython(app: string, saved: string | undefined): Promi
     if (problems.length > 0) throw new Error(problems.join("\n"));
 
     pyodide.unpackArchive(code, "zip");
-    return pyodide.pyimport("dreamland.session").start(app, saved);
+    const session = pyodide.pyimport("dreamland.session").start(app, saved);
+    return {
+        reply: () => session.reply(),
+        load: (stored) => session.load(stored),
+        send(event, content) {
+            if (content === undefined) return session.send(event);
+            // Or Python would get a JavaScript object, which `bytes` cannot read.
+            const view = pyodide.toPy(content);
+            try {
+                return session.send(event, view);
+            } finally {
+                view.destroy();
+            }
+        },
+        held(key) {
+            const bytes = session.held(key);
+            try {
+                return bytes.toJs();
+            } finally {
+                bytes.destroy();
+            }
+        },
+    };
 }
 
 async function download(url: string): Promise<ArrayBuffer> {

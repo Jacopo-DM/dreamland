@@ -33,6 +33,7 @@ from dreamland import (
     Menu,
     Number,
     OpenButton,
+    OpenPictureButton,
     Outline,
     Page,
     Panel,
@@ -129,6 +130,9 @@ class Gallery(LocalApp):
     def set_stars(self, stars: float) -> None:
         self.stars = stars
 
+    def take_picture(self, name: str, content: bytes) -> None:
+        self.show(f"{name} has {len(content):,} bytes.")
+
     def press_line(self, line: int) -> None:
         self.show(f"You pressed line {line}.")
 
@@ -204,6 +208,7 @@ class Gallery(LocalApp):
             CopyButton("Copy the title", self.title),
             SaveButton("Save the title", "title.txt", self.title),
             OpenButton("Open a file", self.set_title),
+            OpenPictureButton("Open a picture", self.take_picture),
         )
 
     def _forms(self) -> tuple[Part, ...]:

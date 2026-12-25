@@ -1,43 +1,112 @@
 """What all parts are made of."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from pydantic import (
     PlainSerializer,
     SerializationInfo,
     SerializeAsAny,
+    Strict,
     StringConstraints,
 )
 
 from dreamland.model import Model
 
-type Calls = list[Callable[[str], None]]
+# What a part calls when the user does something: a text, and the bytes of the
+# file that the user picked, which are empty for all but an OpenPictureButton.
+type Call = Callable[[str, bytes], None]
+
+
+class Drawing:
+    """What the JSON of a page leaves out: functions and bytes.
+
+    It is the context of the serialization. `calls` gets each function of the
+    page, and `files` gets the bytes that the page shows or saves, each under
+    the key that the JSON holds in their place. Bytes that equal ones of the
+    drawing before keep their key, so the web page need not get them again.
+    """
+
+    def __init__(self, before: Mapping[bytes, str] | None = None) -> None:
+        self.calls: list[Call] = []
+        self.files: dict[bytes, str] = {}
+        self._before = before or {}
+
+    def number(self, call: Call) -> int:
+        """Keep a function, and give its number.
+
+        Parameters
+        ----------
+        call : Call
+            The function.
+
+        Returns
+        -------
+        int
+            Its place in `calls`.
+        """
+        self.calls.append(call)
+        return len(self.calls) - 1
+
+    def key(self, content: bytes) -> str:
+        """Keep the bytes of a file, and give their key.
+
+        Parameters
+        ----------
+        content : bytes
+            The bytes.
+
+        Returns
+        -------
+        str
+            Their key in `files`.
+        """
+        # Python keeps the hash of a bytes object, so an app that gives the
+        # same object again pays nothing for its size.
+        if content not in self.files:
+            self.files[content] = self._before.get(content) or uuid4().hex
+        return self.files[content]
+
+
+class Held(Model):
+    """Where the JSON has bytes: the key under which Python holds them."""
+
+    held: str
 
 
 def _number(
-    function: Callable[[str], None], info: SerializationInfo[Calls]
+    function: Callable[[str], None], info: SerializationInfo[Drawing]
 ) -> int:
-    info.context.append(function)
-    return len(info.context) - 1
+    return info.context.number(lambda text, _: function(text))
 
 
 def _number_press(
-    function: Callable[[], None], info: SerializationInfo[Calls]
+    function: Callable[[], None], info: SerializationInfo[Drawing]
 ) -> int:
     return _number(lambda _: function(), info)
 
 
 def _number_line(
-    function: Callable[[int], None], info: SerializationInfo[Calls]
+    function: Callable[[int], None], info: SerializationInfo[Drawing]
 ) -> int:
     return _number(lambda text: function(int(text)), info)
 
 
 def _number_value(
-    function: Callable[[float], None], info: SerializationInfo[Calls]
+    function: Callable[[float], None], info: SerializationInfo[Drawing]
 ) -> int:
     return _number(lambda text: function(float(text)), info)
+
+
+def _number_file(
+    function: Callable[[str, bytes], None], info: SerializationInfo[Drawing]
+) -> int:
+    return info.context.number(function)
+
+
+def _hold(content: bytes, info: SerializationInfo[Drawing]) -> Held:
+    return Held(held=info.context.key(content))
 
 
 type OnPress = Annotated[Callable[[], None], PlainSerializer(_number_press)]
@@ -49,6 +118,14 @@ type OnNumber = Annotated[
 ]
 
 type OnLine = Annotated[Callable[[int], None], PlainSerializer(_number_line)]
+
+type OnFile = Annotated[
+    Callable[[str, bytes], None], PlainSerializer(_number_file)
+]
+
+# The bytes of a file, which the JSON of the page does not hold. Strict, or a
+# wrong path, which is a text, would count as bytes.
+type Content = Annotated[bytes, Strict(), PlainSerializer(_hold)]
 
 # Such as "e", "Delete", "Mod+k" and "Shift+Mod+z".
 type Key = Annotated[

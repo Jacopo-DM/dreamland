@@ -4,7 +4,7 @@
 export class Stopped extends Error {}
 
 /** Returns a `LocalReply` of local.py as JSON, and with `seen` in the body maybe an earlier one on a line before it. */
-export async function ask(path: "reply" | "send", body = ""): Promise<string> {
+export async function ask(path: "reply" | "send", body: string | Blob = ""): Promise<string> {
     let response: Response;
     let text: string;
     try {
@@ -17,6 +17,13 @@ export async function ask(path: "reply" | "send", body = ""): Promise<string> {
     if (response.status === 500) throw text;
     if (!response.ok) throw new Error(`${path}: ${response.status} ${response.statusText}`);
     return text;
+}
+
+/** The bytes that the page holds only the key of. */
+export async function fetchHeld(key: string): Promise<Blob> {
+    const response = await fetch(`held/${key}`);
+    if (!response.ok) throw new Error(`held/${key}: ${response.status} ${response.statusText}`);
+    return response.blob();
 }
 
 interface Listener {
