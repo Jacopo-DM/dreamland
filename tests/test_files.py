@@ -28,6 +28,12 @@ PHOTO = Path(__file__).parents[1] / "examples" / "photo.py"
 TEXT = "One\n  two \u00e9 \U0001f600"
 
 
+def saved_name(browser: str, name: str) -> str:
+    # WebKit on Linux puts _ in place of a space.
+    odd = browser == "webkit" and platform.system() == "Linux"
+    return name.replace(" ", "_") if odd else name
+
+
 @in_each_browser
 def test_copy(browser: str, tmp_path: Path) -> None:
     """The user can paste what they copied, and hears if it failed."""
@@ -109,10 +115,9 @@ def test_save(browser: str, tmp_path: Path) -> None:
         async with tab.expect_download() as waiting:
             await tab.get_by_role("button", name="Save").click()
         download = await waiting.value
-        # WebKit on Linux puts _ in place of a space.
-        odd = browser == "webkit" and platform.system() == "Linux"
-        name = "my_note.json" if odd else "my note.json"
-        assert download.suggested_filename == name
+        assert download.suggested_filename == saved_name(
+            browser, "my note.json"
+        )
         saved = tmp_path / "saved"
         await download.save_as(saved)
         assert saved.read_bytes() == TEXT.encode()
@@ -351,7 +356,9 @@ def test_photo_example(browser: str, tmp_path: Path) -> None:
             async with tab.expect_download() as waiting:
                 await tab.get_by_role("button", name="Save a copy").click()
             download = await waiting.value
-            assert download.suggested_filename == "copy of cat.jpg"
+            assert download.suggested_filename == saved_name(
+                browser, "copy of cat.jpg"
+            )
             saved = tmp_path / "saved"
             await download.save_as(saved)
             assert saved.read_bytes() == content
