@@ -197,11 +197,20 @@ async def pick(tab: Tab, name: str, content: bytes) -> None:
     await (await waiting.value).set_files(file)
 
 
+# The first bytes of a HEIC file. The page does not read further.
+HEIC = b"\0\0\0\x18ftypheic\0\0\0\0mif1heic"
+
 BAD = [
     ("none.png", b"", "none.png is empty."),
-    ("notes.png", b"Not a picture", "notes.png is not a PNG or JPEG"),
-    ("a.gif", b"GIF89a\x01\x00", "a.gif is not a PNG or JPEG"),
-    ("cut.png", b"\x89PNG\r\n\x1a\nno", "cut.png is not a PNG or JPEG"),
+    ("notes.png", b"Not a picture", "notes.png is not a PNG, JPEG or HEIC"),
+    ("a.gif", b"GIF89a\x01\x00", "a.gif is not a PNG, JPEG or HEIC"),
+    ("cut.png", b"\x89PNG\r\n\x1a\nno", "cut.png is not a PNG, JPEG or HEIC"),
+    ("notes.heic", b"Not a picture", "notes.heic is not a PNG, JPEG or HEIC"),
+    (
+        "film.heic",
+        b"\0\0\0\x18ftypisom",
+        "film.heic is not a PNG, JPEG or HEIC",
+    ),
 ]
 
 
@@ -234,7 +243,8 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         await (await waiting.value).set_files([])
         await expect(problem).to_have_count(0)
         assert got == []
-        for name, content in [("a b.png", png), ("\u00e9.jpg", jpeg)]:
+        picked = [("a b.png", png), ("x.HEIF", HEIC), ("\u00e9.jpg", jpeg)]
+        for name, content in picked:
             await pick(tab, name, content)
             await expect(tab.get_by_text(name, exact=True)).to_be_visible()
         # The same file again.
@@ -242,8 +252,7 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         await pick(tab, "no.png", png)
         await expect(problem).to_contain_text("Not this one.")
         assert got == [
-            ("a b.png", png),
-            ("\u00e9.jpg", jpeg),
+            *picked,
             ("\u00e9.jpg", jpeg),
             ("no.png", png),
         ]
@@ -288,6 +297,10 @@ def test_photo_example(browser: str, tmp_path: Path) -> None:
             await tab.goto(url)
             await pick(tab, "none.jpg", b"")
             await expect(tab.get_by_role("alert")).to_contain_text("empty")
+            await pick(tab, "dog.heic", HEIC)
+            refused = tab.get_by_text("This app cannot show a HEIC picture.")
+            await expect(refused).to_be_visible()
+            await tab.get_by_role("button", name="Dismiss").click()
             await pick(tab, "cat.jpg", content)
             shown = tab.get_by_role("img", name="cat.jpg")
             await expect(shown).to_have_js_property("naturalWidth", 60)

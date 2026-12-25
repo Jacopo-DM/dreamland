@@ -287,10 +287,10 @@ The user agreed on 2026-12-09 that the test of element_51's real canvas inside a
 ### Bytes of Pictures
 
 Added on 2026-12-25 (G0T85), so that an app can open a picture from the user's device, change it in Python, show the
-result and save it. `OpenPictureButton` gives the app the name and the unchanged bytes of a PNG or JPEG file.
+result and save it. `OpenPictureButton` gives the app the name and the unchanged bytes of a PNG, JPEG or HEIC file.
 `Picture`, which shows a picture, and `SaveButton` now take bytes as well as what they took before. dreamland never
-decodes a picture. The web page checks the first bytes of a picked file and has the browser try to decode it, so that
-a damaged file is refused before the app gets it.
+decodes a picture. The web page checks the first bytes of a picked file. It also has the browser try to decode a PNG
+or JPEG file, so that a damaged one is refused before the app gets it.
 
 In the JSON that describes a page, a short key stands where bytes would be (`Drawing` in `parts/base.py` does this).
 The web page asks for each key's bytes once: from `Session.held` with Python in the page, and by `GET /held/<key>`
@@ -308,8 +308,10 @@ Choices:
 
 - A new part, `OpenPictureButton`, and not a setting of `OpenButton`, because its function gets other arguments:
   a file name and bytes, not a text.
-- Only PNG and JPEG, so that an app knows what it must decode. Because the file picker accepts only these, an iPhone
-  should hand over a HEIC photo as JPEG, which has not been tried on an iPhone.
+- Only PNG, JPEG and HEIC (the format of an iPhone's camera), so that an app knows what it must decode. A `Picture`
+  and the page show only PNG and JPEG bytes, because Chromium cannot decode HEIC, so an app must convert a HEIC file
+  before it shows it. An app on a Mac can use `sips`. Python in the page has no converter. An iPhone may now hand over
+  a photo as HEIC, which has not been tried.
 - A JPEG may carry an EXIF tag that says how to turn it. The browser turns the picture when it shows it, but the bytes
   are not turned, so an app must do that itself before it changes the pixels.
 

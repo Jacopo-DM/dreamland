@@ -89,16 +89,22 @@ class OpenButton(Part):
 
 
 class OpenPictureButton(Part):
-    """A button that lets the user pick a PNG or JPEG picture on their device.
+    """A button that lets the user pick a picture on their device.
 
     *   `on_open` gets the name of the file and its bytes, unchanged.
         dreamland does not decode them.
+    *   The file is a PNG, JPEG or HEIC (also named HEIF) picture. A
+        `Picture` cannot show HEIC, the format of an iPhone's camera, so the
+        app must convert it first, for example on a Mac with `sips`. Python
+        in the page cannot run `sips`. A HEIC file has the bytes `ftyp` at
+        `content[4:8]`.
     *   A phone's picture may lie on its side in the bytes, with a note in them
         (EXIF) of how to turn it. The page turns it as the note says, but the
         app's own code must do that itself before it changes the pixels.
-    *   If the file is empty, or is not a PNG or JPEG picture that the browser
-        can show, the page says so, and the app gets nothing. A picture that
-        the app cannot use may raise a `UserError`.
+    *   If the file is empty, or is none of these pictures, the page says so,
+        and the app gets nothing. The page tries to show a PNG or JPEG file
+        first, but checks only how a HEIC file starts, so it may be damaged.
+        A picture that the app cannot use may raise a `UserError`.
     *   The app keeps the bytes only if it does so itself. A private attribute,
         such as `_photo: bytes`, is not part of the app's saved data.
     """

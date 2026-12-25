@@ -276,6 +276,8 @@ export function OpenButtonView({ part, send }: { part: OpenButton; send: Send })
 
 // The first bytes of a PNG and of a JPEG file.
 const PICTURES = [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], [0xff, 0xd8, 0xff]];
+// A HEIC or HEIF file starts with a box "ftyp" that names one of these kinds.
+const HEIC = /^ftyp(hei[cxms]|hev[cxms]|mif1|msf1)$/;
 
 const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = async (file) => {
     let bytes;
@@ -286,7 +288,9 @@ const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = asyn
         return { problem: `${file.name} cannot be read.` };
     }
     if (bytes.length === 0) return { problem: `${file.name} is empty.` };
-    const wrong = { problem: `${file.name} is not a PNG or JPEG picture, or is damaged.` };
+    const wrong = { problem: `${file.name} is not a PNG, JPEG or HEIC picture, or is damaged.` };
+    // Chromium cannot show a HEIC picture, so the app gets it unread.
+    if (HEIC.test(String.fromCharCode(...bytes.subarray(4, 12)))) return { got: { name: file.name, bytes } };
     if (!PICTURES.some((start) => start.every((byte, index) => bytes[index] === byte))) return wrong;
     try {
         // A file may only start like a picture. The browser reads all of it, so the app need not check that it can be shown.
@@ -300,9 +304,8 @@ const readPicture: Read<{ name: string; bytes: Uint8Array<ArrayBuffer> }> = asyn
 
 export function OpenPictureButtonView({ part, send }: { part: OpenPictureButton; send: Send }) {
     return (
-        // Named types make an iPhone give a photo as JPEG.
         <Picker
-            text={part.text} accept="image/png,image/jpeg" read={readPicture}
+            text={part.text} accept="image/png,image/jpeg,image/heic,image/heif,.heic,.heif" read={readPicture}
             give={({ name, bytes }) => void send(part.on_open, name, undefined, bytes)}
         />
     );

@@ -14,6 +14,7 @@ from dreamland import (
     Picture,
     SaveButton,
     Text,
+    UserError,
     quiet,
 )
 
@@ -39,5 +40,8 @@ class Photo(App):
         )
 
     def take(self, name: str, content: bytes) -> None:
+        if content[4:8] == b"ftyp":
+            message = "This app cannot show a HEIC picture."
+            raise UserError(message)
         # A real app would change the pixels here.
         self._name, self._photo = name, content
