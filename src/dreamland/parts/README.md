@@ -4,7 +4,9 @@ A part is one thing that can be on a page, such as a button or a table. Each par
 
 A part assumes two things of the TypeScript in `web/src/`, in the root of the repo: `types.ts` has the part's fields, and a React component draws the part. So a new part, or a new field, needs a change there too.
 
-JSON cannot hold a Python function, such as the one that a button calls. So `session.py` or `local.py` passes a list along when it makes the JSON. The part adds the function to this list, and the JSON holds the function's place in it. When the user presses the button, the web page sends this number back, and Python calls the function.
+JSON cannot hold a Python function, such as the one that a button calls. So `session.py` or `local.py` passes a `Drawing` along when it makes the JSON. The part adds the function to its list, and the JSON holds the function's place in it. When the user presses the button, the web page sends this number back, and Python calls the function.
+
+Bytes, such as those of a picture, are left out of the JSON in the same way. The `Drawing` keeps them under a key, which the JSON holds, and the web page asks for the bytes by it. A new field for bytes has the type `Content`.
 
 A part must never depend on:
 

@@ -199,7 +199,7 @@ Details:
 - A `Checkbox` calls `on_change` with the opposite of what the page showed, so that an app need not work out the new value. The user gets what they saw themselves choose, even if the app has changed the value since. Two quick clicks before the page has changed therefore call it twice with the same value.
 - A ticked `Checkbox` is struck through only if its kind is "task", which is the default, because the to-do app has it. This example uses the kind "choice".
 
-A `Picture`, such as that of a video, is a file of the app or an `https://` address. The example only pretends to pick a folder, because dreamland does not open the Mac's window for that.
+A `Picture`, such as that of a video, is a file of the app, an `https://` address or the bytes of a picture file. The example only pretends to pick a folder, because dreamland does not open the Mac's window for that.
 
 ### The progress example
 
@@ -283,6 +283,44 @@ not know element_51's keys. element_51 does not use dreamland yet (checked 2026-
 variables that every frame gets.
 
 The user agreed on 2026-12-09 that the test of element_51's real canvas inside a dreamland frame belongs in element_51's own repo. Once element_51 uses dreamland, that test fails there when a dreamland change breaks it. dreamland's own tests cover the frame from its side: the messages, the `--dreamland-*` variables and how a frame serves a page's files. Beyond that, dreamland is free to change, as long as element_51 can still use it.
+
+### Bytes of Pictures
+
+Added on 2026-12-25 (G0T85), so that an app can open a picture from the user's device, change it in Python, show the
+result and save it. `OpenPictureButton` gives the app the name and the unchanged bytes of a PNG or JPEG file.
+`Picture`, which shows a picture, and `SaveButton` now take bytes as well as what they took before. dreamland never
+decodes a picture. The web page checks the first bytes of a picked file and has the browser try to decode it, so that
+a damaged file is refused before the app gets it.
+
+In the JSON that describes a page, a short key stands where bytes would be (`Drawing` in `parts/base.py` does this).
+The web page asks for each key's bytes once: from `Session.held` with Python in the page, and by `GET /held/<key>`
+from a `LocalApp`. Bytes that equal those of the page before keep their key, so a redraw does not send them again.
+Python stores the hash of a `bytes` object, so an app that passes the same object again does not have it read again,
+however large it is. A `LocalApp` keeps the bytes of its last two pages, because a tab may still ask for those of the
+page before. `Picture` and `SaveButton` turn the bytes into a `blob:` address. The installed Mac app (`Shell.swift`)
+already saves downloads from such addresses. The body of a `/send` request is the event as one line of JSON, then, for
+a picked file, a line break and the file's bytes, so the first line break marks where the file starts.
+
+The bytes are not part of the app's saved data. An app that wants to keep them declares a field for them, such as one
+of pydantic's `Base64Bytes`. An attribute whose name starts with `_` is not saved either.
+
+Choices:
+
+- A new part, `OpenPictureButton`, and not a setting of `OpenButton`, because its function gets other arguments:
+  a file name and bytes, not a text.
+- Only PNG and JPEG, so that an app knows what it must decode. Because the file picker accepts only these, an iPhone
+  should hand over a HEIC photo as JPEG, which has not been tried on an iPhone.
+- A JPEG may carry an EXIF tag that says how to turn it. The browser turns the picture when it shows it, but the bytes
+  are not turned, so an app must do that itself before it changes the pixels.
+
+Painting on a picture or dragging its edges, which dreamland cannot do, would need new kinds of messages from the web
+page, such as the coordinates of points, but no other way to move bytes.
+
+A 6.9 MB JPEG of 4032 x 3024 pixels was measured on the Mac. With Python in the page, it appeared 0.4 s (Chromium) or
+0.5 s (WebKit) after the pick, and the page froze for at most 0.04 s or 0.17 s. With a `LocalApp`, it appeared after
+0.54 s and 0.56 s, and the page froze for at most 0.06 s or 0.14 s. A save took under 0.1 s, and a later redraw under
+0.05 s. These are medians of three runs on 2026-12-25. The app did nothing with the pixels, and nothing was measured on
+an iPhone.
 
 ### Mistakes in an app's code during an install
 
@@ -603,6 +641,9 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 - Rust and WebAssembly for ordinary parts: the slow part is the browser updating
   the page.
 - Drawing the whole UI as pixels, as some Python UI tools do.
+- A picture's bytes as Base64 in the JSON of the page (G0T85): every redraw would send them again, to every tab, and
+  a third larger.
+- A hash such as SHA-256 as the key of a page's bytes (G0T85): Python would read all of them again at each redraw.
 - SwiftUI with iCloud: an agent can check its work less quickly.
 - Public web hosting, such as Cloudflare Pages: `localhost` is enough for now.
 - A web page saved to the iPhone's home screen: it is free and never expires, but
@@ -643,6 +684,8 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 
 ## Gotchas
 
+- In a field of the type `str | bytes`, pydantic turns a text that the `str` side refuses into bytes. A wrong path of a
+  `Picture` was then a picture of bytes, so `Content` in `parts/base.py` is strict.
 - GitHub runs the tests on a Linux machine, without those that need a Mac and so without the coverage rule. This was chosen on 2026-12-07, because a Mac machine uses the free time about ten times as fast.
 - On Linux, WebKit saves a file `my note.json` as `my_note.json`, and the font is narrower than on the Mac. `tests/test_files.py` and `tests/test_look.py` allow for this.
 - GitHub's Linux lacks some fonts of the Mac, such as Monaco, and until 2026-12-09 the look's main font, so text can wrap differently there. The contrast tests in `tests/test_light.py` may then fail only on Linux, as it did for the note in a tree's circle. To see it on a Mac, set `--font` to Arial.
