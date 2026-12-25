@@ -48,6 +48,7 @@ WIDEST = 300
 # The width of the folded one.
 FOLDED = "67px"
 PHONE: ViewportSize = {"width": 390, "height": 844}
+FITS = "width => document.documentElement.scrollWidth === width"
 
 
 @in_each_browser
@@ -421,10 +422,9 @@ def test_example(
             await expect(good).to_contain_text("Exported.")
             for size in (PHONE, TABLET):
                 await tab.set_viewport_size(size)
-                width = await tab.evaluate(
-                    "document.documentElement.scrollWidth"
-                )
-                assert width == size["width"]
+                # The page picks its columns only once a ResizeObserver has
+                # reported the new width. Playwright does not wait for that.
+                await tab.wait_for_function(FITS, arg=size["width"])
             await tab.get_by_role("button", name="Delete").first.click()
             keep = tab.get_by_role("button", name="Keep them")
             await expect(keep).to_be_visible()
