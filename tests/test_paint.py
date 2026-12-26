@@ -1,6 +1,8 @@
 """Tests of the picture that the user paints on."""
 
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
 from threading import Event
@@ -54,6 +56,21 @@ def at(paint: bytes, x: int, y: int) -> int:
 async def loaded(tab: Tab, width: int = 200) -> None:
     image = tab.get_by_role("img", name="Cats")
     await expect(image).to_have_js_property("naturalWidth", width)
+
+
+@asynccontextmanager
+async def answered(tab: Tab) -> AsyncGenerator[None]:
+    """Do something, and wait until the page shows the app's answer to it.
+
+    A choice shows on the page at once, but a stroke started before the answer
+    still has the old colour and the old brush.
+    """
+    async with tab.expect_response("**/send") as waiting:
+        yield
+    await (await waiting.value).finished()
+    await tab.evaluate(
+        "new Promise((drawn) => setTimeout(() => requestAnimationFrame(drawn)))"
+    )
 
 
 async def expect_pixel(tab: Tab, x: int, y: int, colour: list[int]) -> None:
@@ -448,8 +465,10 @@ def test_paint_example(
             await paint_line(tab, (20, 50), (60, 50))
             await expect(tab.get_by_text("0 green pixels")).to_be_visible()
             await expect(tab.get_by_text("0 red and")).to_have_count(0)
-            await tab.get_by_role("radio", name="Eraser").click()
-            await size.press("End")
+            async with answered(tab):
+                await tab.get_by_role("radio", name="Eraser").click()
+            async with answered(tab):
+                await size.press("End")
             await paint_line(tab, (20, 50), (60, 50))
             await expect(tab.get_by_text("0 red and 0 green")).to_be_visible()
 
