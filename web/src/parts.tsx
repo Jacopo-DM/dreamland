@@ -7,7 +7,7 @@ import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
-import { ChoiceView, CopyButtonView, MenuView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
+import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
 import { address, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 
 export function LinkPicture({ icon, picture }: Pick<Link, "icon" | "picture">) {
@@ -68,6 +68,7 @@ export function nameOf(part: Part): string {
         case "choice":
         case "dropdown":
         case "number":
+        case "number_box":
         case "slider":
         case "table":
             return `${part.part} ${part.label}`;
@@ -157,6 +158,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <ChoiceView part={part} send={send} />;
         case "slider":
             return <SliderView part={part} send={send} />;
+        case "number_box":
+            return <NumberBoxView part={part} send={send} />;
         case "field":
             return (
                 <div className={part.error === "" ? "field" : "field wrong"} role="group" aria-label={part.title}>

@@ -25,6 +25,7 @@ from dreamland import (
     LocalApp,
     Menu,
     Number,
+    NumberBox,
     Page,
     Panel,
     Part,
@@ -214,6 +215,68 @@ def test_controls(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_number_box(browser: str, tmp_path: Path) -> None:
+    """The app gets each number once, within the limits and on a step."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def change(value: float) -> None:
+            app.hear(str(value))
+            if value == MOST:
+                message = "Too much."
+                raise UserError(message)
+            app.text = str(value)
+
+        value = float(app.text) if app.text != "old" else 2.0
+        return [
+            Text(f"heard {len(app.heard)}"),
+            NumberBox("Rate", value, high=10, step=0.1, on_change=change),
+            Button("Off", lambda: app.hear("off"), key="o"),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        rate = tab.get_by_role("spinbutton", name="Rate")
+        higher = tab.get_by_role("button", name="Raise Rate")
+        lower = tab.get_by_role("button", name="Lower Rate")
+        await expect(rate).to_have_value("2")
+        # Enter, and then leaving the box, says it once.
+        await rate.fill("3.14")
+        await rate.press("Enter")
+        await expect(tab.get_by_text("heard 1")).to_be_visible()
+        await expect(rate).to_have_value("3.1")
+        await rate.blur()
+        # A row of presses gives only the last number.
+        for _ in range(3):
+            await higher.click()
+        await lower.click()
+        await expect(rate).to_have_value("3.3")
+        await expect(tab.get_by_text("heard 2")).to_be_visible()
+        await rate.press("ArrowDown")
+        await rate.press("ArrowUp")
+        await rate.press("ArrowUp")
+        await expect(tab.get_by_text("heard 3")).to_be_visible()
+        # An empty box and an unchanged number say nothing.
+        await rate.fill("")
+        await rate.blur()
+        await expect(rate).to_have_value("3.4")
+        await rate.fill("3.4")
+        await rate.blur()
+        await rate.fill("-5")
+        await rate.blur()
+        await expect(tab.get_by_text("heard 4")).to_be_visible()
+        await expect(rate).to_have_value("0")
+        await expect(lower).to_be_disabled()
+        # The app refuses this one, and the box shows the old number again.
+        await rate.fill("99")
+        await rate.press("Enter")
+        await expect(tab.get_by_role("alert")).to_contain_text("Too much.")
+        await expect(rate).to_have_value("0")
+        await tab.get_by_role("button", name="Dismiss").click()
+        assert app.heard == ["3.1", "3.3", "3.4", "0.0", "10.0"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_boxes(browser: str, tmp_path: Path) -> None:
     """A choice of boxes stands in no card, and its boxes have one width."""
 
@@ -373,6 +436,8 @@ def test_mistakes() -> None:
     for value, step in ((11, 1), (5, 0)):
         with pytest.raises(ValueError, match=f"'A' cannot show {value}"):
             Slider("A", value, high=10, step=step, on_change=print)
+        with pytest.raises(ValueError, match=f"'A' cannot show {value}"):
+            NumberBox("A", value, high=10, step=step, on_change=print)
     with pytest.raises(ValueError, match="more than 3 lines"):
         LineChart("A", dict.fromkeys("abcd", (1,)), marks="x")
     with pytest.raises(ValueError, match="one mark for each value"):

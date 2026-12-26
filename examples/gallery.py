@@ -32,6 +32,7 @@ from dreamland import (
     LocalApp,
     Menu,
     Number,
+    NumberBox,
     OpenButton,
     OpenPictureButton,
     Outline,
@@ -63,6 +64,7 @@ class Gallery(LocalApp):
     title: str = "Dune"
     cover: str = "Soft"
     stars: float = 4
+    length: float = 412
     read: bool = False
     chapters: int = 3
     book: str = "dune"
@@ -129,6 +131,9 @@ class Gallery(LocalApp):
 
     def set_stars(self, stars: float) -> None:
         self.stars = stars
+
+    def set_length(self, length: float) -> None:
+        self.length = length
 
     def take_picture(self, name: str, content: bytes) -> None:
         self.show(f"{name} has {len(content):,} bytes.")
@@ -234,6 +239,9 @@ class Gallery(LocalApp):
                 kind="buttons",
             ),
             Slider("Stars", self.stars, high=5, on_change=self.set_stars),
+            NumberBox(
+                "Pages", self.length, high=2000, on_change=self.set_length
+            ),
             Field(
                 "Title",
                 TextBox("Title", text=self.title, on_enter=self.set_title),

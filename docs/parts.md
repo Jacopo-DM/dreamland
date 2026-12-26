@@ -48,7 +48,7 @@ and `self.save` one of its functions.
 
 - Pages: [Page](#page), [Section](#section), [Panel](#panel), [Grid](#grid), [Fold](#fold), [Question](#question), [Search](#search)
 - Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton), [OpenPictureButton](#openpicturebutton)
-- Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [Field](#field)
+- Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [NumberBox](#numberbox), [Field](#field)
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
@@ -445,6 +445,26 @@ Slider("Stars", self.stars, high=5, on_change=self.set_stars)
 ```
 
 <img src="gallery/Slider.png" alt="Slider" width="600">
+
+### NumberBox
+
+A number between `low` and `high` that the user types.
+
+*   The two arrows in the box, and the up and down keys, change it by one
+    `step`.
+*   `on_change` gets the number when the user presses Enter or leaves the
+    box, and shortly after the last press of an arrow.
+*   A number beyond a limit becomes that limit, and one between two steps
+    the nearest step, counted from `low`. An empty box goes back to
+    `value`.
+
+```python
+NumberBox(
+    "Pages", self.length, high=2000, on_change=self.set_length
+)
+```
+
+<img src="gallery/NumberBox.png" alt="NumberBox" width="600">
 
 ### Field
 

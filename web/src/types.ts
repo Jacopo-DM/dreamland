@@ -36,7 +36,7 @@ export interface Search {
 
 export type Part =
     | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
-    | Line | LineChart | Link | List | Loading | Menu | Number_ | OpenButton | OpenPictureButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
+    | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
 interface Button {
@@ -147,6 +147,10 @@ export interface Slider {
     high: number;
     step: number;
     on_change: number;
+}
+
+export interface NumberBox extends Omit<Slider, "part"> {
+    part: "number_box";
 }
 
 interface Field {

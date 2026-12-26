@@ -919,6 +919,20 @@ kbd {
     box-shadow: var(--raised-small), 0 0 14px rgb(from var(--jewel-bright) r g b / .55);
 }
 
+.number-box { position: relative; display: flex; flex: 1 1 120px; min-width: 0; max-width: calc(180px * var(--grow)); }
+
+.number-box > input[type=number] { padding-right: 40px; appearance: textfield; font-variant-numeric: tabular-nums; }
+
+.number-box > input::-webkit-inner-spin-button { display: none; }
+
+.number-box > span { position: absolute; inset: 1px 1px 1px auto; display: grid; width: 32px; border-left: 1px solid var(--edge); }
+
+.number-box button { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); }
+
+.number-box button:is(:hover, :active):not([aria-disabled=true]) { color: var(--text); }
+
+.number-box svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 button.remove { padding: 0; background: none; box-shadow: none; color: var(--muted); font-size: calc(18px * var(--scale)); line-height: 1; }
 
 button.remove:is(:hover, :active) { color: var(--text); }

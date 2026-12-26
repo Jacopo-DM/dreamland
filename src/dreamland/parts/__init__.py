@@ -45,6 +45,7 @@ from dreamland.parts.inputs import (
     Choice,
     Dropdown,
     Field,
+    NumberBox,
     Slider,
     TextBox,
 )
@@ -97,6 +98,7 @@ __all__ = [
     "Menu",
     "Message",
     "Number",
+    "NumberBox",
     "OpenButton",
     "OpenPictureButton",
     "Outline",

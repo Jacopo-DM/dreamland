@@ -223,6 +223,49 @@ class Slider(Part):
         )
 
 
+class NumberBox(Part):
+    """A number between `low` and `high` that the user types.
+
+    *   The two arrows in the box, and the up and down keys, change it by one
+        `step`.
+    *   `on_change` gets the number when the user presses Enter or leaves the
+        box, and shortly after the last press of an arrow.
+    *   A number beyond a limit becomes that limit, and one between two steps
+        the nearest step, counted from `low`. An empty box goes back to
+        `value`.
+    """
+
+    part: Literal["number_box"] = "number_box"
+    label: str
+    value: float
+    low: float
+    high: float
+    step: float
+    on_change: OnNumber
+
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
+        self,
+        label: str,
+        value: float,
+        *,
+        low: float = 0,
+        high: float = 100,
+        step: float = 1,
+        on_change: Callable[[float], None],
+    ) -> None:
+        if not (low <= value <= high and step > 0):
+            message = f"The number box {label!r} cannot show {value}"
+            raise ValueError(message)
+        super().__init__(
+            label=label,
+            value=value,
+            low=low,
+            high=high,
+            step=step,
+            on_change=on_change,
+        )
+
+
 class Field(Part):
     """A part of a form, with its title above it, and what is wrong below it."""
 

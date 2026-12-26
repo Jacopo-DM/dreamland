@@ -6,7 +6,7 @@ import { content } from "./held";
 import { keyName } from "./keys";
 import { kindOf } from "./picked";
 import {
-    address, type Choice, type CopyButton, type Menu, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
+    address, type Choice, type CopyButton, type Menu, type NumberBox, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
 } from "./types";
 
 interface Popup {
@@ -127,6 +127,87 @@ export function SliderView({ part, send }: { part: Slider; send: Send }) {
                 onChange={(event) => drag(event.target.valueAsNumber)}
             />
             <output>{shown}</output>
+        </div>
+    );
+}
+
+export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
+    const { label, value, low, high, step } = part;
+    // What the user typed or chose, until the app has answered.
+    const [typed, type] = useState<string>();
+    const latest = useRef({ part, send });
+    // What the app is working on, so that Enter and then leaving the box do not send it twice.
+    const sent = useRef<string>(undefined);
+    const timer = useRef<number>(undefined);
+    const shown = typed ?? String(value);
+    const now = typed === undefined || typed === "" ? value : Number(typed);
+
+    useLayoutEffect(() => {
+        latest.current = { part, send };
+    });
+
+    useEffect(() => () => clearTimeout(timer.current), []);
+
+    // The nearest step within the limits. Rounded, because 3 times 0.1 is 0.30000000000000004.
+    function fit(wanted: number) {
+        const stepped = Number((low + Math.round((wanted - low) / step) * step).toPrecision(12));
+        return String(Math.min(high, Math.max(low, stepped)));
+    }
+
+    async function give(text: string) {
+        clearTimeout(timer.current);
+        if (text === sent.current) return;
+        const { part, send } = latest.current;
+        if (text === String(part.value)) {
+            type(undefined);
+            return;
+        }
+        type(text);
+        sent.current = text;
+        await send(part.on_change, text);
+        if (sent.current === text) sent.current = undefined;
+        type((other) => other === text ? undefined : other);
+    }
+
+    function finish() {
+        if (typed === "") type(undefined);
+        // A number that the user did not touch stays, also between two steps.
+        else if (typed !== undefined) void give(fit(now));
+    }
+
+    // It waits a moment, so that a row of presses gives the app only the last number.
+    function move(by: number) {
+        const text = fit(now + by);
+        type(text);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => void give(text), 300);
+    }
+
+    return (
+        <div className="number-box">
+            <input
+                type="number" aria-label={label} min={low} max={high} step={step} value={shown}
+                onChange={({ target }) => {
+                    clearTimeout(timer.current);
+                    type(target.value);
+                }}
+                onBlur={finish}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter") finish();
+                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                    event.preventDefault();
+                    move(event.key === "ArrowUp" ? step : -step);
+                }}
+            />
+            {/* The keyboard has its own arrows. A press here leaves the cursor in the box. */}
+            <span onPointerDown={(event) => event.preventDefault()}>
+                <button type="button" tabIndex={-1} aria-label={`Raise ${label}`} aria-disabled={now >= high} onClick={() => move(step)}>
+                    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M7 9l5-5 5 5" /></svg>
+                </button>
+                <button type="button" tabIndex={-1} aria-label={`Lower ${label}`} aria-disabled={now <= low} onClick={() => move(-step)}>
+                    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M7 3l5 5 5-5" /></svg>
+                </button>
+            </span>
         </div>
     );
 }
