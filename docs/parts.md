@@ -450,8 +450,8 @@ Slider("Stars", self.stars, high=5, on_change=self.set_stars)
 
 A number between `low` and `high` that the user types.
 
-*   The two arrows in the box, and the up and down keys, change it by one
-    `step`.
+*   The two arrows in the box, and the up and down keys, go to the next
+    `step`, and go on while the user holds them.
 *   `on_change` gets the number when the user presses Enter or leaves the
     box, and shortly after the last press of an arrow.
 *   A number beyond a limit becomes that limit, and one between two steps

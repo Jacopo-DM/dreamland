@@ -1,7 +1,9 @@
 """Tests of the parts that look 237 is made of."""
 
 import re
+from functools import partial
 from pathlib import Path
+from threading import Event
 
 import pytest
 from browsers import in_each_browser, open_tab, serve_app, shared
@@ -49,6 +51,8 @@ WIDEST = 300
 # The width of the folded one.
 FOLDED = "67px"
 PHONE: ViewportSize = {"width": 390, "height": 844}
+# The least width and height of what a finger taps.
+FINGER = 44
 FITS = "width => document.documentElement.scrollWidth === width"
 
 
@@ -277,6 +281,125 @@ def test_number_box(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_number_box_order(browser: str, tmp_path: Path) -> None:
+    """What the user does next comes after the number, also in a slow app."""
+    free = Event()
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        numbers = {"A": 7.0, "B": 7.0}
+        for each in app.heard:
+            name, _, value = each.partition(" ")
+            if value:
+                numbers[name] = float(value)
+
+        def change(name: str, value: float) -> None:
+            assert free.wait(60)
+            app.hear(f"{name} {value}")
+
+        return [
+            Text(f"heard {len(app.heard)}"),
+            *(
+                NumberBox(
+                    name,
+                    value,
+                    high=10,
+                    step=3,
+                    on_change=partial(change, name),
+                )
+                for name, value in numbers.items()
+            ),
+            Button("Save", lambda: app.hear("save")),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        one = tab.get_by_role("spinbutton", name="A")
+        two = tab.get_by_role("spinbutton", name="B")
+        save = tab.get_by_role("button", name="Save")
+        higher = tab.get_by_role("button", name="Raise A")
+        # The app is busy with the 10, so going back to the 7 is a change.
+        await one.fill("10")
+        await one.press("Enter")
+        await one.fill("7")
+        await one.press("Enter")
+        free.set()
+        await expect(tab.get_by_text("heard 2")).to_be_visible()
+        await expect(one).to_have_value("7")
+        # Save comes after the arrow.
+        await higher.click()
+        await save.click()
+        await higher.click()
+        await save.click()
+        await expect(one).to_have_value("10")
+        # From a limit that is on no step, it goes to the step beside it.
+        await tab.get_by_role("button", name="Lower A").click()
+        await expect(one).to_have_value("9")
+        # The arrow of one box finishes the other.
+        await one.fill("3")
+        await tab.get_by_role("button", name="Lower B").click()
+        await expect(two).to_be_focused()
+        await expect(two).to_have_value("6")
+        await save.click()
+        # It goes on while the user holds it, and the app gets the last number.
+        await tab.get_by_role("button", name="Lower B").hover()
+        await tab.mouse.down()
+        await expect(two).to_have_value("0")
+        await tab.mouse.up()
+        await save.click()
+        await expect(tab.get_by_text("heard 11")).to_be_visible()
+        assert app.heard == [
+            "A 10.0",
+            "A 7.0",
+            "A 9.0",
+            "save",
+            "A 10.0",
+            "save",
+            "A 3.0",
+            "B 6.0",
+            "save",
+            "B 0.0",
+            "save",
+        ]
+
+    run(browser, tmp_path, build, check)
+
+
+def test_number_box_on_a_phone(tmp_path: Path) -> None:
+    """A tap on an arrow is one step, and does not open the keyboard."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        value = float(app.heard[-1]) if app.heard else 5
+        return [
+            NumberBox("Rate", value, on_change=lambda new: app.hear(str(new))),
+            NumberBox("Other", 5, on_change=print),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        phone = await (await shared.browser("chromium")).new_context(
+            viewport=PHONE, is_mobile=True, has_touch=True
+        )
+        async with phone:
+            page = await phone.new_page()
+            await page.goto(tab.url)
+            other = page.get_by_role("spinbutton", name="Other")
+            await other.tap()
+            await expect(other).to_be_focused()
+            higher = page.get_by_role("button", name="Raise Rate")
+            box = await higher.bounding_box()
+            assert box
+            assert min(box["width"], box["height"]) >= FINGER
+            await higher.tap()
+            await expect(other).not_to_be_focused()
+            rate = page.get_by_role("spinbutton", name="Rate")
+            await expect(rate).not_to_be_focused()
+            await higher.tap()
+            await expect(rate).to_have_value("7")
+            await expect(tab.get_by_label("Rate").first).to_have_value("7")
+        assert app.heard == ["7.0"]
+
+    run("chromium", tmp_path, build, check)
+
+
+@in_each_browser
 def test_boxes(browser: str, tmp_path: Path) -> None:
     """A choice of boxes stands in no card, and its boxes have one width."""
 
@@ -438,6 +561,8 @@ def test_mistakes() -> None:
             Slider("A", value, high=10, step=step, on_change=print)
         with pytest.raises(ValueError, match=f"'A' cannot show {value}"):
             NumberBox("A", value, high=10, step=step, on_change=print)
+    with pytest.raises(ValueError, match="'A' cannot show 1"):
+        NumberBox("A", 1, high=float("inf"), on_change=print)
     with pytest.raises(ValueError, match="more than 3 lines"):
         LineChart("A", dict.fromkeys("abcd", (1,)), marks="x")
     with pytest.raises(ValueError, match="one mark for each value"):

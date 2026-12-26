@@ -52,6 +52,9 @@
     .choice.boxes > label { justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
     details > summary { min-height: var(--control); }
+    .number-box { max-width: calc(220px * var(--grow)); }
+    .number-box > input[type=number] { min-height: calc(var(--control) + 2px); padding-right: calc(2 * var(--control) + 9px); }
+    .number-box > span { grid-template-columns: 1fr 1fr; width: calc(2 * var(--control) + 1px); }
     .lines-of-code button.line { align-items: center; min-height: var(--control); }
     .choose td { height: var(--control); }
     .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }

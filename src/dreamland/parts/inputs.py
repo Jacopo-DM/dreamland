@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterable, Mapping
 from functools import partial
+from math import isfinite
 from typing import Literal
 
 from pydantic import SerializeAsAny
@@ -226,8 +227,8 @@ class Slider(Part):
 class NumberBox(Part):
     """A number between `low` and `high` that the user types.
 
-    *   The two arrows in the box, and the up and down keys, change it by one
-        `step`.
+    *   The two arrows in the box, and the up and down keys, go to the next
+        `step`, and go on while the user holds them.
     *   `on_change` gets the number when the user presses Enter or leaves the
         box, and shortly after the last press of an arrow.
     *   A number beyond a limit becomes that limit, and one between two steps
@@ -253,7 +254,8 @@ class NumberBox(Part):
         step: float = 1,
         on_change: Callable[[float], None],
     ) -> None:
-        if not (low <= value <= high and step > 0):
+        # JSON has no infinity.
+        if not (low <= value <= high and step > 0 and isfinite(high - low)):
             message = f"The number box {label!r} cannot show {value}"
             raise ValueError(message)
         super().__init__(

@@ -9,7 +9,7 @@ computer, and the page sends it what the user does.
 
 | Module | Public interface | Uses | Lines |
 | --- | --- | --- | --- |
-| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 160 |
+| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 162 |
 | `formats.py` | `clock(time, now)`, `duration(seconds)` and `plural(count, noun, many)`, the texts of a time, a length of time and a count, the same in every app | nothing | 76 |
 | `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
 | `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Drawing`, which keeps the functions that a page can call and the bytes that its JSON leaves out. The table below has its files | `model` | 1875 |
@@ -37,13 +37,13 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 | File in `parts/` | Holds | Uses | Lines |
 | --- | --- | --- | --- |
-| `__init__.py` | the list of all that other modules use | the others | 130 |
+| `__init__.py` | the list of all that other modules use | the others | 132 |
 | `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key`, `File` and `Content` (the bytes of a file), `Drawing` and `Held`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None | `model` | 202 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `OpenPictureButton`, `Menu` and `Link`, and the type `Icon` | `base`, `texts` | 197 |
-| `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider`, `NumberBox` and `Field` | `base` | 278 |
+| `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider`, `NumberBox` and `Field` | `base` | 280 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
 | `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart`, `BarChart`, `Plot` and its `PlotLine`, and `check_share`, which refuses to show more than all of something | `base` | 270 |
-| `frame.py` | `Picture` and `Frame` | `base` | 83 |
+| `frame.py` | `Picture` and `Frame` | `base` | 85 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Grid`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 277 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 210 |
@@ -61,7 +61,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (109 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (412 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `picture.tsx`, `plot.tsx` and `types.ts`.
-- `inputs.tsx` (479 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `held.ts`, `keys.ts`, `picked.ts` and `types.ts`.
+- `inputs.tsx` (558 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `held.ts`, `keys.ts`, `picked.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
 - `plot.tsx` (494 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
 - `save.tsx` (182 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts`.
@@ -72,8 +72,8 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
 - `picture.tsx` (44 lines) has `PictureView`, a `Picture` from a file or from bytes. It uses `held.ts`, `inputs.tsx` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
-- `types.ts` (419 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
-- `look/` is the look, in seven files with 1164 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
+- `types.ts` (423 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
+- `look/` is the look, in seven files with 1167 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
 - `main.tsx` uses `computer.ts`, `held.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
 
 ## Where languages and programs meet

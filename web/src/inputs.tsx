@@ -1,6 +1,6 @@
 // What the user types into, chooses from, or copies, saves and opens with.
 
-import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { content } from "./held";
 import { keyName } from "./keys";
@@ -131,38 +131,74 @@ export function SliderView({ part, send }: { part: Slider; send: Send }) {
     );
 }
 
+const clean = (number: number) => Number(number.toPrecision(14)); // Because 3 times 0.1 is 0.30000000000000004.
+
+/** The step nearest to a number, or the limit that it passes. */
+function fit({ low, high, step }: NumberBox, number: number): number {
+    if (number >= high) return high;
+    return Math.min(high, Math.max(low, clean(low + Math.round((number - low) / step) * step)));
+}
+
+/** The next step up or down. A number between two steps goes to the one beside it. */
+function next({ low, high, step }: NumberBox, number: number, way: 1 | -1): number {
+    const steps = clean((number - low) / step);
+    const moved = way === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1;
+    return Math.min(high, Math.max(low, clean(low + moved * step)));
+}
+
 export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     const { label, value, low, high, step } = part;
     // What the user typed or chose, until the app has answered.
     const [typed, type] = useState<string>();
-    const latest = useRef({ part, send });
+    const now = typed === undefined || typed === "" ? value : Number(typed);
+    const latest = useRef({ part, send, now });
+    const input = useRef<HTMLInputElement>(null);
+    // What the arrows chose and the app does not have yet.
+    const chosen = useRef<number>(undefined);
+    // Gives the app what the arrows chose, a moment after the last press.
+    const timer = useRef<number>(undefined);
+    // Makes one step after the other while the user holds an arrow.
+    const repeat = useRef<number>(undefined);
+    // The mouse has made the step already, before the click comes.
+    const pressed = useRef(false);
     // What the app is working on, so that Enter and then leaving the box do not send it twice.
     const sent = useRef<string>(undefined);
-    const timer = useRef<number>(undefined);
-    const shown = typed ?? String(value);
-    const now = typed === undefined || typed === "" ? value : Number(typed);
 
     useLayoutEffect(() => {
-        latest.current = { part, send };
+        latest.current = { part, send, now };
     });
 
-    useEffect(() => () => clearTimeout(timer.current), []);
+    useEffect(() => {
+        // What the user does next, such as Save, must come after the number.
+        function flush(event: globalThis.PointerEvent) {
+            const inside = event.target instanceof Node && input.current?.parentElement?.contains(event.target);
+            if (chosen.current !== undefined && !inside) give(chosen.current);
+        }
+        addEventListener("pointerdown", flush, true);
+        return () => {
+            removeEventListener("pointerdown", flush, true);
+            drop();
+        };
+    }, []);
 
-    // The nearest step within the limits. Rounded, because 3 times 0.1 is 0.30000000000000004.
-    function fit(wanted: number) {
-        const stepped = Number((low + Math.round((wanted - low) / step) * step).toPrecision(12));
-        return String(Math.min(high, Math.max(low, stepped)));
+    function drop() {
+        clearTimeout(timer.current);
+        clearInterval(repeat.current);
+        chosen.current = undefined;
     }
 
-    async function give(text: string) {
-        clearTimeout(timer.current);
-        if (text === sent.current) return;
+    async function give(number: number) {
+        drop();
         const { part, send } = latest.current;
-        if (text === String(part.value)) {
+        const same = number === part.value;
+        const text = String(same ? number : fit(part, number));
+        // While the app works on another number, the old one is a change.
+        if (sent.current === undefined && text === String(part.value)) {
             type(undefined);
             return;
         }
         type(text);
+        if (text === sent.current) return;
         sent.current = text;
         await send(part.on_change, text);
         if (sent.current === text) sent.current = undefined;
@@ -171,42 +207,85 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
 
     function finish() {
         if (typed === "") type(undefined);
-        // A number that the user did not touch stays, also between two steps.
-        else if (typed !== undefined) void give(fit(now));
+        else if (typed !== undefined) void give(now);
+    }
+
+    function move(way: 1 | -1) {
+        clearTimeout(timer.current);
+        const { part, now } = latest.current;
+        chosen.current = next(part, chosen.current ?? now, way);
+        type(String(chosen.current));
     }
 
     // It waits a moment, so that a row of presses gives the app only the last number.
-    function move(by: number) {
-        const text = fit(now + by);
-        type(text);
+    function settle() {
+        clearInterval(repeat.current);
         clearTimeout(timer.current);
-        timer.current = setTimeout(() => void give(text), 300);
+        timer.current = setTimeout(() => {
+            if (chosen.current !== undefined) void give(chosen.current);
+        }, 300);
     }
+
+    function press(event: PointerEvent<HTMLButtonElement>, way: 1 | -1) {
+        const box = input.current;
+        // A finger may only want to scroll, and the cursor would open the keyboard.
+        pressed.current = event.pointerType !== "touch" && event.button === 0;
+        if (!pressed.current) {
+            // Another box gives its number when it loses the cursor.
+            if (document.activeElement !== box && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+            return;
+        }
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        box?.focus();
+        move(way);
+        const start = Date.now();
+        repeat.current = setInterval(() => {
+            if (Date.now() - start > 400) move(way);
+        }, 60);
+    }
+
+    const arrow = (way: 1 | -1, name: string, off: boolean, path: string) => (
+        <button
+            type="button" tabIndex={-1} aria-label={`${name} ${label}`} aria-disabled={off}
+            onPointerDown={(event) => press(event, way)}
+            onLostPointerCapture={settle}
+            onClick={() => {
+                if (!pressed.current) {
+                    move(way);
+                    settle();
+                }
+                pressed.current = false;
+            }}
+        >
+            <svg viewBox="0 0 24 12" aria-hidden="true"><path d={path} /></svg>
+        </button>
+    );
 
     return (
         <div className="number-box">
             <input
-                type="number" aria-label={label} min={low} max={high} step={step} value={shown}
+                ref={input} type="number" aria-label={label} min={low} max={high} step={step} value={typed ?? String(value)}
                 onChange={({ target }) => {
-                    clearTimeout(timer.current);
+                    drop();
                     type(target.value);
                 }}
                 onBlur={finish}
                 onKeyDown={(event) => {
-                    if (event.key === "Enter") finish();
-                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                    event.preventDefault();
-                    move(event.key === "ArrowUp" ? step : -step);
+                    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                        event.preventDefault();
+                        move(event.key === "ArrowUp" ? 1 : -1);
+                    } else if (event.key === "Enter") {
+                        finish();
+                    }
+                }}
+                onKeyUp={({ key }) => {
+                    if (key === "ArrowUp" || key === "ArrowDown") settle();
                 }}
             />
-            {/* The keyboard has its own arrows. A press here leaves the cursor in the box. */}
-            <span onPointerDown={(event) => event.preventDefault()}>
-                <button type="button" tabIndex={-1} aria-label={`Raise ${label}`} aria-disabled={now >= high} onClick={() => move(step)}>
-                    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M7 9l5-5 5 5" /></svg>
-                </button>
-                <button type="button" tabIndex={-1} aria-label={`Lower ${label}`} aria-disabled={now <= low} onClick={() => move(-step)}>
-                    <svg viewBox="0 0 24 12" aria-hidden="true"><path d="M7 3l5 5 5-5" /></svg>
-                </button>
+            <span>
+                {arrow(1, "Raise", now >= high, "M7 9l5-5 5 5")}
+                {arrow(-1, "Lower", now <= low, "M7 3l5 5 5-5")}
             </span>
         </div>
     );
