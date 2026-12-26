@@ -83,7 +83,10 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; color: var(--muted); overflow-wrap: anywhere; }
 
-.lines figcaption i { display: inline-block; width: 14px; height: 2px; margin-right: 6px; background: currentColor; vertical-align: middle; }
+.lines figcaption span { position: relative; padding-left: 20px; }
+
+/* Not in the text, where a long name would go to the next line without it. */
+.lines figcaption i { position: absolute; top: .5lh; left: 0; width: 14px; height: 2px; background: currentColor; }
 
 .lines figcaption .line-0 i { color: var(--jewel-bright); }
 
@@ -137,7 +140,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     --colour: var(--accent-bright);
     /* Nine letters fit, so that most labels are equally wide. A longer one is wider. */
     flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); max-width: 100%; padding: 3px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
-    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center;
+    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center; overflow-wrap: break-word;
 }
 
 .card a > .status { margin-left: 8px; }

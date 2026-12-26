@@ -31,6 +31,13 @@ WORD = "Benachrichtigungseinstellungen"
 # The first is a window of 320 pixels less the folded sidebar.
 WIDTHS = (253, 390)
 FITS = "document.documentElement.scrollWidth <= innerWidth"
+# Whether a text is wider than its box.
+CUT = "text => text.scrollWidth > text.clientWidth"
+# Whether such a text ends in three dots, which a grid does not draw.
+DOTS = """text => {
+    const { display, textOverflow } = getComputedStyle(text);
+    return display === "block" && textOverflow === "ellipsis";
+}"""
 # How far the texts of a card reach over its left and right edge.
 SPILL = """card => {
     const edge = card.getBoundingClientRect();
@@ -44,6 +51,13 @@ SPILL = """card => {
         }
     }
     return Math.max(...over);
+}"""
+
+# Where the first line of a name in a legend is.
+FIRST_LINE = """name => {
+    const range = document.createRange();
+    range.selectNodeContents(name.lastChild);
+    return range.getClientRects()[0].toJSON();
 }"""
 
 
@@ -86,12 +100,13 @@ def press() -> None:
         (Empty(f"No files in {FILE}"), ".card"),
         (Empty(FILE, Button(f"Open {WORD}", press)), ".card"),
         (Button(WORD, press, kind="main"), ".card button"),
+        (Status(FILE), ".card .status"),
         (
             LineChart("Pages", {MAIL: (1, 2), FILE: (3, 4)}, marks=("A", "B")),
             ".card",
         ),
     ],
-    ids=["fold", "empty", "empty-button", "button", "line-chart"],
+    ids=["fold", "empty", "empty-button", "button", "status", "line-chart"],
 )
 def test_inside(browser: str, tmp_path: Path, part: Part, around: str) -> None:
     """A long name goes on in the next line, and not out of its card."""
@@ -132,23 +147,52 @@ def test_count_in_the_folded_sidebar(browser: str, tmp_path: Path) -> None:
         return [Link("Open", "counts")]
 
     def pages(_: Sample) -> dict[str, Page]:
-        links = (Link("Few", note="12"), Link("Many", note="1,000,000"))
+        links = (
+            Link("Few", note="12"),
+            Link("Many", note="1,000,000"),
+            Link("Most", note="100,000,000"),
+        )
         return {"counts": Page("Counts", sidebar=Sidebar("Sample", *links))}
 
     async def check(tab: Tab, _: Sample) -> None:
         await tab.set_viewport_size(size(390))
         await tab.get_by_role("link", name="Open").click()
-        await expect(tab.locator("nav a")).to_have_count(2)
-        few, many = await tab.locator("nav a").all()
-        letter = await box(many.locator(".letter"))
-        count = await box(many.locator(".count"))
-        assert count["y"] >= letter["y"] + letter["height"]
-        # One line, because half a number reads as another number.
-        assert count["height"] < letter["height"]
-        assert await many.evaluate(SPILL) <= 1
+        await expect(tab.locator("nav a")).to_have_count(3)
+        few, many, most = await tab.locator("nav a").all()
+        for link in (many, most):
+            letter = await box(link.locator(".letter"))
+            count = await box(link.locator(".count"))
+            assert count["y"] >= letter["y"] + letter["height"]
+            # One line, because half a number reads as another number.
+            assert count["height"] < letter["height"]
+        assert not await many.locator(".count").evaluate(CUT)
+        assert await most.locator(".count").evaluate(CUT)
+        assert await most.locator(".count").evaluate(DOTS)
         assert (await box(few.locator(".count")))["y"] == (await box(few))["y"]
 
     run(browser, tmp_path, build, check, pages)
+
+
+@in_each_browser
+def test_legend(browser: str, tmp_path: Path) -> None:
+    """The stroke of a line stays beside the first line of its long name."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        lines = {MAIL: (1, 2), FILE: (3, 4)}
+        return [LineChart("Pages", lines, marks=("A", "B"))]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        for width in WIDTHS:
+            await tab.set_viewport_size(size(width))
+            names = tab.locator(".lines figcaption span")
+            await expect(names).to_have_count(2)
+            for name in await names.all():
+                first: FloatRect = await name.evaluate(FIRST_LINE)
+                stroke = await box(name.locator("i"))
+                assert stroke["x"] + stroke["width"] <= first["x"]
+                assert first["y"] < stroke["y"] < first["y"] + first["height"]
+
+    run(browser, tmp_path, build, check)
 
 
 @in_each_browser
