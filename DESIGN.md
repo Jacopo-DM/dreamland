@@ -333,10 +333,12 @@ A 32 MB JPEG of 8064 x 6048 pixels appeared in a `LocalApp` after 0.6 s in Chrom
 in the page it took 5.3 s and 4.3 s. Why that is so much slower than with the smaller photo was not looked into. These
 too are medians of three runs on 2026-12-25.
 
-A picture of kind "normal" is never higher than the window less 190 pixels, or 160 pixels if that is more (G0T86). Below
-the page's title and a card's heading, it then fits without scrolling. The 190 pixels grow with the text size. Inside a
-`Question`, whose card has 76% of the window's height, the limit is that height less 190 pixels. More parts above the
-picture can still push its end out of sight.
+A picture of kind "normal", whether from bytes, a file or a web address, is never higher than the window less 190 pixels
+(G0T86). Inside a `Question`, whose card has at most 76% of the window's height, it is never higher than that 76% less
+190 pixels. Both limits are at least 160 pixels, and a text size above the default makes the 190 pixels larger. Below a
+title of one line and a card's heading, the picture then fits without scrolling on a Mac. Its end can still be out of
+sight below a longer title or more parts, in a very low window, in a table that scrolls, and on a phone, where the tab
+bar takes some of the height.
 
 ### Mistakes in an app's code during an install
 
