@@ -1,5 +1,6 @@
 """Tests of pictures."""
 
+import asyncio
 import re
 from functools import partial
 from io import BytesIO
@@ -496,6 +497,71 @@ def test_other_picture_during_drag(browser: str, tmp_path: Path) -> None:
         await drag(tab, "Whole frame", 10, 0)
         await expect(tab.get_by_text("heard 1")).to_be_visible()
         assert app.heard == ["(10, 0, 70, 60)"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_crop_before_the_picture(browser: str, tmp_path: Path) -> None:
+    """A drag counts only once the picture gives the frame its size."""
+    file = BytesIO()
+    Image.new("RGB", (200, 200), "teal").save(file, "PNG")
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            CropBox(
+                "Cats",
+                file.getvalue(),
+                size=(200, 200),
+                crop=(0, 0, 200, 200),
+                on_change=lambda *edges: app.hear(str(edges)),
+            ),
+            Text(f"heard {len(app.heard)}"),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        here = asyncio.Event()
+
+        async def hold(route: Route) -> None:
+            await here.wait()
+            await route.continue_()
+
+        await tab.route("**/held/**", hold)
+        await tab.reload()
+        await drag(tab, "Top left corner", 50, 50)
+        here.set()
+        image = tab.get_by_role("img", name="Cats")
+        await expect(image).to_have_js_property("naturalWidth", 200)
+        await drag(tab, "Top left corner", 50, 50)
+        await expect(tab.get_by_text("heard 1")).to_be_visible()
+        assert app.heard == ["(50, 50, 200, 200)"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_crop_keys_of_the_app(browser: str, tmp_path: Path) -> None:
+    """An arrow key moves the frame that has the focus, not the app."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            CropBox(
+                "Cats",
+                "cats.png",
+                size=(200, 200),
+                crop=(50, 50, 150, 150),
+                on_change=lambda *edges: app.hear(str(edges)),
+            ),
+            Button("Next", lambda: app.hear("next"), key="ArrowRight"),
+            Text(f"heard {len(app.heard)}"),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        await tab.keyboard.press("ArrowRight")
+        await expect(tab.get_by_text("heard 1")).to_be_visible()
+        await tab.get_by_role("button", name="Right edge").press("ArrowRight")
+        await expect(tab.get_by_text("heard 2")).to_be_visible()
+        assert app.heard == ["next", "(50, 50, 151, 150)"]
 
     run(browser, tmp_path, build, check)
 

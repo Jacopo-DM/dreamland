@@ -48,7 +48,7 @@ export function pressKey(event: KeyboardEvent) {
         // These keys press what has the focus.
         if (["Enter", " "].includes(event.key) && target.matches("a, button, summary, input")) return undefined;
         if (["Enter", " ", "ArrowUp", "ArrowDown"].includes(event.key) && target.matches("[role=grid] tr")) return undefined;
-        if (event.key.startsWith("Arrow") && target.matches("[type=range], [type=radio]")) return undefined;
+        if (event.key.startsWith("Arrow") && target.matches("[type=range], [type=radio], .crop-frame > button")) return undefined;
         const [, call] = keys.find(([key]) => matches(key, event)) ?? [];
         if (call !== undefined) return () => send(call);
         const found = [...document.querySelectorAll<HTMLElement>("[data-key]")];

@@ -101,6 +101,9 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
         return {
             onPointerDown(event: PointerEvent) {
                 if (drag.current !== undefined || event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
+                // Before the picture is here, the box is not as large as it will be.
+                const image = area.current?.querySelector("img");
+                if (!image?.complete || image.naturalWidth === 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 drag.current = {
                     id: event.pointerId, x: event.clientX, y: event.clientY,

@@ -71,7 +71,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `held.ts` (56 lines) gets the bytes that a page holds only the key of, from whichever Python runs the app, and keeps their `blob:` addresses while something shows them. It uses nothing else.
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
 - `picture.tsx` (44 lines) has `PictureView`, a `Picture` from a file or from bytes. It uses `held.ts`, `inputs.tsx` and `types.ts`.
-- `crop.tsx` (164 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
+- `crop.tsx` (167 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
 - `types.ts` (433 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
 - `look/` is the look, in seven files with 1208 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone) and `7-light.css` (what differs in the light looks).
