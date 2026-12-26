@@ -229,7 +229,8 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     function press(event: PointerEvent<HTMLButtonElement>, way: 1 | -1) {
         const box = input.current;
         // A finger may only want to scroll, and the cursor would open the keyboard.
-        pressed.current = event.pointerType !== "touch" && event.button === 0;
+        // On a Mac, Control and a click open a menu, and the release may never come.
+        pressed.current = event.pointerType !== "touch" && event.button === 0 && !event.ctrlKey;
         if (!pressed.current) {
             // Another box gives its number when it loses the cursor.
             if (document.activeElement !== box && document.activeElement instanceof HTMLElement) document.activeElement.blur();

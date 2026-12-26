@@ -61,7 +61,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (109 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (412 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `frame.tsx`, `inputs.tsx`, `picture.tsx`, `plot.tsx` and `types.ts`.
-- `inputs.tsx` (558 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `held.ts`, `keys.ts`, `picked.ts` and `types.ts`.
+- `inputs.tsx` (559 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `held.ts`, `keys.ts`, `picked.ts` and `types.ts`.
 - `charts.tsx` (166 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
 - `plot.tsx` (494 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
 - `save.tsx` (182 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts`.

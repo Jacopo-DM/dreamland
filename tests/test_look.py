@@ -345,6 +345,12 @@ def test_number_box_order(browser: str, tmp_path: Path) -> None:
         await expect(two).to_have_value("0")
         await tab.mouse.up()
         await save.click()
+        # Control and a press open a menu on a Mac, so nothing goes on.
+        await tab.get_by_role("button", name="Raise B").dispatch_event(
+            "pointerdown", {"button": 0, "ctrlKey": True, "pointerId": 1}
+        )
+        await tab.wait_for_timeout(600)
+        await expect(two).to_have_value("0")
         await expect(tab.get_by_text("heard 11")).to_be_visible()
         assert app.heard == [
             "A 10.0",
