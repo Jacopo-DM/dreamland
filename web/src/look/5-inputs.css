@@ -12,7 +12,7 @@ a { justify-self: start; padding: 4px 0; color: var(--jewel-bright); text-underl
 button, input, select, textarea { color: inherit; font: inherit; }
 
 button {
-    min-height: var(--control); min-width: var(--control); padding: 0 16px; border: 0; border-radius: var(--corner);
+    min-height: var(--control); min-width: var(--control); max-width: 100%; padding: 4px 16px; overflow-wrap: break-word; border: 0; border-radius: var(--corner);
     background: linear-gradient(145deg, var(--button-light), var(--button)); box-shadow: var(--raised-small);
     font-size: var(--control-text); cursor: pointer; touch-action: manipulation;
 }

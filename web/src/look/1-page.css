@@ -162,6 +162,9 @@ main > header > form { flex: 0 1 260px; }
     /* Only for those who cannot see. */
     .sidebar.folded a > .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sidebar.folded .count { position: absolute; top: 0; right: 0; min-width: calc(18px * var(--grow)); height: calc(16px * var(--grow)); padding: 0 3px; background: var(--button); font-size: calc(9px * var(--scale)); }
+    /* A long one has a line of its own, so that it does not cover the icon. */
+    .sidebar.folded a:has(> .count.long) { flex-direction: column; gap: 0; padding: 4px 1px 4px 4px; }
+    .sidebar.folded .count.long { position: static; max-width: 100%; height: auto; padding: 0; border: 0; background: none; font-family: inherit; overflow-wrap: anywhere; }
     .sidebar.folded .count.marked { background: none; }
     /* Only one fits in the corner, so the note wins over the mark. */
     .sidebar.folded .count + .count.marked { display: none; }

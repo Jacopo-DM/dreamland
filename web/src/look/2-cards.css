@@ -118,7 +118,7 @@ pre .number { display: inline; color: var(--warning); }
 .lines-of-code { max-height: 70vh; padding: 8px 0; }
 
 .lines-of-code .line {
-    display: flex; gap: 12px; width: max-content; min-width: 100%; min-height: 0; padding: 0 12px 0 0; border: 0; border-radius: 0;
+    display: flex; gap: 12px; width: max-content; min-width: 100%; max-width: none; min-height: 0; padding: 0 12px 0 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; font: inherit; text-align: left; white-space: pre;
 }
 
@@ -145,9 +145,9 @@ pre .number { display: inline; color: var(--warning); }
     background: color-mix(in srgb, var(--jewel) 60%, var(--page)); box-shadow: var(--raised-small);
 }
 
-.empty { display: grid; justify-items: center; gap: var(--gap); padding: 12px 0; text-align: center; }
+.empty { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--gap); padding: 12px 0; text-align: center; }
 
-.empty > p { margin: 0; }
+.empty > p { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
 
 .picture { display: block; max-width: 100%; border-radius: var(--corner); color: var(--muted); }
 
@@ -236,6 +236,6 @@ h2 + ul > li:first-child { border-top: 0; }
 :is(.line, li) > .progress { flex: 0 1 160px; }
 
 /* A fold's title takes only the height of its text, so that a list of folds stays close together. */
-details > summary { padding: 4px 0; cursor: pointer; }
+details > summary { padding: 4px 0; cursor: pointer; overflow-wrap: anywhere; }
 
 .inside { display: grid; gap: var(--gap); padding-top: 4px; }

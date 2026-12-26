@@ -146,7 +146,7 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
                 <LinkPicture icon={icon} picture={picture} />
                 {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{[...text][0]}</span>}
                 <span className="words">{text}</span>
-                {note !== "" && <span className="count">{note}</span>}
+                {note !== "" && <span className={note.length > SHORT_NOTE ? "count long" : "count"}>{note}</span>}
                 {mark !== null && <span className="count marked"><MarkView mark={mark} /></span>}
             </a>
         );
@@ -224,6 +224,9 @@ function SearchView({ part, send }: { part: Search; send: Send }) {
 type Card = Section | Number_;
 
 const isCard = (part: Part): part is Card => part.part === "section" || part.part === "number";
+
+// A longer note would cover the icon of its link in the folded sidebar.
+const SHORT_NOTE = 3;
 
 // The colours of the cards, and of the numbers, in turn.
 const JEWELS = ["purple", "blue", "gold", "emerald", "ruby"];

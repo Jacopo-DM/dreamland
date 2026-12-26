@@ -534,7 +534,8 @@ How the parts follow the look:
 - Green means done, amber waiting and red an error.
 - Wires on element_51's canvas keep the colours of their data types.
 - The font is Atkinson Hyperlegible Next, and that of the badges and of the counts in the sidebar is Monaco. The user chose both from pictures on 2026-12-09. Before, all of it was Verdana. Macs do not have Atkinson, so `web/` has the file, under the SIL Open Font License. Code stays monospace.
-- Badges have one height, and one width if their label has at most nine letters.
+- Badges have one height, and one width if their label has at most nine letters. Only a label wider than its card goes on in a second line.
+- A long word without spaces, such as a file name or an email address, goes on in the next line and never reaches out of its card. In an outline, a badge that would leave a long text less than 100 pixels goes below the text. In the folded sidebar, a note of more than three letters goes below the icon, on one line, because half a number reads as another number.
 - On the iPhone, anything to tap is at least 44 points wide and high.
 - A `Plot` reads its colours from the look's CSS variables and draws itself again when
   the look changes. Its first line glows: a wider, faint copy of the line is drawn under it, on screen

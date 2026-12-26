@@ -63,13 +63,14 @@ td .status { white-space: nowrap; }
 .outline li, .outline li:last-child { display: block; margin: 0; padding: 0; border: 0; }
 
 .twig, button.twig {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; width: 100%; min-height: 32px; padding: 4px 8px;
     border: 1px solid transparent; background: none; box-shadow: none; overflow-wrap: anywhere; text-align: left;
 }
 
 .twig.quiet, button.twig.quiet { color: var(--muted); }
 
-.twig > span:first-child { min-width: 0; }
+/* A badge that would leave a long text less than this goes below it. A short text needs only its own width. */
+.twig > span:first-child { flex: 1 1 calc(100px * var(--grow)); min-width: 0; max-width: max-content; }
 
 button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
@@ -80,7 +81,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .lines, .bars { min-width: 0; margin: 0; }
 
-.lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; color: var(--muted); }
+.lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; color: var(--muted); overflow-wrap: anywhere; }
 
 .lines figcaption i { display: inline-block; width: 14px; height: 2px; margin-right: 6px; background: currentColor; vertical-align: middle; }
 
@@ -135,7 +136,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     /* Not the card's own colour, which may be that of another kind. */
     --colour: var(--accent-bright);
     /* Nine letters fit, so that most labels are equally wide. A longer one is wider. */
-    flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); padding: 3px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
+    flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); max-width: 100%; padding: 3px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
     background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center;
 }
 
