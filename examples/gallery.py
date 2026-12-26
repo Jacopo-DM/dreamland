@@ -240,7 +240,10 @@ class Gallery(LocalApp):
             ),
             Slider("Stars", self.stars, high=5, on_change=self.set_stars),
             NumberBox(
-                "Pages", self.length, high=2000, on_change=self.set_length
+                "Pages",
+                self.length,
+                high=2000,
+                on_change=self.set_length,
             ),
             Field(
                 "Title",
