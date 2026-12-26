@@ -70,7 +70,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `held.ts` (56 lines) gets the bytes that a page holds only the key of, from whichever Python runs the app, and keeps their `blob:` addresses while something shows them. It uses nothing else.
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
-- `picture.tsx` (44 lines) has `PictureView`, a `Picture` from a file or from bytes. It uses `held.ts`, `inputs.tsx` and `types.ts`.
+- `picture.tsx` (68 lines) has `PictureView`, a `Picture` from a file or from bytes. It uses `held.ts`, `inputs.tsx` and `types.ts`.
 - `crop.tsx` (167 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
 - `paint.tsx` (186 lines) has `PaintBoxView`, a picture that the user paints on. It keeps the paint as a byte for each pixel and draws it on a canvas over the picture. It uses `held.ts`, `inputs.tsx`, `picture.tsx` and `types.ts`.
 - `keys.ts` (87 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts`.
