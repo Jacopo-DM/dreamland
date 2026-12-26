@@ -1,8 +1,10 @@
 """Tests of pictures."""
 
+import re
 from functools import partial
 from io import BytesIO
 from pathlib import Path
+from re import Pattern
 from threading import Event
 from typing import override
 
@@ -386,6 +388,114 @@ def test_crop_while_answering(browser: str, tmp_path: Path) -> None:
         )
         assert await frame.bounding_box() == before
         assert app.heard[-1] == "(70, 50, 170, 150)"
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_refused_crop(browser: str, tmp_path: Path) -> None:
+    """The frame goes back, also after a click on it before the answer."""
+    file = BytesIO()
+    Image.new("RGB", (200, 200), "teal").save(file, "PNG")
+    picture = file.getvalue()
+    free = Event()
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def refuse(*edges: int) -> None:
+            app.hear(str(edges))
+            assert free.wait(60)
+            message = "Not there"
+            raise UserError(message)
+
+        return [
+            CropBox(
+                "Cats",
+                picture,
+                size=(200, 200),
+                crop=(50, 50, 150, 150),
+                on_change=refuse,
+            )
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        image = tab.get_by_role("img", name="Cats")
+        await expect(image).to_have_js_property("naturalWidth", 200)
+        frame = tab.get_by_role("button", name="Whole frame")
+        before = await frame.bounding_box()
+        await drag(tab, "Whole frame", 30, 0)
+        # The same edges again, first by keys that the user holds together.
+        await tab.keyboard.down("ArrowRight")
+        await tab.keyboard.down("ArrowLeft")
+        await tab.keyboard.up("ArrowRight")
+        await tab.keyboard.up("ArrowLeft")
+        await drag(tab, "Whole frame", 0, 0)
+        free.set()
+        await expect(tab.get_by_text("Not there")).to_be_visible()
+        await tab.get_by_role("button", name="Dismiss").click()
+        await expect(tab.get_by_role("alert")).to_have_count(0)
+        # The error above the picture may have moved it down.
+        after = await frame.bounding_box()
+        assert before is not None
+        assert after is not None
+        assert after["x"] == before["x"]
+        assert app.heard == ["(80, 50, 180, 150)"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_other_picture_during_drag(browser: str, tmp_path: Path) -> None:
+    """A drag that began on another picture, or never moved, says nothing."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        side, crop = {
+            "old": (200, (50, 50, 150, 150)),
+            "smaller": (100, (10, 10, 90, 90)),
+            "cropped": (100, (0, 0, 60, 60)),
+        }[app.text]
+        file = BytesIO()
+        Image.new("RGB", (side, side), "teal").save(file, "PNG")
+        return [
+            CropBox(
+                "Cats",
+                file.getvalue(),
+                size=(side, side),
+                crop=crop,
+                on_change=lambda *edges: app.hear(str(edges)),
+            ),
+            Text(f"heard {len(app.heard)}"),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        image = tab.get_by_role("img", name="Cats")
+        await expect(image).to_have_js_property("naturalWidth", 200)
+        frame = tab.get_by_role("button", name="Whole frame")
+
+        async def press() -> None:
+            place = await frame.bounding_box()
+            assert place is not None
+            await tab.mouse.move(place["x"] + 40, place["y"] + 40)
+            await tab.mouse.down()
+
+        def left(share: int) -> Pattern[str]:
+            return re.compile(rf"left: {share}%")
+
+        await press()
+        with app.change():
+            app.text = "smaller"
+        await expect(image).to_have_js_property("naturalWidth", 100)
+        await expect(frame.locator("..")).to_have_attribute("style", left(10))
+        await tab.mouse.move(300, 300, steps=2)
+        await tab.mouse.up()
+        await press()
+        with app.change():
+            app.text = "cropped"
+        await expect(frame.locator("..")).to_have_attribute("style", left(0))
+        await tab.mouse.up()
+        # A real drag still counts, and shows that nothing else came before.
+        await drag(tab, "Whole frame", 10, 0)
+        await expect(tab.get_by_text("heard 1")).to_be_visible()
+        assert app.heard == ["(10, 0, 70, 60)"]
 
     run(browser, tmp_path, build, check)
 

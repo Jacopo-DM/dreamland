@@ -1,6 +1,6 @@
 // A picture with a frame that the user drags over the part to keep.
 
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { PictureView } from "./picture";
 import type { CropBox, Edges, Send } from "./types";
@@ -39,8 +39,8 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
     // What the app got and has not answered yet.
     const said = useRef<Edges>(undefined);
     const area = useRef<HTMLDivElement>(null);
-    // Which pointer drags, and where it and the frame were at the start.
-    const drag = useRef<{ id: number; x: number; y: number; edges: Edges }>(undefined);
+    // Which pointer drags, where it and the frame were at the start, what `place` was then, and whether it has moved.
+    const drag = useRef<{ id: number; x: number; y: number; edges: Edges; before: Edges | undefined; moved: boolean }>(undefined);
     const [left, top, right, bottom] = moved ?? crop;
 
     function move(edges: Edges | undefined) {
@@ -48,11 +48,20 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
         draw(edges);
     }
 
+    // Edges in the pixels of another picture mean nothing here.
+    const picture = JSON.stringify([file, width, height]);
+    useLayoutEffect(() => {
+        drag.current = undefined;
+        said.current = undefined;
+        move(undefined);
+    }, [picture]);
+
     async function give() {
         const edges = place.current;
         if (edges === undefined) return;
         if (String(edges) === String(said.current ?? crop)) {
-            if (said.current === undefined) move(undefined);
+            // The very same edges as `said`, so that its answer clears them.
+            move(said.current);
             return;
         }
         said.current = edges;
@@ -78,7 +87,10 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
         function follow(event: PointerEvent) {
             const box = area.current?.getBoundingClientRect();
             if (drag.current?.id !== event.pointerId || box === undefined || box.width === 0 || box.height === 0) return;
-            const { x, y, edges } = drag.current;
+            const { x, y, edges, moved } = drag.current;
+            // The app may have moved the frame since the press.
+            if (!moved && event.clientX === x && event.clientY === y) return;
+            drag.current.moved = true;
             const [scaleX, scaleY] = [width / box.width, height / box.height];
             shift(
                 edges, Math.round((event.clientX - x) * scaleX), Math.round((event.clientY - y) * scaleY),
@@ -90,7 +102,10 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
             onPointerDown(event: PointerEvent) {
                 if (drag.current !== undefined || event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
-                drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, edges: place.current ?? crop };
+                drag.current = {
+                    id: event.pointerId, x: event.clientX, y: event.clientY,
+                    edges: place.current ?? crop, before: place.current, moved: false,
+                };
             },
             onPointerMove: follow,
             // It may have moved since the last event.
@@ -102,7 +117,7 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
             },
             onPointerCancel(event: PointerEvent) {
                 if (drag.current?.id !== event.pointerId) return;
-                move(drag.current.edges);
+                if (drag.current.moved) move(drag.current.before);
                 drag.current = undefined;
                 void give();
             },
