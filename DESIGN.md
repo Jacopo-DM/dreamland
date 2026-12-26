@@ -323,8 +323,16 @@ Choices:
 `CropBox` (G0T88) shows a picture with a frame that the user drags. The page sends the four edges as whole pixels when
 the user lets go, and not during the drag, so an app may do slow work with each answer. The app names the size that the
 edges count in, because it may show a small copy of a large photo. The app also cuts the picture itself, because only
-the app knows which file to cut. Painting on a picture, which dreamland cannot do, would need the points of a line in
-the same way, but no other way to move bytes.
+the app knows which file to cut.
+
+`PaintBox` (G0T89) shows a picture that the user paints on. The paint is one byte for each pixel, which says which of the
+app's colours is there. The app gives it as bytes and gets all of it back when the user lets go, in the same way as a
+picked file, so an app can read it as it is, with numpy for example. The page draws each stroke itself, so that the paint
+stays under the pointer while Python works. It fills the pixels itself too, and does not use the canvas's own lines, whose
+soft edges mix two colours. The app draws the choice of colour, the eraser and the size of the brush with parts that
+dreamland already has. On paint of 1200 x 900 pixels with a brush 200 pixels wide, one move of the mouse took 0.3 ms in
+Chromium and 1 ms in WebKit, and at most 5 ms and 11 ms (200 moves each, on a Mac on 2026-12-26). The user cannot paint
+with the keyboard.
 
 A 6.9 MB JPEG of 4032 x 3024 pixels was measured on the Mac. With Python in the page, it appeared 0.4 s (Chromium) or
 0.5 s (WebKit) after the pick, and the page froze for at most 0.04 s or 0.17 s. With a `LocalApp`, it appeared after
