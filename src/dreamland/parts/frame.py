@@ -14,6 +14,8 @@ class Picture(Part):
         or a web address that starts with `https://`. Or it is the bytes of a
         picture file, such as a PNG that the app made. The page gets them only
         once, until they change.
+    *   It keeps its shape and is never enlarged. A wide one gets no wider than
+        its place on the page, and a tall one about as high as the window.
     *   One of kind "small" is as large as others of its kind, as in a list.
         What does not fit is cut off.
     """

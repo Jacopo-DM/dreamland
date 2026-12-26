@@ -333,6 +333,11 @@ A 32 MB JPEG of 8064 x 6048 pixels appeared in a `LocalApp` after 0.6 s in Chrom
 in the page it took 5.3 s and 4.3 s. Why that is so much slower than with the smaller photo was not looked into. These
 too are medians of three runs on 2026-12-25.
 
+A picture of kind "normal" is never higher than the window less 190 pixels, or 160 pixels if that is more (G0T86). Below
+the page's title and a card's heading, it then fits without scrolling. The 190 pixels grow with the text size. Inside a
+`Question`, whose card has 76% of the window's height, the limit is that height less 190 pixels. More parts above the
+picture can still push its end out of sight.
+
 ### Mistakes in an app's code during an install
 
 `dreamland install` runs the app on the Mac to get its title. If the app's code has a mistake, the command shows

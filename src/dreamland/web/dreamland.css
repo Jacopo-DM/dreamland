@@ -330,6 +330,11 @@ pre .number { display: inline; color: var(--warning); }
 
 .picture { display: block; max-width: 100%; border-radius: var(--corner); color: var(--muted); }
 
+/* A tall one fits below the page's title, or into the window over the page. */
+.picture.normal { max-height: max(160px, 100dvh - 190px * var(--grow)); }
+
+.over .picture.normal { max-height: max(160px, 76vh - 190px * var(--grow)); }
+
 .picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: calc(11px * var(--scale)); }
 
 .loading { display: grid; gap: 9px; }

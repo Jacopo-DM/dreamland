@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import override
 
 import pytest
-from browsers import blank_page, in_each_browser, serve_app, shared
+from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
 from PIL import Image
 from playwright.async_api import Page as Tab
 from playwright.async_api import Request, Route, expect
@@ -20,6 +20,7 @@ from dreamland import (
     Page,
     Part,
     Picture,
+    Question,
     Section,
     Text,
 )
@@ -148,6 +149,51 @@ def test_picture_of_bytes(browser: str, tmp_path: Path) -> None:
         assert len(asked) == TWICE
 
     run(browser, tmp_path, build, check)
+
+
+class Tall(LocalApp):
+    over: bool = False
+
+    @override
+    def page(self) -> Page:
+        file = BytesIO()
+        Image.new("RGB", (900, 1200), "purple").save(file, "PNG")
+        picture = Picture("Tall", file.getvalue())
+        if not self.over:
+            return Page("Tall", Section("Photo", picture))
+        close = Button("Close", self.close)
+        question = Question("Photo", (close,), picture, on_cancel=self.close)
+        return Page("Tall", over=question)
+
+    def close(self) -> None:
+        self.over = False
+
+
+@in_each_browser
+@pytest.mark.parametrize("over", [False, True])
+def test_tall_picture(browser: str, tmp_path: Path, *, over: bool) -> None:
+    """A tall picture fits into the window and keeps its shape."""
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            shown = tab.get_by_role("img", name="Tall")
+            await expect(shown).to_have_js_property("naturalHeight", 1200)
+            for height in (850, 600):
+                await tab.set_viewport_size({"width": 1400, "height": height})
+                box = await shown.bounding_box()
+                assert box is not None
+                # The window over the page ends above the bottom.
+                end = 0.88 * height if over else height
+                assert height / 3 < box["height"]
+                assert box["y"] + box["height"] < end
+                shape = box["width"] / box["height"]
+                assert shape == pytest.approx(3 / 4, abs=0.01)
+            if over:
+                await tab.get_by_role("button", name="Close").click()
+                await expect(tab.get_by_role("dialog")).to_have_count(0)
+
+    with serve_app(Tall(over=over), tmp_path) as url:
+        shared.run(check())
 
 
 @in_each_browser
