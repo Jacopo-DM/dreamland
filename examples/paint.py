@@ -3,6 +3,7 @@
 Run it with: uv run dreamland run examples/paint.py.
 """
 
+from functools import partial
 from io import BytesIO
 from typing import override
 
@@ -73,7 +74,7 @@ class Paint(LocalApp):
                 colours=("#ff0000", "#00c000"),
                 colour=int(self.tool),
                 brush=self.brush,
-                on_change=self.set_paint,
+                on_change=partial(self.set_paint, self._photo),
             ),
             Text(
                 f"{self._paint.count(1):,} red and "
@@ -101,5 +102,7 @@ class Paint(LocalApp):
     def set_brush(self, brush: float) -> None:
         self.brush = brush
 
-    def set_paint(self, paint: bytes) -> None:
-        self._paint = paint
+    def set_paint(self, photo: bytes, paint: bytes) -> None:
+        # The user may still paint on a photo while the next one opens.
+        if photo is self._photo:
+            self._paint = paint

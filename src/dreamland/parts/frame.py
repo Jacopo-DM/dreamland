@@ -103,7 +103,9 @@ class PaintBox(Part):
         paint out. `brush` is how wide the round brush is, in pixels of `size`.
         The app shows its own parts to choose them, such as a `Slider`.
     *   `on_change` gets the whole new `paint` when the user lets go. The paint
-        goes back if the app does not keep it.
+        goes back if the app does not keep it. The user can go on while the app
+        works, so the bytes also hold the strokes that it has not answered yet,
+        and may belong to a picture that the app has just replaced.
     """
 
     part: Literal["paint_box"] = "paint_box"

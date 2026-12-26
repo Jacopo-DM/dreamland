@@ -14,6 +14,7 @@ from sample import Sample, run
 
 from dreamland import (
     LocalApp,
+    OpenPictureButton,
     PaintBox,
     Part,
     Text,
@@ -454,3 +455,26 @@ def test_paint_example(
 
     with serve_app(app, tmp_path) as url:
         shared.run(check())
+
+
+def test_stroke_on_the_photo_before(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The example leaves out a stroke that comes after the next photo."""
+    monkeypatch.syspath_prepend(PAINT.parent)
+    app = session.find(PAINT.stem)()
+
+    def paint_box() -> PaintBox:
+        page = app.page()
+        return next(each for each in page.parts if isinstance(each, PaintBox))
+
+    take = next(
+        each.on_open
+        for each in app.page().parts
+        if isinstance(each, OpenPictureButton)
+    )
+    take("Cats", png())
+    old = paint_box()
+    take("Dogs", png(100))
+    old.on_change(bytes([RED]) * 200 * 200)
+    assert paint_box().paint == bytes(100 * 100)
+    paint_box().on_change(bytes([RED]) * 100 * 100)
+    assert paint_box().paint == bytes([RED]) * 100 * 100
