@@ -567,7 +567,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center; overflow-wrap: break-word;
 }
 
-.card a > .status { margin-left: 8px; }
+.card a > .status { max-width: calc(100% - 8px); margin-left: 8px; }
 .card a > svg.mark { margin-left: 8px; }
 
 .status.quiet { --colour: var(--muted); }
@@ -829,7 +829,7 @@ main a > svg {
     fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
-a { justify-self: start; padding: 4px 0; color: var(--jewel-bright); text-underline-offset: 3px; }
+a { justify-self: start; max-width: 100%; padding: 4px 0; overflow-wrap: break-word; color: var(--jewel-bright); text-underline-offset: 3px; }
 
 button, input, select, textarea { color: inherit; font: inherit; }
 
@@ -902,7 +902,7 @@ kbd {
 
 .field { display: grid; gap: 6px; }
 
-.field > p { margin: 0; }
+.field > p { margin: 0; overflow-wrap: break-word; }
 
 .field > * { min-width: 0; }
 

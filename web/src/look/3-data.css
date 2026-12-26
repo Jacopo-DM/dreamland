@@ -143,7 +143,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center; overflow-wrap: break-word;
 }
 
-.card a > .status { margin-left: 8px; }
+.card a > .status { max-width: calc(100% - 8px); margin-left: 8px; }
 .card a > svg.mark { margin-left: 8px; }
 
 .status.quiet { --colour: var(--muted); }

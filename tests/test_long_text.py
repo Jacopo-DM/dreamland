@@ -12,6 +12,7 @@ from dreamland import (
     Button,
     Code,
     Empty,
+    Field,
     Fold,
     LineChart,
     Link,
@@ -101,12 +102,23 @@ def press() -> None:
         (Empty(FILE, Button(f"Open {WORD}", press)), ".card"),
         (Button(WORD, press, kind="main"), ".card button"),
         (Status(FILE), ".card .status"),
+        (Link(FILE, note=MAIL), ".card"),
+        (Field(FILE, Text("inside")), ".card"),
         (
             LineChart("Pages", {MAIL: (1, 2), FILE: (3, 4)}, marks=("A", "B")),
             ".card",
         ),
     ],
-    ids=["fold", "empty", "empty-button", "button", "status", "line-chart"],
+    ids=[
+        "fold",
+        "empty",
+        "empty-button",
+        "button",
+        "status",
+        "link",
+        "field",
+        "line-chart",
+    ],
 )
 def test_inside(browser: str, tmp_path: Path, part: Part, around: str) -> None:
     """A long name goes on in the next line, and not out of its card."""

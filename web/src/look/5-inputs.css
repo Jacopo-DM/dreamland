@@ -7,7 +7,7 @@ main a > svg {
     fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
-a { justify-self: start; padding: 4px 0; color: var(--jewel-bright); text-underline-offset: 3px; }
+a { justify-self: start; max-width: 100%; padding: 4px 0; overflow-wrap: break-word; color: var(--jewel-bright); text-underline-offset: 3px; }
 
 button, input, select, textarea { color: inherit; font: inherit; }
 
@@ -80,7 +80,7 @@ kbd {
 
 .field { display: grid; gap: 6px; }
 
-.field > p { margin: 0; }
+.field > p { margin: 0; overflow-wrap: break-word; }
 
 .field > * { min-width: 0; }
 
