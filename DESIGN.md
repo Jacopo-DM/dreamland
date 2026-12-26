@@ -818,6 +818,11 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
   wide for the iPhone. Set it only on wider screens.
 - The accent of a card that shows status labels must not look like the error or the
   waiting colour. A ruby accent made "Running" look like an error.
+- When a part moves away from under a held mouse, the press then lies on what was below it. If that is an `<img>`, the
+  browser starts to drag the picture itself (`dragstart`). On 2026-12-26 this crashed the page in Playwright's WebKit on
+  Linux. The next mouse call of the test then waited forever, and no log named the test. So `CropBoxView` in
+  `web/src/crop.tsx` cancels `dragstart`. To find such a test, run pytest with `-v` and look for a test that has no
+  `PASSED` line.
 - For a card that seems to grow out of the page, fill it with the colour of the page and move each shadow almost as far as it is
   blurred, so that the shadow is strongest at the card's edge. In the example
   picture (`docs/picture.html`), the light at the top left is about 15 of 255 steps brighter than the page, the dark at the
