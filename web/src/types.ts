@@ -36,7 +36,7 @@ export interface Search {
 
 export type Part =
     | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | CropBox | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
-    | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
+    | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | PaintBox | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
 interface Button {
@@ -369,6 +369,17 @@ export interface CropBox extends Pick<Picture, "label" | "file"> {
     part: "crop_box";
     size: [width: number, height: number];
     crop: Edges;
+    on_change: number;
+}
+
+export interface PaintBox extends Pick<Picture, "label" | "file"> {
+    part: "paint_box";
+    size: [width: number, height: number];
+    /** A byte for each pixel, row by row: 0 without paint, or which of `colours` it has, counted from 1. */
+    paint: { held: string };
+    colours: string[];
+    colour: number;
+    brush: number;
     on_change: number;
 }
 

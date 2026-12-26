@@ -3,6 +3,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CropBoxView } from "./crop";
+import { PaintBoxView } from "./paint";
 import { PictureView } from "./picture";
 import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
@@ -71,6 +72,7 @@ export function nameOf(part: Part): string {
         case "dropdown":
         case "number":
         case "number_box":
+        case "paint_box":
         case "slider":
         case "table":
             return `${part.part} ${part.label}`;
@@ -138,6 +140,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <PictureView part={part} />;
         case "crop_box":
             return <CropBoxView part={part} send={send} />;
+        case "paint_box":
+            return <PaintBoxView part={part} send={send} />;
         case "checkbox":
             return (
                 <label className={part.kind}>

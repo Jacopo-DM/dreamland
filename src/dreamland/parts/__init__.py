@@ -26,7 +26,7 @@ from dreamland.parts.charts import (
     ProgressBar,
     ProgressRing,
 )
-from dreamland.parts.frame import CropBox, Frame, Picture
+from dreamland.parts.frame import CropBox, Frame, PaintBox, Picture
 from dreamland.parts.holders import (
     Empty,
     Fold,
@@ -104,6 +104,7 @@ __all__ = [
     "OpenPictureButton",
     "Outline",
     "Page",
+    "PaintBox",
     "Panel",
     "PanelKind",
     "Part",

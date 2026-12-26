@@ -1,9 +1,20 @@
 """What shows a picture, or a page of the app in a frame."""
 
 from collections.abc import Callable, Mapping
-from typing import Literal
+from typing import Annotated, Literal
 
-from dreamland.parts.base import Content, File, OnEdges, OnText, Part
+from pydantic import StringConstraints
+
+from dreamland.parts.base import (
+    Content,
+    File,
+    OnEdges,
+    OnPaint,
+    OnText,
+    Part,
+)
+
+type _Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 
 class Picture(Part):
@@ -74,6 +85,75 @@ class CropBox(Part):
             raise ValueError(message)
         super().__init__(
             label=label, file=file, size=size, crop=crop, on_change=on_change
+        )
+
+
+class PaintBox(Part):
+    """A picture that the user paints on.
+
+    *   `label` and `file` are as in `Picture`.
+    *   `size` is the width and height in pixels of the paint. The file may be
+        a picture of another size, in the same shape.
+    *   `paint` has one byte for each of these pixels, row by row from the top
+        left. It is 0 where there is no paint, 1 for the first of `colours`, 2
+        for the second, and so on. Empty bytes stand for no paint at all.
+    *   `colours` are written as in "#ff0000". The picture stays visible
+        through them.
+    *   `colour` is what the user paints with now, counted from 1, and 0 rubs
+        paint out. `brush` is how wide the round brush is, in pixels of `size`.
+        The app shows its own parts to choose them, such as a `Slider`.
+    *   `on_change` gets the whole new `paint` when the user lets go. The paint
+        goes back if the app does not keep it.
+    """
+
+    part: Literal["paint_box"] = "paint_box"
+    label: str
+    file: File | Content
+    size: tuple[int, int]
+    paint: Content
+    colours: tuple[_Colour, ...]
+    colour: int
+    brush: float
+    on_change: OnPaint
+
+    def __init__(  # ruff: ignore[too-many-parameters]  # most have names
+        self,
+        label: str,
+        file: str | bytes,
+        *,
+        size: tuple[int, int],
+        paint: bytes,
+        colours: tuple[str, ...],
+        colour: int,
+        brush: float,
+        on_change: Callable[[bytes], None],
+    ) -> None:
+        width, height = size
+        name = f"The paint box {label!r}"
+        if width < 1 or height < 1:
+            message = f"{name} cannot have the size {size}"
+            raise ValueError(message)
+        if not (0 <= colour <= len(colours) and brush > 0):
+            message = f"{name} has no colour {colour} with a brush of {brush}"
+            raise ValueError(message)
+
+        def check(content: bytes) -> bytes:
+            # Deleting the bytes that are allowed leaves the wrong ones.
+            wrong = content.translate(None, bytes(range(len(colours) + 1)))
+            if len(content) != width * height or wrong:
+                message = f"{name} of {size} got paint that does not fit it"
+                raise ValueError(message)
+            return content
+
+        super().__init__(
+            label=label,
+            file=file,
+            size=size,
+            paint=check(paint or bytes(width * height)),
+            colours=colours,
+            colour=colour,
+            brush=brush,
+            on_change=lambda content: on_change(check(content)),
         )
 
 

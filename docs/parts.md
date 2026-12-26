@@ -52,7 +52,7 @@ and `self.save` one of its functions.
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
-- Files: [Picture](#picture), [CropBox](#cropbox), [Frame](#frame)
+- Files: [Picture](#picture), [CropBox](#cropbox), [PaintBox](#paintbox), [Frame](#frame)
 
 ## Pages
 
@@ -882,6 +882,39 @@ CropBox(
 ```
 
 <img src="gallery/CropBox.png" alt="CropBox" width="600">
+
+### PaintBox
+
+A picture that the user paints on.
+
+*   `label` and `file` are as in `Picture`.
+*   `size` is the width and height in pixels of the paint. The file may be
+    a picture of another size, in the same shape.
+*   `paint` has one byte for each of these pixels, row by row from the top
+    left. It is 0 where there is no paint, 1 for the first of `colours`, 2
+    for the second, and so on. Empty bytes stand for no paint at all.
+*   `colours` are written as in "#ff0000". The picture stays visible
+    through them.
+*   `colour` is what the user paints with now, counted from 1, and 0 rubs
+    paint out. `brush` is how wide the round brush is, in pixels of `size`.
+    The app shows its own parts to choose them, such as a `Slider`.
+*   `on_change` gets the whole new `paint` when the user lets go. The paint
+    goes back if the app does not keep it.
+
+```python
+PaintBox(
+    "Two cats",
+    "cats.png",
+    size=(320, 180),
+    paint=self._paint,
+    colours=("#ff0000", "#00c000"),
+    colour=1,
+    brush=20,
+    on_change=self.set_paint,
+)
+```
+
+<img src="gallery/PaintBox.png" alt="PaintBox" width="600">
 
 ### Frame
 

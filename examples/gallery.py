@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from functools import partial
 from typing import override
 
+from pydantic import PrivateAttr
+
 from dreamland import (
     AreaChart,
     BarChart,
@@ -38,6 +40,7 @@ from dreamland import (
     OpenPictureButton,
     Outline,
     Page,
+    PaintBox,
     Panel,
     Part,
     Picture,
@@ -72,6 +75,10 @@ class Gallery(LocalApp):
     crop: tuple[int, int, int, int] = (110, 20, 310, 170)
     # What is over the page: "question", "search" or nothing.
     over: str = ""
+    # A red band and a green one, on a picture of 320 by 180 pixels.
+    _paint: bytes = PrivateAttr(
+        default=(bytes([1]) * 90 + bytes(140) + bytes([2]) * 90) * 180
+    )
 
     # --- The pages --- #
 
@@ -139,6 +146,9 @@ class Gallery(LocalApp):
 
     def set_crop(self, left: int, top: int, right: int, bottom: int) -> None:
         self.crop = left, top, right, bottom
+
+    def set_paint(self, paint: bytes) -> None:
+        self._paint = paint
 
     def take_picture(self, name: str, content: bytes) -> None:
         self.show(f"{name} has {len(content):,} bytes.")
@@ -357,6 +367,16 @@ class Gallery(LocalApp):
                 size=(320, 180),
                 crop=self.crop,
                 on_change=self.set_crop,
+            ),
+            PaintBox(
+                "Two cats",
+                "cats.png",
+                size=(320, 180),
+                paint=self._paint,
+                colours=("#ff0000", "#00c000"),
+                colour=1,
+                brush=20,
+                on_change=self.set_paint,
             ),
             Frame(
                 "Page in a frame",

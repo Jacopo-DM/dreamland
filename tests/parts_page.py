@@ -176,6 +176,13 @@ async def _draw_part(part: str, card: Locator, path: Path) -> None:
     height = 700 if part == "Frame" else 1600
     await tab.set_viewport_size({"width": 1000, "height": height})
     await tab.wait_for_timeout(LOAD if part in {"Frame", "Picture"} else 0)
+    if part == "Frame":
+        # The cards above it fill the window.
+        await card.evaluate(
+            "(card, around) => "
+            "scrollBy(0, card.getBoundingClientRect().top - around)",
+            AROUND,
+        )
     box = await card.bounding_box()
     assert box is not None
     # A card can end below the window, such as the plot at the end of a long

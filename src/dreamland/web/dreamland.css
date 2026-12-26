@@ -338,9 +338,12 @@ pre .number { display: inline; color: var(--warning); }
 .picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: calc(11px * var(--scale)); }
 
 /* As large as its picture, so that the frame's place is a share of it. */
-.crop-box { position: relative; justify-self: start; width: fit-content; max-width: 100%; overflow: hidden; border-radius: var(--corner); }
+.crop-box, .paint-box { position: relative; justify-self: start; width: fit-content; max-width: 100%; overflow: hidden; border-radius: var(--corner); }
 
-.crop-box > .picture { border-radius: 0; user-select: none; }
+.crop-box > .picture, .paint-box > .picture { border-radius: 0; user-select: none; }
+
+/* The picture stays visible through the paint. */
+.paint-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; cursor: crosshair; touch-action: none; }
 
 /* The shadow darkens what goes. */
 .crop-frame { position: absolute; outline: 2px solid var(--jewel-bright); outline-offset: -2px; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55); }
@@ -350,7 +353,8 @@ pre .number { display: inline; color: var(--warning); }
 .crop-frame > .crop-inside { inset: 0; width: 100%; height: 100%; cursor: move; }
 
 /* A picture that cannot be shown has only its error. */
-.crop-box:has(> [role=alert]) { overflow: visible; }
+.crop-box:has(> [role=alert]), .paint-box:has(> [role=alert]) { overflow: visible; }
+.paint-box:has(> [role=alert]) > canvas { display: none; }
 .crop-box:has(> [role=alert]) > .crop-frame { display: none; }
 
 /* It stays inside the frame, because the picture's edge would cut it off. A third leaves room to drag a small frame. */

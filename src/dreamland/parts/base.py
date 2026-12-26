@@ -116,6 +116,12 @@ def _number_file(
     return info.context.number(function)
 
 
+def _number_bytes(
+    function: Callable[[bytes], None], info: SerializationInfo[Drawing]
+) -> int:
+    return info.context.number(lambda _, content: function(content))
+
+
 def _hold(content: bytes, info: SerializationInfo[Drawing]) -> Held:
     return Held(held=info.context.key(content))
 
@@ -136,6 +142,10 @@ type OnLine = Annotated[Callable[[int], None], PlainSerializer(_number_line)]
 
 type OnFile = Annotated[
     Callable[[str, bytes], None], PlainSerializer(_number_file)
+]
+
+type OnPaint = Annotated[
+    Callable[[bytes], None], PlainSerializer(_number_bytes)
 ]
 
 # The bytes of a file, which the JSON of the page does not hold. Strict, or a
