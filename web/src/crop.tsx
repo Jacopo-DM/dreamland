@@ -15,81 +15,113 @@ const HANDLES: [name: string, x: Way, y: Way][] = [
 
 const ARROWS: Record<string, [x: Way, y: Way]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+// How small a drag can make the frame on the screen, so that the next drag can still take hold of it.
+const LEAST = 30;
+
 function between(low: number, value: number, high: number): number {
     return Math.min(Math.max(value, low), high);
 }
 
-/** One side of the frame after a move. `way` 0 moves both of its edges. */
-function slide(from: number, to: number, by: number, size: number, way: Way): [from: number, to: number] {
-    if (way === -1) return [between(0, from + by, to - 1), to];
-    if (way === 1) return [from, between(from + 1, to + by, size)];
+/** One side of the frame after a move, at least `least` long. `way` 0 moves both of its edges. */
+function slide(from: number, to: number, by: number, size: number, least: number, way: Way): [from: number, to: number] {
+    if (way === -1) return [between(0, from + by, to - least), to];
+    if (way === 1) return [from, between(from + least, to + by, size)];
     const step = between(-from, by, size - to);
     return [from + step, to + step];
 }
 
 export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
     const { label, file, size: [width, height], crop, on_change } = part;
-    // Where the user has the frame, until the app has answered.
-    const [moved, move] = useState<Edges>();
-    const [left, top, right, bottom] = moved ?? crop;
+    // Where the user has the frame, until the app has answered. The events
+    // read `place`, because several can come before the page is drawn again.
+    const [moved, draw] = useState<Edges>();
+    const place = useRef<Edges>(undefined);
+    // What the app got and has not answered yet.
+    const said = useRef<Edges>(undefined);
     const area = useRef<HTMLDivElement>(null);
-    // Where the pointer and the frame were when the drag began.
-    const drag = useRef<{ x: number; y: number; edges: Edges }>(undefined);
+    // Which pointer drags, and where it and the frame were at the start.
+    const drag = useRef<{ id: number; x: number; y: number; edges: Edges }>(undefined);
+    const [left, top, right, bottom] = moved ?? crop;
 
-    function after([left, top, right, bottom]: Edges, x: number, y: number, wayX: Way, wayY: Way): Edges {
-        // A handle in the middle of an edge moves only that edge.
-        const whole = wayX === 0 && wayY === 0;
-        const [newLeft, newRight] = whole || wayX !== 0 ? slide(left, right, x, width, wayX) : [left, right];
-        const [newTop, newBottom] = whole || wayY !== 0 ? slide(top, bottom, y, height, wayY) : [top, bottom];
-        return [newLeft, newTop, newRight, newBottom];
+    function move(edges: Edges | undefined) {
+        place.current = edges;
+        draw(edges);
     }
 
-    async function give(edges: Edges) {
-        if (String(edges) !== String(crop)) await send(on_change, JSON.stringify(edges));
+    async function give() {
+        const edges = place.current;
+        if (edges === undefined) return;
+        if (String(edges) === String(said.current ?? crop)) {
+            if (said.current === undefined) move(undefined);
+            return;
+        }
+        said.current = edges;
+        await send(on_change, JSON.stringify(edges));
         // Unless the user has gone on meanwhile.
-        move((other) => other === edges ? undefined : other);
+        if (said.current === edges) said.current = undefined;
+        if (place.current === edges) move(undefined);
     }
 
     // The same for the frame, which moves as a whole, and for each handle.
     function moves(wayX: Way, wayY: Way) {
+        function shift([left, top, right, bottom]: Edges, x: number, y: number, leastX: number, leastY: number) {
+            // A handle in the middle of an edge moves only that edge.
+            const whole = wayX === 0 && wayY === 0;
+            // The frame may be smaller already.
+            const [newLeft, newRight] = whole || wayX !== 0
+                ? slide(left, right, x, width, Math.min(leastX, right - left), wayX) : [left, right];
+            const [newTop, newBottom] = whole || wayY !== 0
+                ? slide(top, bottom, y, height, Math.min(leastY, bottom - top), wayY) : [top, bottom];
+            move([newLeft, newTop, newRight, newBottom]);
+        }
+
+        function follow(event: PointerEvent) {
+            const box = area.current?.getBoundingClientRect();
+            if (drag.current?.id !== event.pointerId || box === undefined || box.width === 0 || box.height === 0) return;
+            const { x, y, edges } = drag.current;
+            const [scaleX, scaleY] = [width / box.width, height / box.height];
+            shift(
+                edges, Math.round((event.clientX - x) * scaleX), Math.round((event.clientY - y) * scaleY),
+                Math.ceil(LEAST * scaleX), Math.ceil(LEAST * scaleY),
+            );
+        }
+
         return {
             onPointerDown(event: PointerEvent) {
-                if (event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
+                if (drag.current !== undefined || event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
-                drag.current = { x: event.clientX, y: event.clientY, edges: [left, top, right, bottom] };
+                drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, edges: place.current ?? crop };
             },
-            onPointerMove(event: PointerEvent) {
-                const box = area.current?.getBoundingClientRect();
-                if (drag.current === undefined || box === undefined || box.width === 0 || box.height === 0) return;
-                const { x, y, edges } = drag.current;
-                const alongX = Math.round((event.clientX - x) * width / box.width);
-                const alongY = Math.round((event.clientY - y) * height / box.height);
-                move(after(edges, alongX, alongY, wayX, wayY));
-            },
-            onPointerUp() {
-                if (drag.current === undefined) return;
+            onPointerMove: follow,
+            // It may have moved since the last event.
+            onPointerUp(event: PointerEvent) {
+                if (drag.current?.id !== event.pointerId) return;
+                follow(event);
                 drag.current = undefined;
-                if (moved !== undefined) void give(moved);
+                void give();
             },
-            onPointerCancel() {
+            onPointerCancel(event: PointerEvent) {
+                if (drag.current?.id !== event.pointerId) return;
+                move(drag.current.edges);
                 drag.current = undefined;
-                move(undefined);
+                void give();
             },
             onKeyDown(event: KeyboardEvent) {
                 const arrow = ARROWS[event.key];
                 if (arrow === undefined || event.metaKey || event.ctrlKey || event.altKey) return;
                 event.preventDefault();
                 event.stopPropagation();
+                if (drag.current !== undefined) return;
                 const far = event.shiftKey ? 10 : 1;
-                move(after([left, top, right, bottom], arrow[0] * far, arrow[1] * far, wayX, wayY));
+                shift(place.current ?? crop, arrow[0] * far, arrow[1] * far, 1, 1);
             },
             // A held key gives the app only the last place.
             onKeyUp(event: KeyboardEvent) {
-                if (event.key in ARROWS && moved !== undefined) void give(moved);
+                if (event.key in ARROWS && drag.current === undefined) void give();
             },
             // The key may come up elsewhere, as after a switch to another app.
             onBlur() {
-                if (drag.current === undefined && moved !== undefined) void give(moved);
+                if (drag.current === undefined) void give();
             },
         };
     }

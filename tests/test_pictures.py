@@ -3,6 +3,7 @@
 from functools import partial
 from io import BytesIO
 from pathlib import Path
+from threading import Event
 from typing import override
 
 import pytest
@@ -218,6 +219,18 @@ def test_lost_picture(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+async def drag(tab: Tab, name: str, x: int, y: int) -> None:
+    """Drag one part of the frame, and let go while the mouse still moves."""
+    place = await tab.get_by_role("button", name=name).bounding_box()
+    assert place is not None
+    middle_x = place["x"] + place["width"] / 2
+    middle_y = place["y"] + place["height"] / 2
+    await tab.mouse.move(middle_x, middle_y)
+    await tab.mouse.down()
+    await tab.mouse.move(middle_x + x, middle_y + y, steps=3)
+    await tab.mouse.up()
+
+
 @in_each_browser
 def test_crop_box(browser: str, tmp_path: Path) -> None:
     """The user drags the frame, a corner or an edge, or uses the keys."""
@@ -252,19 +265,6 @@ def test_crop_box(browser: str, tmp_path: Path) -> None:
         image = box.get_by_role("img", name="Cats")
         await expect(image).to_have_js_property("naturalWidth", 200)
 
-        async def drag(name: str, x: int, y: int) -> None:
-            handle = box.get_by_role("button", name=name)
-            place = await handle.bounding_box()
-            assert place is not None
-            middle = (
-                place["x"] + place["width"] / 2,
-                place["y"] + place["height"] / 2,
-            )
-            await tab.mouse.move(*middle)
-            await tab.mouse.down()
-            await tab.mouse.move(middle[0] + x, middle[1] + y, steps=3)
-            await tab.mouse.up()
-
         for name, x, y, edges in [
             ("Whole frame", 10, -5, (120, 90, 320, 290)),
             ("Top left corner", -10, 5, (100, 100, 320, 290)),
@@ -273,29 +273,146 @@ def test_crop_box(browser: str, tmp_path: Path) -> None:
             ("Bottom edge", 30, 5, (100, 100, 300, 300)),
             # Beyond the picture, it stops there and keeps its size.
             ("Whole frame", 90, 90, (200, 200, 400, 400)),
-            # One edge cannot pass the other.
-            ("Bottom right corner", -190, -190, (200, 200, 201, 201)),
+            # One edge stops before the other, so that the frame, 30 pixels
+            # wide on the screen, can still be dragged.
+            ("Bottom right corner", -190, -190, (200, 200, 260, 260)),
+            ("Whole frame", 5, 0, (210, 200, 270, 260)),
+            ("Right edge", 5, 0, (210, 200, 280, 260)),
         ]:
             heard = len(app.heard)
-            await drag(name, x, y)
+            await drag(tab, name, x, y)
             said = tab.get_by_text(f"heard {heard + 1}", exact=True)
             await expect(said).to_be_visible()
             assert app.heard[-1] == str(edges)
         corner = box.get_by_role("button", name="Bottom right corner")
         await corner.press("Shift+ArrowRight")
-        await expect(tab.get_by_text("heard 7")).to_be_visible()
+        await expect(tab.get_by_text("heard 9")).to_be_visible()
         await corner.press("ArrowDown")
-        await expect(tab.get_by_text("heard 8")).to_be_visible()
-        assert app.heard[-1] == "(200, 200, 211, 202)"
+        await expect(tab.get_by_text("heard 10")).to_be_visible()
+        assert app.heard[-1] == "(210, 200, 290, 261)"
         # A click without a move says nothing.
-        await drag("Whole frame", 0, 0)
+        await drag(tab, "Whole frame", 0, 0)
         # The app refuses this one, and the frame goes back.
         frame = box.get_by_role("button", name="Whole frame")
         before = await frame.bounding_box()
-        await drag("Top left corner", -150, 0)
+        await drag(tab, "Left edge", -150, 0)
         await expect(tab.get_by_role("alert")).to_contain_text("Not so far.")
         assert await frame.bounding_box() == before
-        assert app.heard[-1] == "(0, 200, 211, 202)"
+        assert app.heard[-1] == "(0, 200, 290, 261)"
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_crop_while_answering(browser: str, tmp_path: Path) -> None:
+    """The last place counts, also while the app is still at one before."""
+    file = BytesIO()
+    Image.new("RGB", (200, 200), "teal").save(file, "PNG")
+    picture = file.getvalue()
+    free = Event()
+    crop = [(50, 50, 150, 150)]
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def change(*edges: int) -> None:
+            app.hear(str(edges))
+            assert free.wait(60)
+            crop[0] = edges[0], edges[1], edges[2], edges[3]
+
+        return [
+            CropBox(
+                "Cats", picture, size=(200, 200), crop=crop[0], on_change=change
+            ),
+            Text(f"now {crop[0]}, heard {len(app.heard)}"),
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        image = tab.get_by_role("img", name="Cats")
+        await expect(image).to_have_js_property("naturalWidth", 200)
+        frame = tab.get_by_role("button", name="Whole frame")
+        await drag(tab, "Whole frame", 30, 0)
+        # Neither a click nor a press elsewhere says it again.
+        await drag(tab, "Whole frame", 0, 0)
+        await tab.get_by_text("heard 0").click()
+        await drag(tab, "Whole frame", -30, 0)
+        await frame.press("ArrowDown")
+        await frame.press("ArrowUp")
+        free.set()
+        said = "now (50, 50, 150, 150), heard 4"
+        await expect(tab.get_by_text(said)).to_be_visible()
+        assert app.heard == [
+            "(80, 50, 180, 150)",
+            "(50, 50, 150, 150)",
+            "(50, 51, 150, 151)",
+            "(50, 50, 150, 150)",
+        ]
+        # The browser may tell of the last move only with the release, and a
+        # second finger has no say.
+        await frame.evaluate(
+            """button => {
+                const say = (type, id, x) => button.dispatchEvent(
+                    new PointerEvent(type, {
+                        pointerId: id, clientX: x, isPrimary: id === 1,
+                        bubbles: true,
+                    }));
+                // No real pointer has these numbers.
+                button.setPointerCapture = () => {};
+                say("pointerdown", 1, 100);
+                say("pointermove", 1, 110);
+                say("pointerdown", 2, 300);
+                say("pointermove", 2, 350);
+                say("pointerup", 2, 350);
+                say("pointerup", 1, 120);
+            }"""
+        )
+        said = "now (70, 50, 170, 150), heard 5"
+        await expect(tab.get_by_text(said)).to_be_visible()
+        # The arrows do nothing during a drag, and a cancelled drag is undone.
+        before = await frame.bounding_box()
+        await frame.evaluate(
+            """button => {
+                const say = (type, x) => button.dispatchEvent(
+                    new PointerEvent(type, {
+                        pointerId: 1, clientX: x, isPrimary: true,
+                        bubbles: true,
+                    }));
+                say("pointerdown", 100);
+                say("pointermove", 120);
+                for (const type of ["keydown", "keyup"]) {
+                    button.dispatchEvent(new KeyboardEvent(
+                        type, { key: "ArrowDown", bubbles: true }));
+                }
+                say("pointercancel", 120);
+            }"""
+        )
+        assert await frame.bounding_box() == before
+        assert app.heard[-1] == "(70, 50, 170, 150)"
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_crop_of_missing_picture(browser: str, tmp_path: Path) -> None:
+    """The user can dismiss the error, which the frame does not cover."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            CropBox(
+                "Cats",
+                app.text.encode(),
+                size=(9, 9),
+                crop=(0, 0, 9, 9),
+                on_change=print,
+            )
+        ]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        await tab.route("**/held/**", lambda route: route.abort())
+        app.text = "new"
+        await tab.reload()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("Cats cannot be shown.")
+        await problem.get_by_role("button", name="Dismiss").click()
+        await expect(problem).to_have_count(0)
 
     run(browser, tmp_path, build, check)
 

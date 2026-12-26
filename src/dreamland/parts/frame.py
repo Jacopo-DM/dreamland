@@ -45,7 +45,8 @@ class CropBox(Part):
         whole picture is `(0, 0, width, height)`.
     *   The user drags the frame, its corners or its edges. Or they choose one
         of these with Tab and move it with the arrow keys, by 10 pixels with
-        Shift. The frame keeps at least one pixel.
+        Shift. A drag leaves the frame large enough to drag again, and the
+        keys leave at least one pixel.
     *   `on_change` gets the four edges when the user lets go. dreamland cuts
         nothing off, so the app does that itself.
     """
