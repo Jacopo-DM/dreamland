@@ -15,6 +15,7 @@ from sample import Sample, run
 
 from dreamland import (
     Button,
+    CropBox,
     List,
     LocalApp,
     Page,
@@ -23,11 +24,14 @@ from dreamland import (
     Question,
     Section,
     Text,
+    UserError,
 )
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "videos"
 WIDTH = 320
 WEB = "https://pictures.example/a.png"
+# The app of a test refuses a crop that starts here.
+LEFTMOST = 0
 
 
 class Pictures(LocalApp):
@@ -212,3 +216,95 @@ def test_lost_picture(browser: str, tmp_path: Path) -> None:
         await expect(problem).to_have_count(0)
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_crop_box(browser: str, tmp_path: Path) -> None:
+    """The user drags the frame, a corner or an edge, or uses the keys."""
+    file = BytesIO()
+    Image.new("RGB", (200, 200), "teal").save(file, "PNG")
+    picture = file.getvalue()
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def change(*edges: int) -> None:
+            app.hear(str(edges))
+            if edges[0] == LEFTMOST:
+                message = "Not so far."
+                raise UserError(message)
+            crop[0] = edges[0], edges[1], edges[2], edges[3]
+
+        return [
+            CropBox(
+                # Twice the size of the file, as for a smaller copy.
+                "Cats",
+                picture,
+                size=(400, 400),
+                crop=crop[0],
+                on_change=change,
+            ),
+            Text(f"heard {len(app.heard)}"),
+        ]
+
+    crop = [(100, 100, 300, 300)]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        box = tab.get_by_role("group", name="Cats")
+        image = box.get_by_role("img", name="Cats")
+        await expect(image).to_have_js_property("naturalWidth", 200)
+
+        async def drag(name: str, x: int, y: int) -> None:
+            handle = box.get_by_role("button", name=name)
+            place = await handle.bounding_box()
+            assert place is not None
+            middle = (
+                place["x"] + place["width"] / 2,
+                place["y"] + place["height"] / 2,
+            )
+            await tab.mouse.move(*middle)
+            await tab.mouse.down()
+            await tab.mouse.move(middle[0] + x, middle[1] + y, steps=3)
+            await tab.mouse.up()
+
+        for name, x, y, edges in [
+            ("Whole frame", 10, -5, (120, 90, 320, 290)),
+            ("Top left corner", -10, 5, (100, 100, 320, 290)),
+            # An edge moves only its own way.
+            ("Right edge", -10, 40, (100, 100, 300, 290)),
+            ("Bottom edge", 30, 5, (100, 100, 300, 300)),
+            # Beyond the picture, it stops there and keeps its size.
+            ("Whole frame", 90, 90, (200, 200, 400, 400)),
+            # One edge cannot pass the other.
+            ("Bottom right corner", -190, -190, (200, 200, 201, 201)),
+        ]:
+            heard = len(app.heard)
+            await drag(name, x, y)
+            said = tab.get_by_text(f"heard {heard + 1}", exact=True)
+            await expect(said).to_be_visible()
+            assert app.heard[-1] == str(edges)
+        corner = box.get_by_role("button", name="Bottom right corner")
+        await corner.press("Shift+ArrowRight")
+        await expect(tab.get_by_text("heard 7")).to_be_visible()
+        await corner.press("ArrowDown")
+        await expect(tab.get_by_text("heard 8")).to_be_visible()
+        assert app.heard[-1] == "(200, 200, 211, 202)"
+        # A click without a move says nothing.
+        await drag("Whole frame", 0, 0)
+        # The app refuses this one, and the frame goes back.
+        frame = box.get_by_role("button", name="Whole frame")
+        before = await frame.bounding_box()
+        await drag("Top left corner", -150, 0)
+        await expect(tab.get_by_role("alert")).to_contain_text("Not so far.")
+        assert await frame.bounding_box() == before
+        assert app.heard[-1] == "(0, 200, 211, 202)"
+
+    run(browser, tmp_path, build, check)
+
+
+@pytest.mark.parametrize(
+    "crop",
+    [(-1, 0, 5, 5), (0, 0, 11, 5), (5, 0, 5, 5), (0, 6, 5, 5), (0, 0, 5, 9)],
+)
+def test_impossible_crop(crop: tuple[int, int, int, int]) -> None:
+    """The frame holds at least one pixel, and only those of the picture."""
+    with pytest.raises(ValueError, match="cannot show"):
+        CropBox("A", "a.png", size=(10, 8), crop=crop, on_change=print)

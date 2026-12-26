@@ -3,7 +3,7 @@
 from collections.abc import Callable, Mapping
 from typing import Literal
 
-from dreamland.parts.base import Content, File, OnText, Part
+from dreamland.parts.base import Content, File, OnEdges, OnText, Part
 
 
 class Picture(Part):
@@ -33,6 +33,47 @@ class Picture(Part):
         kind: Literal["normal", "small"] = "normal",
     ) -> None:
         super().__init__(label=label, file=file, kind=kind)
+
+
+class CropBox(Part):
+    """A picture with a frame that the user drags over the part to keep.
+
+    *   `label` and `file` are as in `Picture`.
+    *   `size` is the width and height in pixels that the edges count in. The
+        file may be a smaller copy of that picture, in the same shape.
+    *   `crop` holds the left, top, right and bottom edge of the frame. The
+        whole picture is `(0, 0, width, height)`.
+    *   The user drags the frame, its corners or its edges. Or they choose one
+        of these with Tab and move it with the arrow keys, by 10 pixels with
+        Shift. The frame keeps at least one pixel.
+    *   `on_change` gets the four edges when the user lets go. dreamland cuts
+        nothing off, so the app does that itself.
+    """
+
+    part: Literal["crop_box"] = "crop_box"
+    label: str
+    file: File | Content
+    size: tuple[int, int]
+    crop: tuple[int, int, int, int]
+    on_change: OnEdges
+
+    def __init__(
+        self,
+        label: str,
+        file: str | bytes,
+        *,
+        size: tuple[int, int],
+        crop: tuple[int, int, int, int],
+        on_change: Callable[[int, int, int, int], None],
+    ) -> None:
+        width, height = size
+        left, top, right, bottom = crop
+        if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+            message = f"The crop box {label!r} of {size} cannot show {crop}"
+            raise ValueError(message)
+        super().__init__(
+            label=label, file=file, size=size, crop=crop, on_change=on_change
+        )
 
 
 class Frame(Part):

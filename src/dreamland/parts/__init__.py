@@ -26,7 +26,7 @@ from dreamland.parts.charts import (
     ProgressBar,
     ProgressRing,
 )
-from dreamland.parts.frame import Frame, Picture
+from dreamland.parts.frame import CropBox, Frame, Picture
 from dreamland.parts.holders import (
     Empty,
     Fold,
@@ -81,6 +81,7 @@ __all__ = [
     "Choice",
     "Code",
     "CopyButton",
+    "CropBox",
     "Drawing",
     "Dropdown",
     "Empty",

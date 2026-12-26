@@ -158,6 +158,43 @@ pre .number { display: inline; color: var(--warning); }
 
 .picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: calc(11px * var(--scale)); }
 
+/* As large as its picture, so that the frame's place is a share of it. */
+.crop-box { position: relative; justify-self: start; width: fit-content; max-width: 100%; overflow: hidden; border-radius: var(--corner); }
+
+.crop-box > .picture { border-radius: 0; user-select: none; }
+
+/* The shadow darkens what goes. */
+.crop-frame { position: absolute; outline: 2px solid var(--jewel-bright); outline-offset: -2px; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55); }
+
+.crop-frame > button { position: absolute; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; touch-action: none; }
+
+.crop-frame > .crop-inside { inset: 0; width: 100%; height: 100%; cursor: move; }
+
+/* It stays inside the frame, because the picture's edge would cut it off. */
+.crop-frame > .crop-handle { width: min(28px, 50%); height: min(28px, 50%); }
+
+.crop-handle[data-x="-1"] { left: 0; }
+.crop-handle[data-x="1"] { right: 0; }
+.crop-handle[data-y="-1"] { top: 0; }
+.crop-handle[data-y="1"] { bottom: 0; }
+
+.crop-frame > .crop-handle[data-x="0"] { left: 28px; width: calc(100% - 56px); height: min(14px, 50%); cursor: ns-resize; }
+.crop-frame > .crop-handle[data-y="0"] { top: 28px; width: min(14px, 50%); height: calc(100% - 56px); cursor: ew-resize; }
+.crop-handle:is([data-x="-1"][data-y="-1"], [data-x="1"][data-y="1"]) { cursor: nwse-resize; }
+.crop-handle:is([data-x="1"][data-y="-1"], [data-x="-1"][data-y="1"]) { cursor: nesw-resize; }
+
+/* The mark that shows where to pull. */
+.crop-handle::after { content: ""; position: absolute; background: var(--jewel-bright); outline: 1px solid rgb(255 255 255 / .8); outline-offset: -1px; }
+.crop-handle:not([data-x="0"], [data-y="0"])::after { width: 12px; height: 12px; }
+.crop-handle[data-x="-1"]::after { left: 0; }
+.crop-handle[data-x="1"]::after { right: 0; }
+.crop-handle[data-y="-1"]::after { top: 0; }
+.crop-handle[data-y="1"]::after { bottom: 0; }
+.crop-handle[data-x="0"]::after { left: calc(50% - 12px); width: 24px; height: 6px; }
+.crop-handle[data-y="0"]::after { top: calc(50% - 12px); width: 6px; height: 24px; }
+
+.crop-frame > button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+
 .loading { display: grid; gap: 9px; }
 
 .loading i { height: 12px; border-radius: var(--corner); background: rgb(from var(--light) r g b / .1); }

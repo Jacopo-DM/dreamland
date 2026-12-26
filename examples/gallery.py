@@ -17,6 +17,7 @@ from dreamland import (
     Choice,
     Code,
     CopyButton,
+    CropBox,
     Dropdown,
     Empty,
     Field,
@@ -68,6 +69,7 @@ class Gallery(LocalApp):
     read: bool = False
     chapters: int = 3
     book: str = "dune"
+    crop: tuple[int, int, int, int] = (110, 20, 310, 170)
     # What is over the page: "question", "search" or nothing.
     over: str = ""
 
@@ -134,6 +136,9 @@ class Gallery(LocalApp):
 
     def set_length(self, length: float) -> None:
         self.length = length
+
+    def set_crop(self, left: int, top: int, right: int, bottom: int) -> None:
+        self.crop = left, top, right, bottom
 
     def take_picture(self, name: str, content: bytes) -> None:
         self.show(f"{name} has {len(content):,} bytes.")
@@ -346,6 +351,13 @@ class Gallery(LocalApp):
     def _files(self) -> tuple[Part, ...]:
         return (
             Picture("Two cats", "cats.png"),
+            CropBox(
+                "Two cats",
+                "cats.png",
+                size=(320, 180),
+                crop=self.crop,
+                on_change=self.set_crop,
+            ),
             Frame(
                 "Page in a frame",
                 "index.html",

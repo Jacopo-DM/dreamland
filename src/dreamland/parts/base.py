@@ -10,6 +10,7 @@ from pydantic import (
     SerializeAsAny,
     Strict,
     StringConstraints,
+    TypeAdapter,
 )
 
 from dreamland.model import Model
@@ -99,6 +100,16 @@ def _number_value(
     return _number(lambda text: function(float(text)), info)
 
 
+_EDGES = TypeAdapter(tuple[int, int, int, int])
+
+
+def _number_edges(
+    function: Callable[[int, int, int, int], None],
+    info: SerializationInfo[Drawing],
+) -> int:
+    return _number(lambda text: function(*_EDGES.validate_json(text)), info)
+
+
 def _number_file(
     function: Callable[[str, bytes], None], info: SerializationInfo[Drawing]
 ) -> int:
@@ -112,6 +123,10 @@ def _hold(content: bytes, info: SerializationInfo[Drawing]) -> Held:
 type OnPress = Annotated[Callable[[], None], PlainSerializer(_number_press)]
 
 type OnText = Annotated[Callable[[str], None], PlainSerializer(_number)]
+
+type OnEdges = Annotated[
+    Callable[[int, int, int, int], None], PlainSerializer(_number_edges)
+]
 
 type OnNumber = Annotated[
     Callable[[float], None], PlainSerializer(_number_value)

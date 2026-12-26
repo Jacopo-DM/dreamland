@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { CropBoxView } from "./crop";
 import { PictureView } from "./picture";
 import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
@@ -66,6 +67,7 @@ export function nameOf(part: Part): string {
     switch (part.part) {
         case "text_box":
         case "choice":
+        case "crop_box":
         case "dropdown":
         case "number":
         case "number_box":
@@ -134,6 +136,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <FrameView part={part} send={send} />;
         case "picture":
             return <PictureView part={part} />;
+        case "crop_box":
+            return <CropBoxView part={part} send={send} />;
         case "checkbox":
             return (
                 <label className={part.kind}>

@@ -320,8 +320,11 @@ Choices:
 - A JPEG may carry an EXIF tag that says how to turn it. The browser turns the picture when it shows it, but the bytes
   are not turned, so an app must do that itself before it changes the pixels.
 
-Painting on a picture or dragging its edges, which dreamland cannot do, would need new kinds of messages from the web
-page, such as the coordinates of points, but no other way to move bytes.
+`CropBox` (G0T88) shows a picture with a frame that the user drags. The page sends the four edges as whole pixels when
+the user lets go, and not during the drag, so an app may do slow work with each answer. The app names the size that the
+edges count in, because it may show a small copy of a large photo. The app also cuts the picture itself, because only
+the app knows which file to cut. Painting on a picture, which dreamland cannot do, would need the points of a line in
+the same way, but no other way to move bytes.
 
 A 6.9 MB JPEG of 4032 x 3024 pixels was measured on the Mac. With Python in the page, it appeared 0.4 s (Chromium) or
 0.5 s (WebKit) after the pick, and the page froze for at most 0.04 s or 0.17 s. With a `LocalApp`, it appeared after

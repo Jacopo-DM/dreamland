@@ -35,7 +35,7 @@ export interface Search {
 }
 
 export type Part =
-    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
+    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | CropBox | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
     | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
@@ -360,6 +360,16 @@ export interface Picture {
     label: string;
     file: string | Held;
     kind: "normal" | "small";
+}
+
+/** In pixels of the whole picture. */
+export type Edges = [left: number, top: number, right: number, bottom: number];
+
+export interface CropBox extends Pick<Picture, "label" | "file"> {
+    part: "crop_box";
+    size: [width: number, height: number];
+    crop: Edges;
+    on_change: number;
 }
 
 export interface Frame {

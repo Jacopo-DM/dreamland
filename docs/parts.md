@@ -52,7 +52,7 @@ and `self.save` one of its functions.
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
-- Files: [Picture](#picture), [Frame](#frame)
+- Files: [Picture](#picture), [CropBox](#cropbox), [Frame](#frame)
 
 ## Pages
 
@@ -854,6 +854,33 @@ Picture("Two cats", "cats.png")
 ```
 
 <img src="gallery/Picture.png" alt="Picture" width="600">
+
+### CropBox
+
+A picture with a frame that the user drags over the part to keep.
+
+*   `label` and `file` are as in `Picture`.
+*   `size` is the width and height in pixels that the edges count in. The
+    file may be a smaller copy of that picture, in the same shape.
+*   `crop` holds the left, top, right and bottom edge of the frame. The
+    whole picture is `(0, 0, width, height)`.
+*   The user drags the frame, its corners or its edges. Or they choose one
+    of these with Tab and move it with the arrow keys, by 10 pixels with
+    Shift. The frame keeps at least one pixel.
+*   `on_change` gets the four edges when the user lets go. dreamland cuts
+    nothing off, so the app does that itself.
+
+```python
+CropBox(
+    "Two cats",
+    "cats.png",
+    size=(320, 180),
+    crop=self.crop,
+    on_change=self.set_crop,
+)
+```
+
+<img src="gallery/CropBox.png" alt="CropBox" width="600">
 
 ### Frame
 
