@@ -471,6 +471,15 @@ def test_other_picture_during_drag(browser: str, tmp_path: Path) -> None:
         image = tab.get_by_role("img", name="Cats")
         await expect(image).to_have_js_property("naturalWidth", 200)
         frame = tab.get_by_role("button", name="Whole frame")
+        # The frame can move away under the mouse, which is then on the picture.
+        await tab.evaluate(
+            """() => {
+                window.dragged = 0;
+                window.addEventListener("dragstart", (event) => {
+                    if (!event.defaultPrevented) window.dragged += 1;
+                });
+            }"""
+        )
 
         async def press() -> None:
             place = await frame.bounding_box()
@@ -497,6 +506,7 @@ def test_other_picture_during_drag(browser: str, tmp_path: Path) -> None:
         await drag(tab, "Whole frame", 10, 0)
         await expect(tab.get_by_text("heard 1")).to_be_visible()
         assert app.heard == ["(10, 0, 70, 60)"]
+        assert await tab.evaluate("window.dragged") == 0
 
     run(browser, tmp_path, build, check)
 
