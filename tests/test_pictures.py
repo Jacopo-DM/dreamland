@@ -29,9 +29,11 @@ from dreamland import (
     Section,
     Text,
     UserError,
+    session,
 )
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "videos"
+FILM = Path(__file__).parents[1] / "examples" / "film.py"
 WIDTH = 320
 WEB = "https://pictures.example/a.png"
 # The app of a test refuses a crop that starts here.
@@ -157,6 +159,76 @@ def test_picture_of_bytes(browser: str, tmp_path: Path) -> None:
         assert len(asked) == TWICE
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_late_pictures(browser: str, tmp_path: Path) -> None:
+    """Pictures show too if each comes only after the app has the next one."""
+    width = [10]
+    seen, done = Event(), Event()
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Picture("Film", png(width[0])), Text(app.text)]
+
+    def play(app: Sample) -> None:
+        while not seen.wait(0.1):
+            width[0] += 1
+            app.redraw()
+        width[0] = 5
+        app.redraw()
+        done.set()
+
+    async def late(route: Route) -> None:
+        await asyncio.sleep(0.3)
+        await route.continue_()
+
+    async def check(tab: Tab, app: Sample) -> None:
+        shown = tab.get_by_role("img", name="Film")
+        await expect(shown).to_have_js_property("naturalWidth", 10)
+        await tab.route("**/held/*", late)
+        app.in_background(partial(play, app))
+        try:
+            await tab.wait_for_function(
+                "document.querySelector('.picture').naturalWidth > 12",
+                timeout=5000,
+            )
+        finally:
+            seen.set()
+        # The last one shows in the end.
+        await expect(shown).to_have_js_property("naturalWidth", 5)
+        assert done.is_set()
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_film(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The example's picture changes after Play, and stays after Pause."""
+    monkeypatch.syspath_prepend(FILM.parent)
+    app = session.find(FILM.stem)()
+    assert isinstance(app, LocalApp)
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            shown = tab.get_by_role("img", name="Hills")
+            await expect(shown).to_have_js_property("naturalWidth", 1200)
+            for _ in range(2):
+                before = await shown.get_attribute("src") or ""
+                await tab.get_by_role("button", name="Play").click()
+                await expect(shown).not_to_have_attribute("src", before)
+                await tab.get_by_role("button", name="Pause").click()
+                play = tab.get_by_role("button", name="Play")
+                await expect(play).to_be_visible()
+                # The one that it was drawing may still come.
+                await tab.wait_for_timeout(300)
+                last = await shown.get_attribute("src") or ""
+                await tab.wait_for_timeout(300)
+                await expect(shown).to_have_attribute("src", last)
+
+    with serve_app(app, tmp_path) as url:
+        shared.run(check())
 
 
 class Tall(LocalApp):

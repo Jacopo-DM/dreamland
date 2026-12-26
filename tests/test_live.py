@@ -226,7 +226,7 @@ def test_background_unattached() -> None:
 
 
 def test_background_pace(tmp_path: Path) -> None:
-    """Quick changes make at most 10 pages a second, and the last one shows."""
+    """Quick changes make at most 25 pages a second, and the last one shows."""
     app = Words()
     running = local.LocalSession(app, tmp_path / "data")
     assert running.newer(0, 0) is not None
@@ -248,6 +248,17 @@ def test_background_pace(tmp_path: Path) -> None:
     assert 1 < number <= 2 + (time.monotonic() - start) / local.PAUSE
     # Nothing is new now.
     assert running.newer(number, 0.01) is None
+
+
+def test_twenty_pages_a_second(tmp_path: Path) -> None:
+    """A change 0.05 seconds after the last page shows at once."""
+    app = Words()
+    running = local.LocalSession(app, tmp_path / "data")
+    running.reply()
+    time.sleep(0.05)
+    with app.change():
+        app.words.append("one")
+    assert running.newer(1, 0) is not None
 
 
 def test_background_wait_ends(tmp_path: Path) -> None:

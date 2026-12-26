@@ -103,6 +103,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `examples/note.py`: a note that can be copied, saved as a file and replaced by a file's text.
 - `examples/photo.py`: a picture from the user's device, shown and saved as a copy.
 - `examples/paint.py`: a photo that the user paints on, with a brush and an eraser, a `LocalApp`.
+- `examples/film.py`: a drawn picture that changes 20 times a second, a `LocalApp`.
 - `examples/gallery.py`: an example of each part, a `LocalApp`. `docs/parts.md` is made from it. `examples/gallery/` has its files.
 - `examples/book.py`: the app at the top of `docs/parts.md`.
 - `examples/quiz.py`: a quiz about code, with made-up questions from `examples/quiz/data.json`.

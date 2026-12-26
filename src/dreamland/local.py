@@ -29,9 +29,11 @@ from dreamland.session import (
 
 _logger = logging.getLogger(__name__)
 
-# At most 10 pages a second come by themselves, so 100 pages cover 10 seconds.
-PAUSE = 0.1
-KEPT = 100
+# At most 25 pages a second come by themselves, so 250 pages cover 10 seconds.
+# With a pause of 0.05, an app that changes 20 times a second would show less,
+# because drawing a page takes time too.
+PAUSE = 0.04
+KEPT = 250
 # How long, in seconds, the bytes of a page are kept once there is a newer one.
 # A tab waits up to a second with a new page while the user presses.
 HELD = 3.0

@@ -180,7 +180,7 @@ Details:
 - Locking: `change()` holds one lock, and so do a click and `page()`, so only one of them uses the data at a time. A click may itself call `change()`. Slow work must stay outside
   `change()`, because clicks wait for it. If the block fails, what it changed until then stays, is saved and is shown, as after a click that fails with `UserError` today.
 - Port: if a program already uses it, dreamland asks that program which app it runs. If it is the same app with the same data file, its page opens. If not, the command stops with an error that names the port.
-- Old pages: the server sends at most 10 pages a second by itself (the answer to a click is not counted) and keeps the calls of the last 100, which covers at least 10 seconds. A click on an older page, or on one from before
+- Old pages: the server sends at most 25 pages a second by itself (the answer to a click is not counted) and keeps the calls of the last 250, which covers at least 10 seconds. A click on an older page, or on one from before
   Python restarted, does nothing but bring the newest page, with a message that asks the user to press again.
 - A file that cannot be written: the page shows an error with a Dismiss button, and the app goes on with its data in memory. It tries to write the file again at the next change.
 - The Mac app's window: a click on the app's icon in the Dock brings it back.
@@ -350,6 +350,14 @@ A picture of kind "normal", whether from bytes, a file or a web address, is neve
 title of one line and a card's heading, the picture then fits without scrolling on a Mac. Its end can still be out of
 sight below a longer title or more parts, in a very low window, in a table that scrolls, and on a phone, where the tab
 bar takes some of the height.
+
+### Pictures That Change Quickly
+
+A page that changes by itself comes at most 25 times a second (`PAUSE` in `local.py`), so that an app can show 20 pictures a second. The pause is shorter than those 0.05 seconds, because drawing a page takes time too. On 2026-12-26, an app changed a PNG of 1,200 by 900 pixels (3.4 MB) 20 times a second on the Mac. With the pause of 0.1 seconds that dreamland had before, WebKit showed 9.5 of them a second and Chromium 9.8. With 0.04, both showed 20.
+
+The page fetches the pictures of one `Picture` one at a time, and then the newest one, so it leaves some out if they come slowly (`web/src/picture.tsx`). Before, each new picture ended the wait for the one before. If each took longer to come than the time to the next one, the page showed none. With 0.1 seconds added to each fetch, it now shows about 9 a second.
+
+An app that makes such pictures has little time for each. Writing that PNG took 41 to 51 milliseconds with Pillow, which is most of the 50 there are. `examples/film.py` writes a JPEG.
 
 ### Mistakes in an app's code during an install
 
