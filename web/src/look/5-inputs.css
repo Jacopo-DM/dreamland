@@ -150,6 +150,12 @@ kbd {
     box-shadow: var(--raised-small), 0 0 14px rgb(from var(--jewel-bright) r g b / .55);
 }
 
+/* Firefox. A browser drops a rule with a selector that it does not know, so the two cannot share one. */
+.slider > input::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: var(--corner); border: 0; background: var(--text);
+    box-shadow: var(--raised-small), 0 0 14px rgb(from var(--jewel-bright) r g b / .55);
+}
+
 .number-box { position: relative; display: flex; flex: 1 1 120px; min-width: 0; max-width: calc(180px * var(--grow)); }
 
 .number-box > input[type=number] { padding-right: calc(var(--space-6) + var(--space-2)); appearance: textfield; font-variant-numeric: tabular-nums; }

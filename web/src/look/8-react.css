@@ -34,6 +34,7 @@
     .choice.boxes > label:hover { border-color: transparent; box-shadow: var(--lit); }
 
     .slider > input:hover::-webkit-slider-thumb { box-shadow: var(--raised-small), 0 0 0 1px var(--jewel-bright), 0 0 14px var(--jewel-bright); }
+    .slider > input:hover::-moz-range-thumb { box-shadow: var(--raised-small), 0 0 0 1px var(--jewel-bright), 0 0 14px var(--jewel-bright); }
 
     /* Above and below, because a line at the side would touch the letters. */
     .table tbody tr:hover:not(.chosen) { background: rgb(from var(--jewel-bright) r g b / .11); box-shadow: inset 0 1px var(--jewel-bright), inset 0 -1px var(--jewel-bright); }
@@ -56,6 +57,7 @@ label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var
 .choice.boxes > label:has(:checked):active { background: var(--jewel); }
 
 .slider > input:active::-webkit-slider-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
+.slider > input:active::-moz-range-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
 
 :is(input, select, textarea):disabled, label:has(> :disabled) > span { box-shadow: none; opacity: .45; cursor: default; }
 
