@@ -61,14 +61,14 @@ export function MenuView({ part, send }: { part: Menu; send: Send }) {
             label={part.text} face={part.text} className="opener"
             lines={(close) => part.buttons.map(({ text, key, kind, enabled, on_press }, index) => (
                 <button
-                    key={index} type="button" className={kind} disabled={!enabled} data-key={key ?? undefined} aria-label={text}
+                    key={index} type="button" className={kind} disabled={!enabled} data-key={key ?? undefined}
                     onClick={() => {
                         close();
                         void send(on_press);
                     }}
                 >
                     {text}
-                    {key !== null && <kbd>{keyName(key)}</kbd>}
+                    {key !== null && <kbd aria-hidden="true">{keyName(key)}</kbd>}
                 </button>
             ))}
         />

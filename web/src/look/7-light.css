@@ -55,3 +55,8 @@
 
 /* Paler than in the dark look, so that the number of the line is readable. */
 [data-look] .lines-of-code .line.good { background: rgb(from var(--good) r g b / .15); }
+
+/* Darker on the tint of a marked line, for the same reason. */
+[data-look] .lines-of-code .line:is(.good, .error) .at { color: var(--text); }
+
+[data-look] .lines-of-code .line:is(.good, .error) .string { color: color-mix(in srgb, var(--good) 75%, black); }

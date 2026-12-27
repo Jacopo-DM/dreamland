@@ -735,6 +735,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 | 2026-12-07 | data that cannot be read or saved | Passed. In the iPhone simulator, the to-do app shows an error and a "Try again" button each time: `docs/data_errors/`. |
 | 2026-12-08 | restructure | Passed. Files over 400 lines went from 6 to 2, files that import more than five others from 2 to 0, and the most imports in one file from 9 to 5 (`uv run python tools/measure.py`). The code grew from 44 files with 10,979 lines to 65 with 11,387, and had no copied lines before or after. All 425 tests passed, and none of them changed. |
 | 2026-12-27 | ui-design-pass, G16T1 | The spaces and letter sizes have names. Different values in the styles (`uv run python tools/styles.py`): 122 before, 92 after, with 12 letter sizes down to 5 and 26 spaces down to 5. All 43 screens changed by a few pixels, and none overflows. Accessibility mistakes 162 before and after, faint texts 4 before and after. Pictures: `~/.cache/dreamland/screens/baseline` and `g16t1` beside it. |
+| 2026-12-27 | ui-design-pass, G16T2 | Accessibility mistakes: 162 before, 0 after. Faint texts: 4 before, 0 after. Only `quiz`, `gallery-files`, `gallery-texts` and `states-menu` had them, and only those changed. The numbered lines of code and the handles at the sides of a crop box are 24px high or wide, a button in a menu is called by the text that it shows, and the words on a marked line of code are darker in the light looks. Pictures: `~/.cache/dreamland/screens/g16t1` and `g16t2` beside it. |
 
 ## Gotchas
 

@@ -117,8 +117,9 @@ pre .number { display: inline; color: var(--warning); }
 
 .lines-of-code { max-height: 70vh; padding: var(--space-2) 0; }
 
+/* High enough to press, as WCAG 2.2 asks. A line that cannot be pressed is as high, so that the code stays in place when the app changes that. */
 .lines-of-code .line {
-    display: flex; gap: var(--space-3); width: max-content; min-width: 100%; max-width: none; min-height: 0; padding: 0 var(--space-3) 0 0; border: 0; border-radius: 0;
+    display: flex; align-items: center; gap: var(--space-3); width: max-content; min-width: 100%; max-width: none; min-height: 24px; padding: 0 var(--space-3) 0 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; font: inherit; text-align: left; white-space: pre;
 }
 
@@ -186,8 +187,8 @@ pre .number { display: inline; color: var(--warning); }
 .crop-handle[data-y="-1"] { top: 0; }
 .crop-handle[data-y="1"] { bottom: 0; }
 
-.crop-frame > .crop-handle[data-x="0"] { left: min(28px, 100% / 3); width: max(100% - 56px, 100% / 3); height: min(14px, 100% / 3); cursor: ns-resize; }
-.crop-frame > .crop-handle[data-y="0"] { top: min(28px, 100% / 3); width: min(14px, 100% / 3); height: max(100% - 56px, 100% / 3); cursor: ew-resize; }
+.crop-frame > .crop-handle[data-x="0"] { left: min(28px, 100% / 3); width: max(100% - 56px, 100% / 3); height: min(24px, 100% / 3); cursor: ns-resize; }
+.crop-frame > .crop-handle[data-y="0"] { top: min(28px, 100% / 3); width: min(24px, 100% / 3); height: max(100% - 56px, 100% / 3); cursor: ew-resize; }
 .crop-handle:is([data-x="-1"][data-y="-1"], [data-x="1"][data-y="1"]) { cursor: nwse-resize; }
 .crop-handle:is([data-x="1"][data-y="-1"], [data-x="-1"][data-y="1"]) { cursor: nesw-resize; }
 
