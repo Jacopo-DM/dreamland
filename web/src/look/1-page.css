@@ -62,8 +62,8 @@ html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light),
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 
-/* The colour of a card, and those of the second and third line of a chart in it. */
-:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --second: var(--gold-bright); --third: var(--ruby-bright); }
+/* The colour of a card, the light at the edge of a part under the mouse, and those of the second and third line of a chart in it. */
+:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow); --second: var(--gold-bright); --third: var(--ruby-bright); }
 
 .card.purple { --jewel-bright: var(--accent-bright); --jewel: var(--accent); }
 
@@ -160,8 +160,6 @@ main > header > form { flex: 0 1 260px; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
-
-.sidebar a:hover { background: rgb(from var(--light) r g b / .04); }
 
 .sidebar a[aria-current] { background: rgb(from var(--light) r g b / .1); }
 

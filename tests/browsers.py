@@ -94,7 +94,10 @@ shared = Shared()
 async def blank_page(name: str) -> AsyncGenerator[Page]:
     browser = await shared.browser(name)
     # Playwright's own default is light.
-    async with await browser.new_context(color_scheme="dark") as context:
+    # Without motion, so that no test reads a colour that is still changing.
+    async with await browser.new_context(
+        color_scheme="dark", reduced_motion="reduce"
+    ) as context:
         yield await context.new_page()
 
 

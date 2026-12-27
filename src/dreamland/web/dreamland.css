@@ -62,8 +62,8 @@ html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light),
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 
-/* The colour of a card, and those of the second and third line of a chart in it. */
-:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --second: var(--gold-bright); --third: var(--ruby-bright); }
+/* The colour of a card, the light at the edge of a part under the mouse, and those of the second and third line of a chart in it. */
+:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow); --second: var(--gold-bright); --third: var(--ruby-bright); }
 
 .card.purple { --jewel-bright: var(--accent-bright); --jewel: var(--accent); }
 
@@ -160,8 +160,6 @@ main > header > form { flex: 0 1 260px; }
 
 /* Two tints on top of each other would leave the number too little contrast. */
 .sidebar a[aria-current] .count { background: none; }
-
-.sidebar a:hover { background: rgb(from var(--light) r g b / .04); }
 
 .sidebar a[aria-current] { background: rgb(from var(--light) r g b / .1); }
 
@@ -327,8 +325,6 @@ pre .number { display: inline; color: var(--warning); }
 
 .lines-of-code .at { flex: 0 0 calc(40px * var(--grow)); color: var(--muted); text-align: right; user-select: none; }
 
-.lines-of-code button.line:hover { background: rgb(from var(--light) r g b / .06); }
-
 .lines-of-code .line:focus-visible { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
 
 .lines-of-code .line.good { background: rgb(from var(--good) r g b / .2); box-shadow: inset 3px 0 var(--good); }
@@ -449,11 +445,7 @@ details > summary { padding: var(--space-1) 0; cursor: pointer; overflow-wrap: a
 
 .progress b { display: block; height: 100%; background: linear-gradient(var(--jewel-bright), var(--jewel)); }
 
-.progress.unknown { animation: unknown 1.2s ease-in-out infinite alternate; }
-
 .progress.unknown b { width: 100% !important; opacity: .5; }
-
-@keyframes unknown { from { opacity: .35; } }
 
 /* A label of a few words, such as the title of a panel. */
 .label { margin: 0; color: var(--muted); font-size: var(--small); letter-spacing: .04em; overflow-wrap: anywhere; }
@@ -492,8 +484,6 @@ td.number .text { margin-left: auto; }
 /* Otherwise the outline of the chosen row would go through a number. */
 .choose :is(td, th):last-child { padding-right: var(--space-2); }
 
-.choose tbody tr:hover { background: rgb(from var(--light) r g b / .04); }
-
 tbody tr.chosen {
     outline: 1px solid rgb(from var(--jewel-bright) r g b / .7); outline-offset: -1px;
     background: rgb(from var(--jewel-bright) r g b / .11);
@@ -516,8 +506,6 @@ td .status { white-space: nowrap; }
 
 /* A badge that would leave a long text less than this goes below it. A short text needs only its own width. */
 .twig > span:first-child { flex: 1 1 calc(100px * var(--grow)); min-width: 0; max-width: max-content; }
-
-button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .twig.selected, button.twig.selected {
     border-color: rgb(from var(--jewel-bright) r g b / .7); border-radius: var(--corner);
@@ -856,21 +844,22 @@ button, input, select, textarea { color: inherit; font: inherit; }
 
 button {
     min-height: var(--control); min-width: var(--control); max-width: 100%; padding: var(--space-1) var(--space-4); overflow-wrap: break-word; border: 0; border-radius: var(--corner);
-    background: linear-gradient(145deg, var(--button-light), var(--button)); box-shadow: var(--raised-small);
+    background: var(--face); box-shadow: var(--raised-small);
     font-size: var(--control-text); cursor: pointer; touch-action: manipulation;
 }
 
-button:active { background: var(--hollow); box-shadow: var(--sunk); }
+/* What is behind the text, so that a press can change it and leave the arrow of a dropdown. */
+button, select { --face: linear-gradient(145deg, var(--button-light), var(--button)); }
 
-button.main { background: linear-gradient(145deg, var(--main-light), var(--main)); box-shadow: var(--raised-small), 0 0 16px var(--main-glow); }
+button.main { --face: linear-gradient(145deg, var(--main-light), var(--main)); box-shadow: var(--raised-small), 0 0 16px var(--main-glow); }
 
-button.main:active { background: var(--main); box-shadow: var(--sunk); }
+button.quiet { --face: none; box-shadow: none; color: var(--jewel-bright); }
 
-button.quiet { background: none; box-shadow: none; color: var(--jewel-bright); }
+button.delete { --face: none; border: 1px solid var(--error); box-shadow: none; color: var(--error); }
 
-button.delete { border: 1px solid var(--error); background: none; box-shadow: none; color: var(--error); }
+:is(button, select):active { --face: linear-gradient(var(--hollow) 0 0); box-shadow: var(--sunk); }
 
-button:is(.quiet, .delete):active { background: var(--hollow); box-shadow: var(--sunk); }
+button.main:active { --face: linear-gradient(var(--main) 0 0); }
 
 button:is(:disabled, [aria-disabled=true]) { box-shadow: none; opacity: .45; cursor: default; }
 
@@ -880,7 +869,7 @@ button.opener {
     background:
         linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
         linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
-        linear-gradient(145deg, var(--button-light), var(--button));
+        var(--face);
 }
 
 .menu {
@@ -953,11 +942,12 @@ kbd {
 
 .choice.buttons > label:has(:checked) { background: var(--hollow); box-shadow: var(--sunk); }
 
-.choice.tabs { justify-self: stretch; gap: var(--space-4); border-bottom: 1px solid var(--edge); }
+.choice.tabs { justify-self: stretch; gap: var(--space-1); border-bottom: 1px solid var(--edge); }
 
-.choice.tabs > label { padding: 0; }
+/* The space at the sides keeps the outline of the keyboard's focus off the letters. */
+.choice.tabs > label { padding: 0 var(--space-2); }
 
-.choice.tabs > label:has(:checked)::after { inset-inline: 0; }
+.choice.tabs > label:has(:checked)::after { inset-inline: var(--space-2); }
 
 .choice.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--space-2); }
 
@@ -1002,13 +992,13 @@ kbd {
 
 .number-box button { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted); }
 
-.number-box button:is(:hover, :active):not([aria-disabled=true]) { color: var(--text); }
+.number-box button:active:not([aria-disabled=true]) { color: var(--text); }
 
 .number-box svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 button.remove { padding: 0; background: none; box-shadow: none; color: var(--muted); font-size: var(--title); line-height: 1; }
 
-button.remove:is(:hover, :active) { color: var(--text); }
+button.remove:active { color: var(--text); }
 
 :focus-visible { outline: 2px solid var(--jewel-bright); outline-offset: 2px; }
 
@@ -1032,7 +1022,7 @@ select {
     background:
         linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
         linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
-        linear-gradient(145deg, var(--button-light), var(--button));
+        var(--face);
     box-shadow: var(--raised-small); font-size: var(--control-text); text-overflow: ellipsis; cursor: pointer;
 }
 
@@ -1249,3 +1239,71 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 [data-look] .lines-of-code .line:is(.good, .error) .at { color: var(--text); }
 
 [data-look] .lines-of-code .line:is(.good, .error) .string { color: color-mix(in srgb, var(--good) 75%, black); }
+
+/* How a part reacts: to the mouse, to a press, and when it is turned off. */
+
+/* A touch screen keeps the last part that was tapped "under the mouse", so its parts do not light up. */
+@media (hover: hover) {
+    :is(button:not(.quiet, .delete, .remove, .twig, .line, .menu > *, .number-box *, .crop-frame *), select):enabled:hover:not(:active, [aria-disabled=true]) {
+        box-shadow: var(--raised-small), var(--lit);
+    }
+
+    /* Always in the accent colour, whatever the card's. */
+    button.main:enabled:hover:not(:active, .menu > *) {
+        box-shadow: var(--raised-small), inset 0 0 0 1px color-mix(in srgb, var(--accent-bright) 45%, white), 0 0 16px var(--main-glow);
+    }
+
+    button.quiet:enabled:hover:not(:active, .twig, .menu > *) { box-shadow: var(--lit); }
+
+    button.delete:enabled:hover:not(:active, .menu > *) { box-shadow: inset 0 0 0 1px var(--error), 0 0 14px rgb(from var(--error) r g b / .2); }
+
+    .number-box button:hover:not([aria-disabled=true]), button.remove:enabled:hover { color: var(--text); }
+
+    /* The box lights up too when the mouse is on its arrows. */
+    :is(input:not([type=checkbox], [type=radio], [type=range]), textarea):enabled:hover, .number-box:hover > input:enabled { border-color: var(--lit-edge); }
+
+    .field.wrong :is(input, textarea):enabled:hover { border-color: var(--error); }
+
+    /* Its edge has the colour already. */
+    main:not(.window) > header > form > input:enabled:hover { border-color: transparent; box-shadow: 0 0 12px var(--lit-edge), var(--sunk); }
+
+    label:hover > input:is([type=checkbox], [type=radio]):enabled { border-color: var(--jewel-bright); box-shadow: var(--sunk), 0 0 14px var(--glow); }
+
+    .choice:is(.buttons, .tabs) > label:hover { color: var(--text); }
+
+    .choice.buttons > label:hover:not(:active, :has(:checked)) { box-shadow: var(--lit); }
+
+    .choice.boxes > label:hover { border-color: transparent; box-shadow: var(--lit); }
+
+    .slider > input:hover::-webkit-slider-thumb { box-shadow: var(--raised-small), 0 0 0 1px var(--jewel-bright), 0 0 14px var(--jewel-bright); }
+
+    /* Above and below, because a line at the side would touch the letters. */
+    .table tbody tr:hover:not(.chosen) { background: rgb(from var(--jewel-bright) r g b / .11); box-shadow: inset 0 1px var(--jewel-bright), inset 0 -1px var(--jewel-bright); }
+
+    main a:hover { text-decoration-thickness: 2px; }
+
+    details > summary:hover { color: var(--jewel-bright); }
+
+    .sidebar a:hover:not([aria-current]) { background: rgb(from var(--light) r g b / .05); box-shadow: inset 0 0 0 1px var(--glow); }
+
+    :is(button.twig:not(.selected), .lines-of-code button.line:not(.good, .error)):hover { background: rgb(from var(--light) r g b / .05); }
+}
+
+/* A pressed part sinks into the page. Buttons and dropdowns do so in 5-inputs.css. */
+label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var(--sunk); transform: scale(.92); }
+
+.choice:is(.buttons, .boxes) > label:active { background: var(--hollow); box-shadow: var(--sunk); }
+
+.slider > input:active::-webkit-slider-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
+
+:is(input, select, textarea):disabled, label:has(> :disabled) > span { box-shadow: none; opacity: .45; cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(button, select, input, textarea, .choice > label, summary, tr, .sidebar a) {
+        transition: .1s ease-out; transition-property: background-color, border-color, box-shadow, color, transform;
+    }
+
+    .progress.unknown { animation: unknown 1.2s ease-in-out infinite alternate; }
+}
+
+@keyframes unknown { from { opacity: .35; } }

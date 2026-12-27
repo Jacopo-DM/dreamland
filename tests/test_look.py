@@ -19,6 +19,7 @@ from dreamland import (
     Checkbox,
     Choice,
     Code,
+    Dropdown,
     Fold,
     Heading,
     LineChart,
@@ -31,6 +32,7 @@ from dreamland import (
     Page,
     Panel,
     Part,
+    ProgressBar,
     Section,
     Sidebar,
     Slider,
@@ -1006,5 +1008,156 @@ def test_marks(browser: str, tmp_path: Path) -> None:
         await expect(bullets).to_have_css("list-style-type", "none")
         cross = tab.get_by_role("img", name="no")
         await expect(cross).to_be_visible()
+
+    run(browser, tmp_path, build, check)
+
+
+UNDER = {
+    "normal button": "button:text-is('Normal')",
+    "main button": "button:text-is('Main')",
+    "quiet button": "button:text-is('Quiet')",
+    "delete button": "button:text-is('Delete')",
+    "remove button": "button.remove",
+    "menu": "button.opener",
+    "link": "main a",
+    "checkbox": "label:has-text('Task')",
+    "switch": "label:has-text('Switch')",
+    "round choice": ".choice.list > label >> nth=1",
+    "choice as buttons": ".choice.buttons > label >> nth=1",
+    "tab": ".choice.tabs > label >> nth=1",
+    "box": ".choice.boxes > label >> nth=1",
+    "text field": "input[aria-label=Name]",
+    "dropdown": "select",
+    "slider": ".slider",
+    "number box": ".number-box",
+    "fold": "summary",
+    "row": "tbody tr",
+}
+# What sinks when it is pressed. So does a dropdown, but its list then opens
+# outside the page, where a test cannot close it.
+SINKS = (
+    "normal button",
+    "main button",
+    "quiet button",
+    "delete button",
+    "menu",
+    "checkbox",
+    "switch",
+    "round choice",
+    "choice as buttons",
+    "box",
+    "slider",
+)
+
+
+def _every_control(app: Sample) -> list[Part | tuple[Part, ...]]:
+    def press() -> None:
+        app.hear("pressed")
+
+    def tick(checked: bool) -> None:  # ruff: ignore[boolean-annotated-positional-parameter]  # a Checkbox calls it so
+        app.hear(str(checked))
+
+    def slide(value: float) -> None:
+        app.hear(str(value))
+
+    return [
+        Section(
+            "Controls",
+            Button("Normal", press),
+            Button("Main", press, kind="main"),
+            Button("Quiet", press, kind="quiet"),
+            Button("Delete", press, kind="delete"),
+            Button("Remove", press, kind="remove"),
+            Button("Off", press, enabled=False),
+            Menu("More", Button("Rename", press)),
+            Link("Link", ""),
+            Checkbox("Task", checked=False, on_change=tick),
+            Checkbox("Switch", checked=False, on_change=tick, kind="switch"),
+            *(
+                Choice(
+                    kind,
+                    ("One", "Two"),
+                    chosen="One",
+                    on_choose=app.hear,
+                    kind=kind,
+                )
+                for kind in ("list", "buttons", "tabs", "boxes")
+            ),
+            TextBox("Name", on_enter=app.hear),
+            Dropdown(
+                "Model", ("Soft", "Hard"), chosen="Soft", on_choose=app.hear
+            ),
+            Slider("Size", 50, on_change=slide),
+            NumberBox("Count", 1, high=5, on_change=slide),
+            Fold("More of it", Text("Text")),
+            Table("Books", {"Title": "wide"}, [("Dune",), ("Emma",)]),
+        )
+    ]
+
+
+@in_each_browser
+def test_under_the_mouse(browser: str, tmp_path: Path) -> None:
+    """Each part that can be pressed lights up, and sinks when pressed."""
+
+    async def check(tab: Tab, app: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        title = tab.get_by_role("heading", name="Sample")
+        for name, place in UNDER.items():
+            part = tab.locator(place).first
+            await title.hover()
+            before = await part.screenshot()
+            await part.hover()
+            lit = await part.screenshot()
+            assert lit != before, name
+            if name in SINKS:
+                await tab.mouse.down()
+                assert await part.screenshot() not in {before, lit}, name
+                # Away from the part, so that no button runs.
+                await title.hover()
+                await tab.mouse.up()
+        assert "pressed" not in app.heard
+
+    run(browser, tmp_path, _every_control, check)
+
+
+@in_each_browser
+def test_off_under_the_mouse(browser: str, tmp_path: Path) -> None:
+    """A part that is turned off is faint, and does not light up."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        title = tab.get_by_role("heading", name="Sample")
+        for place in (
+            "button:text-is('Off')",
+            "input[aria-label=Name]",
+            "select",
+        ):
+            part = tab.locator(place)
+            await part.evaluate("part => { part.disabled = true; }")
+            await expect(part).to_have_css("opacity", "0.45")
+            await title.hover()
+            before = await part.screenshot()
+            await part.hover(force=True)
+            assert await part.screenshot() == before, place
+
+    run(browser, tmp_path, _every_control, check)
+
+
+@in_each_browser
+def test_less_motion_under_the_mouse(browser: str, tmp_path: Path) -> None:
+    """Nothing moves for a user who asked the computer for less motion."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [*_every_control(app), ProgressBar("Copied", done=None, total=8)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        button = tab.locator("button.main")
+        bar = tab.locator(".progress.unknown")
+        await tab.emulate_media(reduced_motion="no-preference")
+        await expect(button).to_have_css("transition-duration", "0.1s")
+        await expect(bar).to_have_css("animation-name", "unknown")
+        await tab.emulate_media(reduced_motion="reduce")
+        await expect(button).to_have_css("transition-duration", "0s")
+        await expect(bar).to_have_css("animation-name", "none")
 
     run(browser, tmp_path, build, check)
