@@ -1,5 +1,6 @@
 """Tests of the light looks."""
 
+from itertools import pairwise
 from math import ceil
 from pathlib import Path
 from typing import override
@@ -268,16 +269,49 @@ def test_text_size_chart(browser: str, tmp_path: Path) -> None:
     async def check(tab: Tab, _: Sample) -> None:
         line = tab.locator("polyline")
         letters = tab.locator("svg text").first
-        await expect(line).to_have_attribute("points", "34,162 390,37")
-        await expect(letters).to_have_css("font-size", "12px")
         drawing = tab.locator("svg[role=img]")
         width = (await box(drawing))["width"]
+        # The lines are three eighths as high as the chart is wide.
+        high = width * 3 / 8
+        right = f"{width - 10:g}"
+        await expect(line).to_have_attribute(
+            "points", f"34,{12 + high:g} {right},{12 + high / 6:g}"
+        )
+        await expect(letters).to_have_css("font-size", "12px")
         await tab.get_by_role("button", name="Light or dark").click()
         await tab.get_by_label("Text size").fill("28")
-        await expect(line).to_have_attribute("points", "68,174 390,49")
+        await expect(line).to_have_attribute(
+            "points", f"68,{24 + high:g} {right},{24 + high / 6:g}"
+        )
         await expect(letters).to_have_css("font-size", "24px")
         # A wider drawing would stretch the letters too.
         assert (await box(drawing))["width"] == width
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_chart_letters(browser: str, tmp_path: Path) -> None:
+    """A line chart's letters keep their size, and its marks never touch."""
+    months = ("Jan", "Feb", "March", "April", "May", "June", "July", "Aug")
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [LineChart("Year", {"A": range(8)}, marks=months)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        marks = tab.locator("svg > text")
+        for width, count in ((1280, 8), (375, 6)):
+            await tab.set_viewport_size({"width": width, "height": 800})
+            await expect(marks).to_have_count(count)
+            size = await tab.locator("svg[role=img]").evaluate(
+                "svg => 12 * svg.getScreenCTM().a"
+            )
+            assert size == pytest.approx(12, abs=0.05)
+            places = [await box(mark) for mark in await marks.all()]
+            assert all(
+                left["x"] + left["width"] < right["x"]
+                for left, right in pairwise(places)
+            )
 
     run(browser, tmp_path, build, check)
 

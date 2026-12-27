@@ -1,11 +1,14 @@
 // The charts, and what shows how much is done.
 
-import { useId, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import { readSize, subscribeLook } from "./store";
 import { type AreaChart, type BarChart, type LineChart, type ProgressBar, type ProgressRing } from "./types";
 
-const SIZE = { width: 400, left: 34, right: 10, top: 12, bottom: 28 };
+const SIZE = { left: 34, right: 10, top: 12, bottom: 28 };
+// Of a letter of 12px, on average.
+const LETTER = 6.6;
 
 // A round number of at least `most`, which three steps divide well.
 function roundUp(most: number): number {
@@ -19,12 +22,42 @@ function short(value: number): string {
     return new Intl.NumberFormat("en", { notation: "compact", maximumSignificantDigits: 3 }).format(value);
 }
 
+// The marks that do not touch the one before. An empty mark takes no space.
+function fitting(marks: string[], x: (index: number) => number, letter: number): Set<number> {
+    const shown = new Set<number>();
+    let end = -Infinity;
+    marks.forEach((mark, index) => {
+        const size = mark.length * letter;
+        const start = index === 0 ? x(index) : x(index) - (index === marks.length - 1 ? size : size / 2);
+        if (mark === "" || start < end) return;
+        shown.add(index);
+        end = start + size + letter;
+    });
+    return shown;
+}
+
 export function LineChartView({ part: { label, lines, marks } }: { part: LineChart }) {
     const fill = useId();
-    const height = 150;
+    const drawing = useRef<SVGSVGElement>(null);
+    // One unit of the drawing is one pixel, so that the letters have the same size in every window.
+    const [width, setWidth] = useState(400);
+    useLayoutEffect(() => {
+        const svg = drawing.current;
+        if (svg === null) return;
+        const measure = () => {
+            // A chart in a closed fold has no width.
+            const { width } = svg.getBoundingClientRect();
+            if (width > 0) setWidth(width);
+        };
+        measure();
+        const watch = new ResizeObserver(() => flushSync(measure));
+        watch.observe(svg);
+        return () => watch.disconnect();
+    }, []);
+    const height = width * 3 / 8;
     // The space around the lines grows with the letters in it, as --grow in 1-page.css.
     const grow = Math.max(1, useSyncExternalStore(subscribeLook, readSize) / 14);
-    const { width, right } = SIZE;
+    const { right } = SIZE;
     const [left, top, bottom] = [SIZE.left * grow, SIZE.top * grow, SIZE.bottom * grow];
     const high = roundUp(Math.max(0, ...lines.flatMap(([, values]) => values)));
     const inside = width - left - right;
@@ -32,13 +65,14 @@ export function LineChartView({ part: { label, lines, marks } }: { part: LineCha
     const y = (value: number) => top + height - height * value / high;
     const points = (values: number[]) => values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
     const [main] = lines;
+    const fits = fitting(marks, x, LETTER * grow);
     const told = lines.map(([name, values]) => `${name} ${values.join(", ")}`).join("; ");
     return (
         <figure className="lines">
             <figcaption>
                 {lines.map(([name], index) => <span key={name} className={`line-${index}`}><i />{name}</span>)}
             </figcaption>
-            <svg viewBox={`0 0 ${width} ${top + height + bottom}`} role="img" aria-label={`${label}: ${told}`}>
+            <svg ref={drawing} viewBox={`0 0 ${width} ${top + height + bottom}`} role="img" aria-label={`${label}: ${told}`}>
                 <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
                     <stop className="top" offset="0" />
                     <stop className="bottom" offset="1" />
@@ -49,7 +83,7 @@ export function LineChartView({ part: { label, lines, marks } }: { part: LineCha
                         <text x={left - 8} y={y(high * step / 3) + 4 * grow} textAnchor="end">{short(high * step / 3)}</text>
                     </g>
                 ))}
-                {marks.map((mark, index) => (
+                {marks.map((mark, index) => fits.has(index) && (
                     <text
                         key={index} x={x(index)} y={top + height + 22 * grow}
                         textAnchor={marks.length > 1 && index === marks.length - 1 ? "end" : index === 0 ? "start" : "middle"}
