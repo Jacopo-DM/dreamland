@@ -674,6 +674,8 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 
 ### Errors that the user can copy
 
+The error boxes that the browser code draws itself, such as "The app has stopped" or a file that cannot be read, also have a button "Copy", which copies the text of the box. Only the two boxes that say that a text was not copied have none, because they appear when a Copy button has just not helped.
+
 `copyable(text)` gives an error and a button "Copy" beside it, as a tuple that is a row of its own or goes into a longer row, for an error that stays in a card, such as the reason why a download failed. `kind="warning"` makes it a warning. It is a function, like `quiet`, and not a part, because a `Text` and a `CopyButton` in a row already draw it. An empty text raises a ValueError, because the button would copy nothing. An app could not copy text from Python. G12T13 meant to add that, because one app ran `pbcopy` itself, but that app did so only because a message could not hold a `CopyButton`, which G12T9 changed. Copying from Python would also fail in Safari, which lets a page copy only while it handles the user's click, and the work of an `App` comes back from Pyodide later. On 2026-12-09 the user dropped copying without a tap for good: where an app needs an easy way to copy a text, it puts a `CopyButton` beside it.
 
 ### Ticks and crosses

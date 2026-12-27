@@ -316,5 +316,9 @@ def test_failed_start(browser: str, file: str, url: str) -> None:
             await page.goto(url)
             alert = page.get_by_role("alert")
             await expect(alert).to_be_visible(timeout=TIMEOUT)
+            buttons = alert.get_by_role("button")
+            await expect(buttons).to_have_text(["Copy", "Try again"])
+            await buttons.first.click()
+            await expect(buttons).to_have_text(["Copied", "Try again"])
 
     shared.run(check())

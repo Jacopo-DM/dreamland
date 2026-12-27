@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 import { ask, fetchHeld, listen, Stopped } from "./computer";
 import { connect } from "./held";
+import { ErrorView } from "./inputs";
 import { MessageView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { openStore, type Store } from "./store";
@@ -50,10 +51,9 @@ function fail(error: unknown) {
     redraw = undefined;
     root.render(
         <main>
-            <div className="message error" role="alert">
-                <p>{explain(error)}</p>
+            <ErrorView text={explain(error)}>
                 <button type="button" onClick={() => location.reload()}>Try again</button>
-            </div>
+            </ErrorView>
         </main>,
     );
 }
@@ -210,10 +210,9 @@ async function runOnComputer() {
             return turn;
         };
         show(shown, send, warning && (
-            <div className="message error" role="alert">
-                <p>The app has stopped. This page connects again once the app is back.</p>
+            <ErrorView text="The app has stopped. This page connects again once the app is back.">
                 <button type="button" onClick={() => warn(false)}>Dismiss</button>
-            </div>
+            </ErrorView>
         ));
     }
 

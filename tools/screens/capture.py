@@ -192,7 +192,7 @@ async def add_tasks(tab: Tab) -> None:
 
 
 async def damage(tab: Tab) -> None:
-    # An app that cannot read what it saved offers only "Try again".
+    # An app that cannot read what it saved shows only its error.
     await add_tasks(tab)
     await tab.evaluate(
         "Object.keys(localStorage)"

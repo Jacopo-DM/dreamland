@@ -51,7 +51,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 ## The parts on screen, `web/src/` (TypeScript)
 
-- `main.tsx` (262 lines) is the entry point. It starts Python and draws the page, or the error. It
+- `main.tsx` (261 lines) is the entry point. It starts Python and draws the page, or the error. It
   shows what another tab saves.
 - `store.ts` (139 lines) has `readLook` and `writeLook`, which keep the look that the user chose, `readSize` and `writeSize`, which keep the size of the text, `readWidth` and `writeWidth`, which keep the width of the page in percent of the width that dreamland gives it, `subscribeLook`, which tells when any of them changes, `readFolded` and `writeFolded`, which keep whether the sidebar is folded, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
   the name of the app's file. In an installed app, the page asks `Shell.swift` to load and save.
@@ -62,7 +62,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (111 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (445 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `frame.tsx`, `inputs.tsx`, `paint.tsx`, `picture.tsx`, `plot.tsx`, `types.ts` and `work.ts`.
-- `inputs.tsx` (587 lines) has the components that the user types into, chooses from, or copies, saves and opens with. It uses `held.ts`, `keys.ts`, `picked.ts`, `types.ts` and `work.ts`.
+- `inputs.tsx` (603 lines) has the components that the user types into, chooses from, or copies, saves and opens with, and `ErrorView`, an error with a Copy button. It uses `held.ts`, `keys.ts`, `picked.ts`, `types.ts` and `work.ts`.
 - `charts.tsx` (200 lines) has the charts, the progress bar and the progress ring. It uses `store.ts` and `types.ts`.
 - `plot.tsx` (497 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
 - `save.tsx` (182 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts`.
@@ -78,7 +78,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `work.ts` (50 lines) has `useWork(name, act)`, which says whether the function of the button with that name still runs, and `release()`, which starts a press that waits until its button is drawn. It uses nothing.
 - `types.ts` (446 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
 - `look/` is the look, in eight files with 1328 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone), `7-light.css` (what differs in the light looks) and `8-react.css` (how a part reacts to the mouse, to a press and to being turned off).
-- `main.tsx` uses `computer.ts`, `held.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
+- `main.tsx` uses `computer.ts`, `held.ts`, `inputs.tsx`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
 
 ## Where languages and programs meet
 

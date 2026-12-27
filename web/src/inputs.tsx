@@ -320,8 +320,24 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     );
 }
 
+/** An error, with a button that copies its text, and then its other buttons. */
+export function ErrorView({ text, children }: { text: string; children: ReactNode }) {
+    return (
+        <div className="message error" role="alert">
+            <p>{text}</p>
+            <CopyButtonView part={{ part: "copy_button", text: "Copy", copies: text }} />
+            {children}
+        </div>
+    );
+}
+
 // Says what went wrong on the page itself, below a button.
 export function Problem({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+    return <ErrorView text={text}><button type="button" onClick={onDismiss}>Dismiss</button></ErrorView>;
+}
+
+// Says that a text was not copied, so a button to copy this would not help.
+function CopyProblem({ text, onDismiss }: { text: string; onDismiss: () => void }) {
     return (
         <div className="message error" role="alert">
             <p>{text}</p>
@@ -366,8 +382,8 @@ export function CopyButtonView({ part: { text, copies } }: { part: CopyButton })
             <button type="button" onClick={press}>
                 {current === "copied" ? "Copied" : text}
             </button>
-            {current === "empty" && <Problem text="There is no text to copy." onDismiss={() => setState("new")} />}
-            {current === "failed" && <Problem text="The text was not copied." onDismiss={() => setState("new")} />}
+            {current === "empty" && <CopyProblem text="There is no text to copy." onDismiss={() => setState("new")} />}
+            {current === "failed" && <CopyProblem text="The text was not copied." onDismiss={() => setState("new")} />}
         </>
     );
 }

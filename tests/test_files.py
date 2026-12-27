@@ -46,6 +46,8 @@ def test_copy(browser: str, tmp_path: Path) -> None:
         await tab.get_by_role("button", name="Nothing").click()
         problem = tab.get_by_role("alert")
         await expect(problem).to_contain_text("There is no text to copy.")
+        # Another Copy button would be no help right after one that was not.
+        await expect(problem.get_by_role("button")).to_have_text(["Dismiss"])
         await problem.get_by_role("button", name="Dismiss").click()
         copy = tab.get_by_role("button", name="Copy")
         await copy.click()
@@ -60,6 +62,7 @@ def test_copy(browser: str, tmp_path: Path) -> None:
         await tab.evaluate("document.execCommand = () => false")
         await copy.click()
         await expect(problem).to_contain_text("The text was not copied.")
+        await expect(problem.get_by_role("button")).to_have_text(["Dismiss"])
         await problem.get_by_role("button", name="Dismiss").click()
         await expect(problem).to_have_count(0)
 
@@ -156,6 +159,15 @@ def test_open(browser: str, tmp_path: Path) -> None:
         await expect(tab.get_by_text("new", exact=True)).to_be_visible()
         assert app.heard == [TEXT, "new"]
         await pick(picture)
+        await problem.get_by_role("button", name="Copy").click()
+        copied = problem.get_by_role("button", name="Copied")
+        await expect(copied).to_be_visible()
+        box = tab.get_by_role("textbox")
+        await box.click()
+        await tab.keyboard.press("ControlOrMeta+v")
+        await expect(box).to_have_value(
+            "in.png is not a text file, or cannot be read."
+        )
         await problem.get_by_role("button", name="Dismiss").click()
         await expect(problem).to_have_count(0)
 

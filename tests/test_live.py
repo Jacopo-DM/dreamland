@@ -733,6 +733,9 @@ def test_reconnect(browser: str, note: tuple[Path, int]) -> None:
                 await expect(heading).to_have_text("1 notes")
                 await box.fill("hello")
             await expect(alert).to_contain_text("The app has stopped.")
+            buttons = alert.get_by_role("button")
+            await buttons.first.click()
+            await expect(buttons).to_have_text(["Copied", "Dismiss"])
             await alert.get_by_role("button", name="Dismiss").click()
             await expect(alert).to_have_count(0)
             # Nothing is lost, and the click says why it did nothing.
