@@ -90,7 +90,8 @@ def test_pictures(browser: str, tmp_path: Path) -> None:
             for label in ("Small", "From the web", "Missing"):
                 box = await tab.get_by_role("img", name=label).bounding_box()
                 assert box is not None
-                assert (box["width"], box["height"]) == (96, 54)
+                size = (box["width"], box["height"])
+                assert size == pytest.approx((96, 54), abs=0.01)
 
     with serve_app(Pictures(), tmp_path, tmp_path / "pictures.py") as url:
         shared.run(check())

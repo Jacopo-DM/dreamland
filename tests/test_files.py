@@ -142,12 +142,11 @@ def test_open(browser: str, tmp_path: Path) -> None:
         return [*more, Text(app.text), OpenButton("Open", app.take)]
 
     async def check(tab: Tab, app: Sample) -> None:
-        async def pick(path: Path) -> None:
-            async with tab.expect_file_chooser() as waiting:
-                await tab.get_by_role("button", name="Open").click()
-            await (await waiting.value).set_files(path)
-
-        await pick(picture)
+        # Only the first with the button, as in `pick` below.
+        async with tab.expect_file_chooser() as waiting:
+            await tab.get_by_role("button", name="Open").click()
+        await (await waiting.value).set_files(picture)
+        pick = tab.locator("input[type=file]").set_input_files
         problem = tab.get_by_role("alert")
         await expect(problem).to_contain_text("in.png is not a text file")
         await pick(file)
@@ -206,10 +205,10 @@ def picture(kind: str, width: int = 40, height: int = 30) -> bytes:
 
 
 async def pick(tab: Tab, name: str, content: bytes) -> None:
-    async with tab.expect_file_chooser() as waiting:
-        await tab.get_by_role("button", name="Open a picture").click()
+    # Not with the button, because Playwright's Firefox opens no picker for
+    # some clicks when a test picks several files in a row.
     file = FilePayload(name=name, mimeType="", buffer=content)
-    await (await waiting.value).set_files(file)
+    await tab.locator("input[type=file]").set_input_files(file)
 
 
 def box(name: str, content: bytes = b"") -> bytes:
@@ -289,11 +288,6 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
             await expect(problem).to_contain_text(said)
         await problem.get_by_role("button", name="Dismiss").click()
         await expect(problem).to_have_count(0)
-        # A cancelled pick.
-        async with tab.expect_file_chooser() as waiting:
-            await tab.get_by_role("button", name="Open a picture").click()
-        await (await waiting.value).set_files([])
-        await expect(problem).to_have_count(0)
         assert got == []
         picked = [
             ("a b.png", png),
@@ -305,6 +299,11 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         for name, content in picked:
             await pick(tab, name, content)
             await expect(tab.get_by_text(name, exact=True)).to_be_visible()
+        # A cancelled pick, with the button, which still works by now.
+        async with tab.expect_file_chooser() as waiting:
+            await tab.get_by_role("button", name="Open a picture").click()
+        await (await waiting.value).set_files([])
+        await expect(problem).to_have_count(0)
         # The same file again.
         await pick(tab, "\u00e9.jpg", jpeg)
         await pick(tab, "no.png", png)

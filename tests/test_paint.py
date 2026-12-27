@@ -444,20 +444,18 @@ def test_paint_example(
     app = session.find(PAINT.stem)()
     assert isinstance(app, LocalApp)
 
-    async def pick(tab: Tab, name: str, content: bytes) -> None:
-        async with tab.expect_file_chooser() as waiting:
-            await tab.get_by_role("button", name="Open a picture").click()
-        chooser = await waiting.value
-        file = FilePayload(name=name, mimeType="", buffer=content)
-        await chooser.set_files(file)
-
     async def check() -> None:
         async with open_tab(browser, url) as tab:
-            await pick(tab, "bad.heic", HEIC)
+            async with tab.expect_file_chooser() as waiting:
+                await tab.get_by_role("button", name="Open a picture").click()
+            bad = FilePayload(name="bad.heic", mimeType="", buffer=HEIC)
+            await (await waiting.value).set_files(bad)
             refused = tab.get_by_role("alert")
             await expect(refused).to_contain_text("cannot read bad.heic")
             await refused.get_by_role("button", name="Dismiss").click()
-            await pick(tab, "Cats", png())
+            # Not with the button, as in `pick` of test_files.py.
+            cats = FilePayload(name="Cats", mimeType="", buffer=png())
+            await tab.locator("input[type=file]").set_input_files(cats)
             await loaded(tab)
             await expect(tab.get_by_text("0 red and 0 green")).to_be_visible()
             size = tab.get_by_role("slider", name="Size of the brush")

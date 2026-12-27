@@ -40,11 +40,13 @@ TIMEOUT = 20_000
 POLL = 0.01
 # Without this, Chromium draws 3D slowly, without the Mac's graphics chip.
 METAL = ["--use-angle=metal"] if sys.platform == "darwin" else []
-ARGS: dict[str, list[str]] = {"chromium": METAL, "webkit": []}
+ARGS: dict[str, list[str]] = {"chromium": METAL, "webkit": [], "firefox": []}
 # The files of a LocalApp's page depend on the app only for a frame.
 ANY_APP = Path(__file__).parents[1] / "examples" / "downloads.py"
 
-in_each_browser = pytest.mark.parametrize("browser", ["chromium", "webkit"])
+in_each_browser = pytest.mark.parametrize(
+    "browser", ["chromium", "webkit", "firefox"]
+)
 
 
 @contextmanager
@@ -78,6 +80,7 @@ class Shared:
             kinds = {
                 "chromium": playwright.chromium,
                 "webkit": playwright.webkit,
+                "firefox": playwright.firefox,
             }
             launch = kinds[name].launch(args=ARGS[name])
             self._browsers[name] = await enter(await launch)

@@ -45,7 +45,7 @@ jobs:
           npm --prefix web ci --ignore-scripts
           npm --prefix web run check
       - name: Install the browsers
-        run: uv run --locked playwright install --with-deps chromium webkit
+        run: uv run --locked playwright install --with-deps chromium webkit firefox
       - name: Download Pyodide to where the tests look for it
         run: PYTHONPATH=tests uv run --locked python -c "import browsers; browsers.pyodide.fetch(browsers.FILES)"
       - name: Put in uv's cache what the tests of installing an app need offline
