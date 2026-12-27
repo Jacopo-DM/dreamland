@@ -624,6 +624,17 @@ How the parts follow the look:
   set the figure in one place (2026-12-10). They are the same settings, so a change
   there changes the page as well. Its swatches show the printed colours.
 
+### States and Sizes of the Parts
+
+The user chose this on 2026-12-27, out of three styles, which Claude drew on a copy of the page of `examples/look.py`. Look 237 keeps its colours, fonts, outlines and raised cards. What changes is how a part reacts, and which sizes the CSS may use. The code does not do this yet: goal G16 in PLAN.md builds it.
+
+Under the mouse, the edge of a button, dropdown, field, checkbox or table row lights up, as in the Mac app Raycast. The light has the card's accent colour, but the light of a main button is always purple. A delete button and a field with invalid input light up in the colour of errors. The change takes 0.1 seconds, and none at all if the user's device asks for less motion. A pressed part sinks into the page, as buttons already did. A part that is turned off has an opacity of 45%, fields and checkboxes included. The outline of the part with the keyboard focus is 2px wide and 2px away from the part, so that it never touches letters.
+
+The CSS takes its sizes from these values, each a CSS variable:
+
+- Space: 4px inside a group, 8px between small parts, such as two badges, 12px between the parts of a card, 16px at the sides of a button's text, 24px at the edge of the page and 32px between cards. The padding of a card stays 20px, because the theme in `theme.py` sets it.
+- Font sizes, when the user has the text size at 14: 12px for labels, the headings of a table and the letters in a chart, 14px for text and buttons, 16px for the letters in the folded sidebar, 18px for the title of a card, and 28px for the title of a page and the number in a number card.
+
 ### The page grid
 
 Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the 32 pixels between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.
@@ -669,6 +680,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 
 ## Rejected approaches
 
+- Parts that only get slightly lighter under the mouse, with quieter labels, as in the Mac app Linear. Also parts that rise a little, with more space in the cards, as in the to-do app Things 3. The user compared the three on 2026-12-27 and preferred the edge that lights up.
 - A time limit of 5 minutes for each test, with pytest's `faulthandler_timeout` and `faulthandler_exit_on_timeout`. It would end the whole run and show where a test hangs, but it could also cut
   off a slow test on a busy Mac. On GitHub, every run ends after 45 minutes at the latest (`timeout-minutes` in `ci.yml`).
 - Removing an app from `/Applications`, or stopping `dreamland install`, because the app's `Info.plist` cannot be read. The command leaves that app alone and names it. It stops only if that app is where the new one goes. macOS can read some
