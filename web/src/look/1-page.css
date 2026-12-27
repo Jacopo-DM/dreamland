@@ -101,7 +101,8 @@ main > header {
 /* The title is as high as a button, so that the line is always at the same place. */
 h1 { flex: 1 1 200px; min-width: 0; margin: 0; padding: var(--space-1) 0; font-size: var(--page-title); font-weight: normal; line-height: var(--title-line); letter-spacing: -.01em; overflow-wrap: anywhere; }
 
-main > header > form { flex: 0 1 260px; }
+/* It gets narrower before a button goes to a second line. */
+main > header > form { flex: 9 1 120px; max-width: 260px; }
 
 /* The switch stays at the top right when the rest of the header wraps. */
 .look { position: absolute; top: 0; right: 0; }

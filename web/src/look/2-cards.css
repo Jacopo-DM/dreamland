@@ -46,6 +46,9 @@
 /* A number, which is a card or a part of one. */
 .number { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); }
 
+/* The labels of a row of cards start at one height. */
+.number.card { align-items: start; }
+
 .number > div { display: grid; flex: 1; gap: var(--space-1); min-width: 0; }
 
 .number .progress { margin-top: var(--space-2); }
@@ -53,7 +56,7 @@
 .number .value { margin: 0; font-size: var(--page-title); line-height: 1.2; overflow-wrap: anywhere; }
 
 .icon {
-    flex: none; width: 50px; height: 50px; padding: var(--space-4); border-radius: var(--corner);
+    flex: none; width: 46px; height: 46px; padding: var(--space-3); border-radius: var(--corner);
     background: linear-gradient(145deg, color-mix(in srgb, var(--jewel) 93%, white), color-mix(in srgb, var(--jewel) 90%, black));
     box-shadow: var(--raised-small), 0 0 16px rgb(from var(--jewel-bright) r g b / .16);
     fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;

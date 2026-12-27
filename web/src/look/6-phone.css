@@ -46,7 +46,7 @@
         padding-bottom: calc(var(--space) + var(--space-3));
         background: var(--fading-line);
     }
-    main > header > form { flex: 1 1 100%; }
+    main > header > form { flex-basis: 100%; max-width: none; }
     :is(.strip, .choice.tabs) > * { min-width: var(--control); min-height: var(--control); justify-content: center; }
     .choice.boxes > label { min-height: var(--control); justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
