@@ -1302,6 +1302,9 @@ label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var
 
 :is(.strip > :enabled, .strip > label, .choice.boxes > label):active { background: var(--hollow); box-shadow: var(--sunk); }
 
+/* The chosen one keeps its colour, because its letters may be white. */
+.choice.boxes > label:has(:checked):active { background: var(--jewel); }
+
 .slider > input:active::-webkit-slider-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
 
 :is(input, select, textarea):disabled, label:has(> :disabled) > span { box-shadow: none; opacity: .45; cursor: default; }

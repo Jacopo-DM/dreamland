@@ -436,6 +436,14 @@ def test_boxes(browser: str, tmp_path: Path) -> None:
         await expect(boxes.locator(".status")).to_have_count(1)
         sizes = [await each.bounding_box() for each in await labels.all()]
         assert len({round(size["width"]) for size in sizes if size}) == 1
+        # A pressed box keeps its colour, on which its letters may be white.
+        chosen = labels.first
+        colour = "box => getComputedStyle(box).backgroundColor"
+        before: str = await chosen.evaluate(colour)
+        await chosen.hover()
+        await tab.mouse.down()
+        assert await chosen.evaluate(colour) == before
+        await tab.mouse.up()
         assert len({size["y"] for size in sizes if size}) > 1
         await labels.nth(1).click()
         await expect(labels.nth(1).locator("input")).to_be_checked()
