@@ -6,7 +6,14 @@ from pathlib import Path
 from shutil import copyfile
 
 import pytest
-from browsers import TIMEOUT, blank_page, in_each_browser, serve, shared
+from browsers import (
+    TIMEOUT,
+    blank_page,
+    in_each_browser,
+    press_copy,
+    serve,
+    shared,
+)
 from playwright.async_api import Locator, Page, ViewportSize, expect
 
 APP = Path(__file__).parents[1] / "examples" / "todo.py"
@@ -318,7 +325,7 @@ def test_failed_start(browser: str, file: str, url: str) -> None:
             await expect(alert).to_be_visible(timeout=TIMEOUT)
             buttons = alert.get_by_role("button")
             await expect(buttons).to_have_text(["Copy", "Try again"])
-            await buttons.first.click()
-            await expect(buttons).to_have_text(["Copied", "Try again"])
+            said = await alert.locator("p").first.text_content()
+            assert await press_copy(buttons.first) == said
 
     shared.run(check())

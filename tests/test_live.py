@@ -15,7 +15,14 @@ from pathlib import Path
 from typing import override
 
 import pytest
-from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
+from browsers import (
+    blank_page,
+    in_each_browser,
+    open_tab,
+    press_copy,
+    serve_app,
+    shared,
+)
 from playwright.async_api import Page as Tab
 from playwright.async_api import expect
 from pydantic import Field
@@ -734,8 +741,9 @@ def test_reconnect(browser: str, note: tuple[Path, int]) -> None:
                 await box.fill("hello")
             await expect(alert).to_contain_text("The app has stopped.")
             buttons = alert.get_by_role("button")
-            await buttons.first.click()
-            await expect(buttons).to_have_text(["Copied", "Dismiss"])
+            await expect(buttons).to_have_text(["Copy", "Dismiss"])
+            said = await alert.locator("p").first.text_content()
+            assert await press_copy(buttons.first) == said
             await alert.get_by_role("button", name="Dismiss").click()
             await expect(alert).to_have_count(0)
             # Nothing is lost, and the click says why it did nothing.

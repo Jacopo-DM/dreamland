@@ -160,8 +160,6 @@ def test_open(browser: str, tmp_path: Path) -> None:
         assert app.heard == [TEXT, "new"]
         await pick(picture)
         await problem.get_by_role("button", name="Copy").click()
-        copied = problem.get_by_role("button", name="Copied")
-        await expect(copied).to_be_visible()
         box = tab.get_by_role("textbox")
         await box.click()
         await tab.keyboard.press("ControlOrMeta+v")

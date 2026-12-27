@@ -25,6 +25,7 @@ from threading import Thread
 import pytest
 from playwright.async_api import (
     Browser,
+    Locator,
     Page,
     async_playwright,
     expect,
@@ -99,6 +100,31 @@ async def blank_page(name: str) -> AsyncGenerator[Page]:
         color_scheme="dark", reduced_motion="reduce"
     ) as context:
         yield await context.new_page()
+
+
+async def press_copy(button: Locator) -> str:
+    """Press a Copy button and return the text that it copies.
+
+    The button says "Copied" for only two seconds, which a test can miss
+    while Python loads and the page stands still.
+
+    Parameters
+    ----------
+    button : Locator
+        The button.
+
+    Returns
+    -------
+    str
+        The text.
+    """
+    await button.page.evaluate("""() => {
+        addEventListener("copy", ({ target }) => {
+            window.copiedText = target.value;
+        });
+    }""")
+    await button.click()
+    return str(await button.page.evaluate("window.copiedText"))
 
 
 def serve_app(
