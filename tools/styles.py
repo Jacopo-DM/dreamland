@@ -3,8 +3,9 @@
 Run it with: uv run python tools/styles.py
 
 A value that stands in a custom property, such as `--corner: 9px`, has a name
-and does not count, and neither does 0. Widths and heights do not count
-either, because most belong to one part.
+and does not count, and neither does 0. The sizes of boxes, borders
+and outlines, and how far a part is moved, do not count either, because most
+belong to one part.
 """
 
 import re

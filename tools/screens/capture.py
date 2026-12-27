@@ -81,6 +81,10 @@ START = 30_000
 WORKERS = 3
 # How many pages each of them has open.
 AT_ONCE = 2
+# How often a picture is tried, because a busy Mac can drop a request.
+TRIES = 3
+# The picture that `states.py` leaves out on purpose.
+MISSING = "no-such-file.png"
 # Milliseconds for a frame, a picture or a menu to settle.
 SETTLE = 250
 
@@ -104,6 +108,10 @@ MESSAGE = ".messages .message"
 OVER = ".over"
 
 type Step = Callable[[Tab], Awaitable[None]]
+
+
+class LostError(Exception):
+    """A page could not load all its files."""
 
 
 class Screen(Model):
@@ -333,6 +341,8 @@ async def _take(
 ) -> Numbers:
     screen, look, width = shot.screen, shot.look, shot.width
     async with _tab(browser, look, width) as tab:
+        lost: list[str] = []
+        tab.on("requestfailed", lambda request: lost.append(request.url))
         await tab.goto(f"{url}#{screen.place}")
         title = tab.get_by_role("heading", level=1)
         await expect(title).to_be_visible(timeout=START)
@@ -371,6 +381,11 @@ async def _take(
             broken = TypeAdapter(dict[str, list[str]]).validate_python(
                 await tab.evaluate(RULES)
             )
+        # Without a font or a picture, the page looks different.
+        lost = [url for url in lost if not url.endswith(MISSING)]
+        if lost:
+            msg = f"{picture}: did not load {', '.join(lost)}"
+            raise LostError(msg)
         return Numbers(picture=picture, shift=shift, faint=faint, broken=broken)
 
 
@@ -387,8 +402,15 @@ async def _take_each(name: str, folder: Path) -> list[Numbers]:
         # A new app for each picture, because a step changes its data, and
         # because many pages at once overload one server.
         async with free:
-            with _served(screen.app) as url:
-                return await _take(browser, shot, url, folder)
+            for left in reversed(range(TRIES)):
+                with _served(screen.app) as url:
+                    try:
+                        return await _take(browser, shot, url, folder)
+                    except LostError as error:
+                        if left == 0:
+                            raise
+                        print(f"once more, {error}")
+        raise AssertionError
 
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
