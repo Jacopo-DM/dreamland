@@ -626,7 +626,7 @@ How the parts follow the look:
 
 ### States and Sizes of the Parts
 
-The user chose this on 2026-12-27, out of three styles, which Claude drew on a copy of the page of `examples/look.py`. Look 237 keeps its colours, fonts, outlines and raised cards. What changes is how a part reacts, and which sizes the CSS may use. The code does not do this yet: goal G16 in PLAN.md builds it.
+The user chose this on 2026-12-27, out of three styles, which Claude drew on a copy of the page of `examples/look.py`. Look 237 keeps its colours, fonts, outlines and raised cards. What changes is how a part reacts, and which sizes the CSS may use. The code does not do this yet: goal G16 in PLAN.md builds it. The user also wants a button to show that its function still runs (G16T10).
 
 Under the mouse, the edge of a button, dropdown, field, checkbox or table row lights up, as in the Mac app Raycast. The light has the card's accent colour, but the light of a main button is always purple. A delete button and a field with invalid input light up in the colour of errors. The change takes 0.1 seconds, and none at all if the user's device asks for less motion. A pressed part sinks into the page, as buttons already did. A part that is turned off has an opacity of 45%, fields and checkboxes included. The outline of the part with the keyboard focus is 2px wide and 2px away from the part, so that it never touches letters.
 
@@ -634,6 +634,9 @@ The CSS takes its sizes from these values, each a CSS variable:
 
 - Space: 4px inside a group, 8px between small parts, such as two badges, 12px between the parts of a card, 16px at the sides of a button's text, 24px at the edge of the page and 32px between cards. The padding of a card stays 20px, because the theme in `theme.py` sets it.
 - Font sizes, when the user has the text size at 14: 12px for labels, the headings of a table and the letters in a chart, 14px for text and buttons, 16px for the letters in the folded sidebar, 18px for the title of a card, and 28px for the title of a page and the number in a number card.
+- Corners: 4px for buttons and fields (`--corner`) and 9px for cards (`--card-corner`), both from `theme.py`.
+
+These are the sizes with normal spacing. The menu at the top right gets a choice of compact, normal and roomy spacing (G0T95), with rows of a table 32, 39 or 44px high. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. With compact, the padding of a card is 16px, the space between its parts 8px, the space between cards 24px and a button 34px high. With roomy, they are 26, 16, 40 and 44px.
 
 ### The page grid
 
@@ -734,6 +737,11 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 
 ## Gotchas
 
+- A new line in a `Plot` remakes the uPlot chart. In WebKit, a page that was scrolled to its end then moved up by the height of the plot (298px), so the box of the chart keeps its height until the new chart is in.
+- At a page width of 50%, the side panel is about 146px wide. Nobody has judged how that looks.
+- `end_program` has that name, and not `quit`, because `examples/videos.py` has its own `quit`.
+- A test of pictures, live changes or painting can fail while another job keeps the Mac very busy (a load average of about 590 on 2026-12-26). Run it again alone before looking for a cause.
+- Two runs of `tools/screens/capture.py` without a change between them differ in about 3 of 360 pictures, because of a text cursor that blinks or a picture that still loads. The command always exits 0 when all pictures are taken, also when it counts mistakes, so read its numbers. On a busy Mac, the web server of a page can stop with "No buffer space available" while it sends a font. The tool then takes that picture again, up to three times.
 - In a field of the type `str | bytes`, pydantic turns a text that the `str` side refuses into bytes. A wrong path of a
   `Picture` was then a picture of bytes, so `Content` in `parts/base.py` is strict.
 - GitHub runs the tests on a Linux machine, without those that need a Mac and so without the coverage rule. This was chosen on 2026-12-07, because a Mac machine uses the free time about ten times as fast.
