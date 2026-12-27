@@ -62,8 +62,12 @@ html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light),
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 
-/* The colour of a card, the light at the edge of a part under the mouse, and those of the second and third line of a chart in it. */
-:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow); --second: var(--gold-bright); --third: var(--ruby-bright); }
+/* The colour of a card, the light at the edge of a part under the mouse, the line under a title, and the colours of the second and third line of a chart. */
+:root, .card {
+    --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow);
+    --fading-line: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    --second: var(--gold-bright); --third: var(--ruby-bright);
+}
 
 .card.purple { --jewel-bright: var(--accent-bright); --jewel: var(--accent); }
 
@@ -91,7 +95,7 @@ main > header {
     --switch: calc(var(--control) + var(--gap));
     position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--gap);
     margin-bottom: var(--space-5); padding: 0 var(--switch) var(--space-3) 0;
-    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    background: var(--fading-line);
 }
 
 /* The title is as high as a button, so that the line is always at the same place. */
@@ -121,7 +125,7 @@ main > header > form { flex: 0 1 260px; }
 
 .sidebar header {
     display: flex; gap: var(--space-3); height: calc(12px + calc(40px * var(--grow))); margin: 0 0 var(--space-3);
-    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    background: var(--fading-line);
 }
 
 .sidebar .name { min-width: 0; margin: 0; overflow: hidden; font-size: var(--title); line-height: calc(40px * var(--grow)); text-overflow: ellipsis; white-space: nowrap; }
@@ -131,10 +135,10 @@ main > header > form { flex: 0 1 260px; }
 
 .sidebar header svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.sidebar .label {
-    margin: var(--space-5) 0 var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge);
-    font-weight: bold; letter-spacing: .06em; text-transform: uppercase;
-}
+/* The heading of a group: of links, or of settings in a menu. */
+.sidebar .label, .plot-menu h3 { color: var(--muted); font-size: var(--small); font-weight: bold; letter-spacing: .06em; text-transform: uppercase; }
+
+.sidebar .label { margin: var(--space-5) 0 var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge); }
 
 .sidebar a {
     position: relative; justify-self: stretch; display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4); border-radius: 7px;
@@ -268,7 +272,7 @@ h2, h3 { margin: 0; font-weight: normal; overflow-wrap: anywhere; }
 
 h2 {
     padding-bottom: var(--space-2); font-size: var(--title); line-height: 1.3;
-    background: linear-gradient(90deg, var(--jewel-bright), transparent) bottom/100% 1px no-repeat;
+    background: var(--fading-line);
 }
 
 h3 { font-size: var(--text-size); }
@@ -723,7 +727,7 @@ td .status { white-space: nowrap; }
 
 .plot-menu { display: grid; gap: var(--space-2); width: min(330px, calc(100vw - 40px)); padding: var(--space-2); }
 
-.plot-menu h3 { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.plot-menu h3 { margin: var(--space-1) 0 0; }
 
 .plot-menu p { margin: 0; color: var(--muted); font-size: var(--small); }
 
@@ -759,12 +763,6 @@ td .status { white-space: nowrap; }
 .plot-preview img { display: block; width: 100%; height: auto; }
 
 .plot-table { margin: 0; padding: var(--space-2); overflow-x: auto; border-radius: var(--corner); background: rgb(from var(--light) r g b / .04); font-size: var(--small); }
-
-.scale-choice { display: inline-flex; }
-
-.scale-choice > button { border-radius: 0; }
-
-.scale-choice > button[aria-pressed=true] { background: var(--jewel); color: var(--text); }
 
 /* A plain button is at least --control high, which would make a swatch an oval. */
 .swatch { flex: none; width: 22px; min-width: 0; height: 22px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: none; }
@@ -863,9 +861,9 @@ button.main:active { --face: linear-gradient(var(--main) 0 0); }
 
 button:is(:disabled, [aria-disabled=true]) { box-shadow: none; opacity: .45; cursor: default; }
 
-/* The arrow is drawn with two fades, as in a dropdown. */
-button.opener {
-    padding-right: var(--arrow);
+/* The arrow is drawn with two fades. */
+select, button.opener {
+    padding: 0 var(--arrow) 0 var(--space-4);
     background:
         linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
         linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
@@ -920,27 +918,26 @@ kbd {
 
 .field.wrong :is(input, textarea, select) { border: 1px solid var(--error); }
 
-.choice.list > label { min-height: 32px; padding: 0; }
+/* A strip of buttons, of which one is pressed in. */
+:is(.strip, .choice.tabs) { display: flex; justify-self: start; max-width: 100%; overflow-x: auto; }
 
-.choice:is(.buttons, .tabs) { display: flex; justify-self: start; max-width: 100%; overflow-x: auto; }
-
-.choice:is(.buttons, .tabs) > label { position: relative; flex: none; min-height: 32px; padding: 0 var(--space-3); border-radius: 3px; color: var(--muted); }
+:is(.strip, .choice.tabs) > * { position: relative; flex: none; min-width: 0; min-height: 32px; padding: 0 var(--space-3); border-radius: 3px; background: none; box-shadow: none; color: var(--muted); }
 
 /* The radio button itself is out of sight, but a keyboard can still reach it. */
-.choice:is(.buttons, .tabs, .boxes) > label > input { position: absolute; opacity: 0; }
+.choice:is(.strip, .tabs, .boxes) > label > input { position: absolute; opacity: 0; }
 
-.choice:is(.buttons, .tabs) > label:has(:checked) { color: var(--text); }
+:is(.strip, .choice.tabs) > :is([aria-pressed=true], :has(:checked)) { color: var(--text); }
 
-.choice:is(.buttons, .tabs, .boxes) > label:has(:focus-visible) { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
+.strip > button:focus-visible, .choice:is(.strip, .tabs, .boxes) > label:has(:focus-visible) { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
 
-.choice:is(.buttons, .tabs) > label:has(:checked)::after {
+:is(.strip, .choice.tabs) > :is([aria-pressed=true], :has(:checked))::after {
     content: ""; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
     box-shadow: 0 0 7px var(--jewel-bright);
 }
 
-.choice.buttons { padding: var(--space-1); border-radius: var(--corner); box-shadow: var(--raised-small); }
+.strip { padding: var(--space-1); border-radius: var(--corner); box-shadow: var(--raised-small); }
 
-.choice.buttons > label:has(:checked) { background: var(--hollow); box-shadow: var(--sunk); }
+.strip > :is([aria-pressed=true], :has(:checked)) { background: var(--hollow); box-shadow: var(--sunk); }
 
 .choice.tabs { justify-self: stretch; gap: var(--space-1); border-bottom: 1px solid var(--edge); }
 
@@ -961,7 +958,7 @@ kbd {
 
 .choice.boxes > label > span:not(.status) { min-width: 0; overflow-wrap: anywhere; }
 
-.choice.boxes > label:has(:checked) { border-color: var(--accent-bright); background: var(--main); }
+.choice.boxes > label:has(:checked) { border-color: var(--jewel-bright); background: var(--jewel); }
 
 .choice.boxes > label:has(:checked) > .status { --colour: var(--text); }
 
@@ -1016,15 +1013,7 @@ main:not(.window) > header > form > input {
     box-shadow: 0 0 12px rgb(from var(--jewel-bright) r g b / .2), var(--sunk);
 }
 
-/* The arrow is drawn with two fades. */
-select {
-    min-height: var(--control); max-width: 100%; padding: 0 var(--arrow) 0 var(--space-4); border: 0; border-radius: var(--corner); appearance: none;
-    background:
-        linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
-        linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
-        var(--face);
-    box-shadow: var(--raised-small); font-size: var(--control-text); text-overflow: ellipsis; cursor: pointer;
-}
+select { min-height: var(--control); max-width: 100%; border: 0; border-radius: var(--corner); appearance: none; box-shadow: var(--raised-small); font-size: var(--control-text); text-overflow: ellipsis; cursor: pointer; }
 
 option { background: var(--button); color: var(--text); }
 
@@ -1056,7 +1045,10 @@ input[type=radio]:checked::after { content: ""; width: 8px; height: 8px; border-
     transform: translateY(-1px) rotate(45deg);
 }
 
-label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); min-width: 0; min-height: 46px; padding: var(--space-2) 0; cursor: pointer; }
+label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); min-width: 0; min-height: var(--control); padding: var(--space-1) 0; cursor: pointer; }
+
+/* Checkboxes below each other are as close as the lines of a round choice. */
+:is(.card, .inside) > label + label { margin-top: calc(-1 * var(--gap)); }
 
 label span { min-width: 0; overflow-wrap: anywhere; }
 
@@ -1123,12 +1115,11 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
         padding-bottom: calc(var(--space) + var(--space-3));
-        background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+        background: var(--fading-line);
     }
     main > header > form { flex: 1 1 100%; }
-    .choice > label, .choice:is(.list, .boxes) > label { min-width: var(--control); min-height: var(--control); justify-content: center; }
-    .choice.list > label { justify-content: start; }
-    .choice.boxes > label { justify-content: space-between; }
+    :is(.strip, .choice.tabs) > * { min-width: var(--control); min-height: var(--control); justify-content: center; }
+    .choice.boxes > label { min-height: var(--control); justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
     details > summary { min-height: var(--control); }
     .number-box { max-width: calc(220px * var(--grow)); }
@@ -1244,7 +1235,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 
 /* A touch screen keeps the last part that was tapped "under the mouse", so its parts do not light up. */
 @media (hover: hover) {
-    :is(button:not(.quiet, .delete, .remove, .twig, .line, .menu > *, .number-box *, .crop-frame *), select):enabled:hover:not(:active, [aria-disabled=true]) {
+    :is(button:not(.quiet, .delete, .remove, .twig, .line, .menu > *, .strip > *, .number-box *, .crop-frame *), select):enabled:hover:not(:active, [aria-disabled=true]) {
         box-shadow: var(--raised-small), var(--lit);
     }
 
@@ -1269,9 +1260,9 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 
     label:hover > input:is([type=checkbox], [type=radio]):enabled { border-color: var(--jewel-bright); box-shadow: var(--sunk), 0 0 14px var(--glow); }
 
-    .choice:is(.buttons, .tabs) > label:hover { color: var(--text); }
+    :is(.strip, .choice.tabs) > :hover:not(:disabled) { color: var(--text); }
 
-    .choice.buttons > label:hover:not(:active, :has(:checked)) { box-shadow: var(--lit); }
+    .strip > :hover:not(:disabled, :active, [aria-pressed=true], :has(:checked)) { box-shadow: var(--lit); }
 
     .choice.boxes > label:hover { border-color: transparent; box-shadow: var(--lit); }
 
@@ -1292,7 +1283,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 /* A pressed part sinks into the page. Buttons and dropdowns do so in 5-inputs.css. */
 label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var(--sunk); transform: scale(.92); }
 
-.choice:is(.buttons, .boxes) > label:active { background: var(--hollow); box-shadow: var(--sunk); }
+:is(.strip > :enabled, .strip > label, .choice.boxes > label):active { background: var(--hollow); box-shadow: var(--sunk); }
 
 .slider > input:active::-webkit-slider-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
 

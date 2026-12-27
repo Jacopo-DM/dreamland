@@ -82,7 +82,7 @@ export function ChoiceView({ part: { label, options, chosen, on_choose, kind, co
         else void send(on_choose, option);
     };
     return (
-        <div className={`choice ${kind}`} role="radiogroup" aria-label={label}>
+        <div className={`choice ${kind === "buttons" ? "strip" : kind}`} role="radiogroup" aria-label={label}>
             {options.map(([option, text]) => (
                 <label key={option}>
                     <input type="radio" name={name} checked={option === chosen} onChange={() => choose(option)} />

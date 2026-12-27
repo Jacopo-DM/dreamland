@@ -32,9 +32,9 @@ button.main:active { --face: linear-gradient(var(--main) 0 0); }
 
 button:is(:disabled, [aria-disabled=true]) { box-shadow: none; opacity: .45; cursor: default; }
 
-/* The arrow is drawn with two fades, as in a dropdown. */
-button.opener {
-    padding-right: var(--arrow);
+/* The arrow is drawn with two fades. */
+select, button.opener {
+    padding: 0 var(--arrow) 0 var(--space-4);
     background:
         linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
         linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
@@ -89,27 +89,26 @@ kbd {
 
 .field.wrong :is(input, textarea, select) { border: 1px solid var(--error); }
 
-.choice.list > label { min-height: 32px; padding: 0; }
+/* A strip of buttons, of which one is pressed in. */
+:is(.strip, .choice.tabs) { display: flex; justify-self: start; max-width: 100%; overflow-x: auto; }
 
-.choice:is(.buttons, .tabs) { display: flex; justify-self: start; max-width: 100%; overflow-x: auto; }
-
-.choice:is(.buttons, .tabs) > label { position: relative; flex: none; min-height: 32px; padding: 0 var(--space-3); border-radius: 3px; color: var(--muted); }
+:is(.strip, .choice.tabs) > * { position: relative; flex: none; min-width: 0; min-height: 32px; padding: 0 var(--space-3); border-radius: 3px; background: none; box-shadow: none; color: var(--muted); }
 
 /* The radio button itself is out of sight, but a keyboard can still reach it. */
-.choice:is(.buttons, .tabs, .boxes) > label > input { position: absolute; opacity: 0; }
+.choice:is(.strip, .tabs, .boxes) > label > input { position: absolute; opacity: 0; }
 
-.choice:is(.buttons, .tabs) > label:has(:checked) { color: var(--text); }
+:is(.strip, .choice.tabs) > :is([aria-pressed=true], :has(:checked)) { color: var(--text); }
 
-.choice:is(.buttons, .tabs, .boxes) > label:has(:focus-visible) { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
+.strip > button:focus-visible, .choice:is(.strip, .tabs, .boxes) > label:has(:focus-visible) { outline: 2px solid var(--jewel-bright); outline-offset: -2px; }
 
-.choice:is(.buttons, .tabs) > label:has(:checked)::after {
+:is(.strip, .choice.tabs) > :is([aria-pressed=true], :has(:checked))::after {
     content: ""; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
     box-shadow: 0 0 7px var(--jewel-bright);
 }
 
-.choice.buttons { padding: var(--space-1); border-radius: var(--corner); box-shadow: var(--raised-small); }
+.strip { padding: var(--space-1); border-radius: var(--corner); box-shadow: var(--raised-small); }
 
-.choice.buttons > label:has(:checked) { background: var(--hollow); box-shadow: var(--sunk); }
+.strip > :is([aria-pressed=true], :has(:checked)) { background: var(--hollow); box-shadow: var(--sunk); }
 
 .choice.tabs { justify-self: stretch; gap: var(--space-1); border-bottom: 1px solid var(--edge); }
 
@@ -130,7 +129,7 @@ kbd {
 
 .choice.boxes > label > span:not(.status) { min-width: 0; overflow-wrap: anywhere; }
 
-.choice.boxes > label:has(:checked) { border-color: var(--accent-bright); background: var(--main); }
+.choice.boxes > label:has(:checked) { border-color: var(--jewel-bright); background: var(--jewel); }
 
 .choice.boxes > label:has(:checked) > .status { --colour: var(--text); }
 
@@ -185,15 +184,7 @@ main:not(.window) > header > form > input {
     box-shadow: 0 0 12px rgb(from var(--jewel-bright) r g b / .2), var(--sunk);
 }
 
-/* The arrow is drawn with two fades. */
-select {
-    min-height: var(--control); max-width: 100%; padding: 0 var(--arrow) 0 var(--space-4); border: 0; border-radius: var(--corner); appearance: none;
-    background:
-        linear-gradient(45deg, transparent 50%, var(--text) 50%) right 18px center/6px 6px no-repeat,
-        linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 12px center/6px 6px no-repeat,
-        var(--face);
-    box-shadow: var(--raised-small); font-size: var(--control-text); text-overflow: ellipsis; cursor: pointer;
-}
+select { min-height: var(--control); max-width: 100%; border: 0; border-radius: var(--corner); appearance: none; box-shadow: var(--raised-small); font-size: var(--control-text); text-overflow: ellipsis; cursor: pointer; }
 
 option { background: var(--button); color: var(--text); }
 
@@ -225,7 +216,10 @@ input[type=radio]:checked::after { content: ""; width: 8px; height: 8px; border-
     transform: translateY(-1px) rotate(45deg);
 }
 
-label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); min-width: 0; min-height: 46px; padding: var(--space-2) 0; cursor: pointer; }
+label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); min-width: 0; min-height: var(--control); padding: var(--space-1) 0; cursor: pointer; }
+
+/* Checkboxes below each other are as close as the lines of a round choice. */
+:is(.card, .inside) > label + label { margin-top: calc(-1 * var(--gap)); }
 
 label span { min-width: 0; overflow-wrap: anywhere; }
 

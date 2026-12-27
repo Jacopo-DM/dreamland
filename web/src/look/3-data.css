@@ -282,7 +282,7 @@ td .status { white-space: nowrap; }
 
 .plot-menu { display: grid; gap: var(--space-2); width: min(330px, calc(100vw - 40px)); padding: var(--space-2); }
 
-.plot-menu h3 { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.plot-menu h3 { margin: var(--space-1) 0 0; }
 
 .plot-menu p { margin: 0; color: var(--muted); font-size: var(--small); }
 
@@ -318,12 +318,6 @@ td .status { white-space: nowrap; }
 .plot-preview img { display: block; width: 100%; height: auto; }
 
 .plot-table { margin: 0; padding: var(--space-2); overflow-x: auto; border-radius: var(--corner); background: rgb(from var(--light) r g b / .04); font-size: var(--small); }
-
-.scale-choice { display: inline-flex; }
-
-.scale-choice > button { border-radius: 0; }
-
-.scale-choice > button[aria-pressed=true] { background: var(--jewel); color: var(--text); }
 
 /* A plain button is at least --control high, which would make a swatch an oval. */
 .swatch { flex: none; width: 22px; min-width: 0; height: 22px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: none; }

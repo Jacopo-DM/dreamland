@@ -62,8 +62,12 @@ html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light),
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 
-/* The colour of a card, the light at the edge of a part under the mouse, and those of the second and third line of a chart in it. */
-:root, .card { --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow); --second: var(--gold-bright); --third: var(--ruby-bright); }
+/* The colour of a card, the light at the edge of a part under the mouse, the line under a title, and the colours of the second and third line of a chart. */
+:root, .card {
+    --glow: rgb(from var(--jewel-bright) r g b / .28); --lit-edge: rgb(from var(--jewel-bright) r g b / .75); --lit: inset 0 0 0 1px var(--lit-edge), 0 0 14px var(--glow);
+    --fading-line: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    --second: var(--gold-bright); --third: var(--ruby-bright);
+}
 
 .card.purple { --jewel-bright: var(--accent-bright); --jewel: var(--accent); }
 
@@ -91,7 +95,7 @@ main > header {
     --switch: calc(var(--control) + var(--gap));
     position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--gap);
     margin-bottom: var(--space-5); padding: 0 var(--switch) var(--space-3) 0;
-    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    background: var(--fading-line);
 }
 
 /* The title is as high as a button, so that the line is always at the same place. */
@@ -121,7 +125,7 @@ main > header > form { flex: 0 1 260px; }
 
 .sidebar header {
     display: flex; gap: var(--space-3); height: calc(12px + calc(40px * var(--grow))); margin: 0 0 var(--space-3);
-    background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+    background: var(--fading-line);
 }
 
 .sidebar .name { min-width: 0; margin: 0; overflow: hidden; font-size: var(--title); line-height: calc(40px * var(--grow)); text-overflow: ellipsis; white-space: nowrap; }
@@ -131,10 +135,10 @@ main > header > form { flex: 0 1 260px; }
 
 .sidebar header svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.sidebar .label {
-    margin: var(--space-5) 0 var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge);
-    font-weight: bold; letter-spacing: .06em; text-transform: uppercase;
-}
+/* The heading of a group: of links, or of settings in a menu. */
+.sidebar .label, .plot-menu h3 { color: var(--muted); font-size: var(--small); font-weight: bold; letter-spacing: .06em; text-transform: uppercase; }
+
+.sidebar .label { margin: var(--space-5) 0 var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge); }
 
 .sidebar a {
     position: relative; justify-self: stretch; display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4); border-radius: 7px;

@@ -430,7 +430,7 @@ function PlotSettings({ part, shown, limits, change, pick, themed, face, painted
             <h3>Y axis</h3>
             <div className="row">
                 <span>Scale</span>
-                <div className="scale-choice">
+                <div className="strip">
                     {scaleButton("linear", "Linear")}
                     {scaleButton("log", "Log", canLog)}
                     {scaleButton("symlog", "Symlog")}

@@ -71,7 +71,7 @@ export function SaveMenu({ version, label, open, paper, shape, table, rows, draw
             <div className="save-figure">
             <div className="row">
                 <span>Format</span>
-                <div className="scale-choice">
+                <div className="strip">
                     {FORMATS.map((format) => (
                         <button type="button" key={format} aria-pressed={paper.format === format} onClick={() => change({ ...paper, format })}>{format.toUpperCase()}</button>
                     ))}
@@ -87,7 +87,7 @@ export function SaveMenu({ version, label, open, paper, shape, table, rows, draw
             {paper.format !== "csv" && <div className="save-options">
             <div className="row">
                 <span>Width</span>
-                <div className="scale-choice">
+                <div className="strip">
                     {WIDTHS.map((width) => (
                         <button type="button" key={width} aria-pressed={paper.width === width} onClick={() => change({ ...paper, width })}>
                             {width === 89 ? "1 column" : "2 columns"} ({width} mm)

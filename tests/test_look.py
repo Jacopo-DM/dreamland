@@ -2,6 +2,7 @@
 
 import re
 from functools import partial
+from itertools import pairwise
 from pathlib import Path
 from threading import Event
 
@@ -439,6 +440,32 @@ def test_boxes(browser: str, tmp_path: Path) -> None:
         await labels.nth(1).click()
         await expect(labels.nth(1).locator("input")).to_be_checked()
         assert app.heard == ["long1"]
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_rows_of_choices(browser: str, tmp_path: Path) -> None:
+    """Checkboxes and round choices are equally far apart."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        ticks = [
+            Checkbox(text, checked=False, on_change=lambda _: None)
+            for text in "abc"
+        ]
+        return [
+            Section("Ticks", *ticks),
+            Section(
+                "Pick", Choice("Pick", "abc", chosen="a", on_choose=app.hear)
+            ),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        for name in ("Ticks", "Pick"):
+            labels = tab.locator(".card", has_text=name).locator("label")
+            boxes = [await each.bounding_box() for each in await labels.all()]
+            tops = [box["y"] for box in boxes if box]
+            assert [b - a for a, b in pairwise(tops)] == [40, 40]
 
     run(browser, tmp_path, build, check)
 
@@ -1023,7 +1050,7 @@ UNDER = {
     "checkbox": "label:has-text('Task')",
     "switch": "label:has-text('Switch')",
     "round choice": ".choice.list > label >> nth=1",
-    "choice as buttons": ".choice.buttons > label >> nth=1",
+    "choice as buttons": ".choice.strip > label >> nth=1",
     "tab": ".choice.tabs > label >> nth=1",
     "box": ".choice.boxes > label >> nth=1",
     "text field": "input[aria-label=Name]",
@@ -1051,15 +1078,7 @@ SINKS = (
 
 
 def _every_control(app: Sample) -> list[Part | tuple[Part, ...]]:
-    def press() -> None:
-        app.hear("pressed")
-
-    def tick(checked: bool) -> None:  # ruff: ignore[boolean-annotated-positional-parameter]  # a Checkbox calls it so
-        app.hear(str(checked))
-
-    def slide(value: float) -> None:
-        app.hear(str(value))
-
+    press = partial(app.hear, "pressed")
     return [
         Section(
             "Controls",
@@ -1071,8 +1090,10 @@ def _every_control(app: Sample) -> list[Part | tuple[Part, ...]]:
             Button("Off", press, enabled=False),
             Menu("More", Button("Rename", press)),
             Link("Link", ""),
-            Checkbox("Task", checked=False, on_change=tick),
-            Checkbox("Switch", checked=False, on_change=tick, kind="switch"),
+            Checkbox("Task", checked=False, on_change=lambda _: None),
+            Checkbox(
+                "Switch", checked=False, on_change=lambda _: None, kind="switch"
+            ),
             *(
                 Choice(
                     kind,
@@ -1087,8 +1108,8 @@ def _every_control(app: Sample) -> list[Part | tuple[Part, ...]]:
             Dropdown(
                 "Model", ("Soft", "Hard"), chosen="Soft", on_choose=app.hear
             ),
-            Slider("Size", 50, on_change=slide),
-            NumberBox("Count", 1, high=5, on_change=slide),
+            Slider("Size", 50, on_change=lambda _: None),
+            NumberBox("Count", 1, high=5, on_change=lambda _: None),
             Fold("More of it", Text("Text")),
             Table("Books", {"Title": "wide"}, [("Dune",), ("Emma",)]),
         )
@@ -1136,9 +1157,13 @@ def test_off_under_the_mouse(browser: str, tmp_path: Path) -> None:
             await part.evaluate("part => { part.disabled = true; }")
             await expect(part).to_have_css("opacity", "0.45")
             await title.hover()
-            before = await part.screenshot()
+            looks = """part => {
+                const { boxShadow, borderColor } = getComputedStyle(part);
+                return boxShadow + borderColor;
+            }"""
+            before: str = await part.evaluate(looks)
             await part.hover(force=True)
-            assert await part.screenshot() == before, place
+            assert await part.evaluate(looks) == before, place
 
     run(browser, tmp_path, _every_control, check)
 

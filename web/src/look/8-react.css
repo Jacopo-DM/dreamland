@@ -2,7 +2,7 @@
 
 /* A touch screen keeps the last part that was tapped "under the mouse", so its parts do not light up. */
 @media (hover: hover) {
-    :is(button:not(.quiet, .delete, .remove, .twig, .line, .menu > *, .number-box *, .crop-frame *), select):enabled:hover:not(:active, [aria-disabled=true]) {
+    :is(button:not(.quiet, .delete, .remove, .twig, .line, .menu > *, .strip > *, .number-box *, .crop-frame *), select):enabled:hover:not(:active, [aria-disabled=true]) {
         box-shadow: var(--raised-small), var(--lit);
     }
 
@@ -27,9 +27,9 @@
 
     label:hover > input:is([type=checkbox], [type=radio]):enabled { border-color: var(--jewel-bright); box-shadow: var(--sunk), 0 0 14px var(--glow); }
 
-    .choice:is(.buttons, .tabs) > label:hover { color: var(--text); }
+    :is(.strip, .choice.tabs) > :hover:not(:disabled) { color: var(--text); }
 
-    .choice.buttons > label:hover:not(:active, :has(:checked)) { box-shadow: var(--lit); }
+    .strip > :hover:not(:disabled, :active, [aria-pressed=true], :has(:checked)) { box-shadow: var(--lit); }
 
     .choice.boxes > label:hover { border-color: transparent; box-shadow: var(--lit); }
 
@@ -50,7 +50,7 @@
 /* A pressed part sinks into the page. Buttons and dropdowns do so in 5-inputs.css. */
 label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var(--sunk); transform: scale(.92); }
 
-.choice:is(.buttons, .boxes) > label:active { background: var(--hollow); box-shadow: var(--sunk); }
+:is(.strip > :enabled, .strip > label, .choice.boxes > label):active { background: var(--hollow); box-shadow: var(--sunk); }
 
 .slider > input:active::-webkit-slider-thumb { box-shadow: var(--sunk), 0 0 14px var(--jewel-bright); }
 

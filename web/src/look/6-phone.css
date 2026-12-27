@@ -44,12 +44,11 @@
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
         padding-bottom: calc(var(--space) + var(--space-3));
-        background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
+        background: var(--fading-line);
     }
     main > header > form { flex: 1 1 100%; }
-    .choice > label, .choice:is(.list, .boxes) > label { min-width: var(--control); min-height: var(--control); justify-content: center; }
-    .choice.list > label { justify-content: start; }
-    .choice.boxes > label { justify-content: space-between; }
+    :is(.strip, .choice.tabs) > * { min-width: var(--control); min-height: var(--control); justify-content: center; }
+    .choice.boxes > label { min-height: var(--control); justify-content: space-between; }
     button.twig, .twig { min-height: var(--control); }
     details > summary { min-height: var(--control); }
     .number-box { max-width: calc(220px * var(--grow)); }
