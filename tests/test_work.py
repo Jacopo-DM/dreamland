@@ -3,7 +3,7 @@
 from pathlib import Path
 from threading import Event
 
-from browsers import blank_page, in_each_browser, serve, shared
+from browsers import TIMEOUT, blank_page, in_each_browser, serve, shared
 from playwright.async_api import Page as Tab
 from playwright.async_api import expect
 from sample import Sample, run
@@ -159,7 +159,9 @@ def test_in_the_page(browser: str, tmp_path: Path) -> None:
         async with blank_page(browser) as tab:
             await tab.goto(f"http://localhost:{port}")
             title = tab.get_by_role("heading", level=1)
-            await expect(title).to_have_text("0 added, 0 counted")
+            await expect(title).to_have_text(
+                "0 added, 0 counted", timeout=TIMEOUT
+            )
             await tab.evaluate(WATCH)
             await tab.get_by_role("button", name="Add").click()
             await expect(title).to_have_text("1 added, 0 counted")
