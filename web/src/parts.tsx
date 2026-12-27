@@ -260,6 +260,24 @@ function TableView({ part, send }: { part: Table; send: Send }) {
         if (document.activeElement?.matches("tr") && box.current.contains(document.activeElement)) row.focus();
     }, [chosen]);
 
+    // Marks the sides where more columns wait, which get a shadow.
+    useLayoutEffect(() => {
+        const table = box.current;
+        if (table === null) return;
+        const mark = () => {
+            table.toggleAttribute("data-before", table.scrollLeft > 1);
+            table.toggleAttribute("data-after", table.scrollLeft + table.clientWidth < table.scrollWidth - 1);
+        };
+        const watch = new ResizeObserver(mark);
+        watch.observe(table);
+        if (table.firstElementChild !== null) watch.observe(table.firstElementChild);
+        table.addEventListener("scroll", mark);
+        return () => {
+            watch.disconnect();
+            table.removeEventListener("scroll", mark);
+        };
+    }, []);
+
     const choosing = (index: number) => {
         if (on_choose === null || ids === null) return {};
         const choose = (id: string | undefined) => id !== undefined && id !== chosen && send(on_choose, id);

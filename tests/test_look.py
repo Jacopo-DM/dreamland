@@ -898,6 +898,33 @@ def test_folded_sidebar(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_shadow_of_a_wide_table(browser: str, tmp_path: Path) -> None:
+    """A table has a shadow at each side where more columns wait."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        names = [f"A long name for column {n}" for n in range(6)]
+        return [Table("Wide", names, [tuple(names)])]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(PHONE)
+        table = tab.get_by_role("group", name="Wide")
+        clear = "rgba(0, 0, 0, 0)"
+        for place, before, after in (
+            ("0", False, True),
+            ("50", True, True),
+            ("box.scrollWidth", True, False),
+        ):
+            await table.evaluate(f"box => box.scrollLeft = {place}")
+            for side, waits in (("before", before), ("after", after)):
+                marked = tab.locator(f".table[data-{side}]")
+                await expect(marked).to_have_count(int(waits))
+            shadow = await table.evaluate("x => getComputedStyle(x).boxShadow")
+            assert shadow.count(clear) == [before, after].count(False)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_folded_sidebar_of_an_installed_app(
     browser: str, tmp_path: Path
 ) -> None:

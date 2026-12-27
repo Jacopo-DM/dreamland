@@ -458,7 +458,12 @@ details > summary { padding: var(--space-1) 0; cursor: pointer; overflow-wrap: a
 /* A label of a few words, such as the title of a panel. */
 .label { margin: 0; color: var(--muted); font-size: var(--small); letter-spacing: .04em; overflow-wrap: anywhere; }
 
-.table { overflow-x: auto; }
+/* A shadow at each side where more columns wait, which TableView in parts.tsx marks. */
+.table { --edge-left: 0 0 transparent; --edge-right: 0 0 transparent; overflow-x: auto; box-shadow: inset var(--edge-left), inset var(--edge-right); }
+
+.table[data-before] { --edge-left: 18px 0 14px -12px var(--shadow); }
+
+.table[data-after] { --edge-right: -18px 0 14px -12px var(--shadow); }
 
 table { width: 100%; border-collapse: collapse; }
 
