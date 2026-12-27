@@ -14,7 +14,7 @@ from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
 from PIL import Image
 from playwright.async_api import Page as Tab
 from playwright.async_api import Request, Route, expect
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sample import Sample, run
 
 from dreamland import (
@@ -619,6 +619,71 @@ def test_crop_before_the_picture(browser: str, tmp_path: Path) -> None:
         assert app.heard == ["(50, 50, 200, 200)"]
 
     run(browser, tmp_path, build, check)
+
+
+@pytest.mark.parametrize("size", [(120, 90), (3000, 150), (90, 3000)])
+@in_each_browser
+def test_place_of_a_picture(
+    browser: str, tmp_path: Path, size: tuple[int, int]
+) -> None:
+    """The page keeps a place for a picture until it arrives."""
+    file = BytesIO()
+    Image.new("RGB", size, "teal").save(file, "PNG")
+    folder = tmp_path / "app"
+    folder.mkdir()
+    (folder / "a.png").write_bytes(file.getvalue())
+    crop = (0, 0, *size)
+
+    class Late(LocalApp):
+        @override
+        def page(self) -> Page:
+            return Page(
+                "Late",
+                Section("File", Picture("File", "a.png")),
+                Section("Bytes", Picture("Bytes", file.getvalue())),
+                Section(
+                    "Crop",
+                    CropBox(
+                        "Crop", "a.png", size=size, crop=crop, on_change=print
+                    ),
+                ),
+                Section("Missing", Picture("Missing", "none.png")),
+                Text("The end"),
+            )
+
+    async def heights(tab: Tab) -> list[float]:
+        found = await tab.get_by_role("img").evaluate_all(
+            "all => all.map(each => each.getBoundingClientRect().height)"
+        )
+        return TypeAdapter(list[float]).validate_python(found)
+
+    async def check() -> None:
+        here = asyncio.Event()
+
+        async def hold(route: Route) -> None:
+            await here.wait()
+            await route.continue_()
+
+        async with blank_page(browser) as tab:
+            await tab.route(re.compile(r"/held/|a.png"), hold)
+            await tab.goto(url)
+            await expect(tab.get_by_text("The end")).to_be_visible()
+            before = await heights(tab)
+            here.set()
+            pictures = tab.get_by_role("img")
+            for index in range(3):
+                picture = pictures.nth(index)
+                await picture.scroll_into_view_if_needed()
+                await expect(picture).to_have_js_property(
+                    "naturalWidth", size[0]
+                )
+            await expect(tab.locator(".waiting")).to_have_count(0)
+            after = await heights(tab)
+        assert min(after[:3]) > 0
+        assert before[:3] == pytest.approx(after[:3], abs=0.6)
+
+    with serve_app(Late(), tmp_path, tmp_path / "app.py") as url:
+        shared.run(check())
 
 
 @in_each_browser

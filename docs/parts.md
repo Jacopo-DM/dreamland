@@ -846,6 +846,9 @@ A picture.
     once, until they change.
 *   It keeps its shape and is never enlarged. It gets no wider than its
     place on the page, and a tall one gets lower than the window.
+*   The page keeps its place until it arrives, if it is a PNG, JPEG, GIF or
+    WebP in the app's own folder or in bytes. A file in the folder needs
+    an app whose Python runs on the computer.
 *   One of kind "small" is as large as others of its kind, as in a list.
     What does not fit is cut off.
 

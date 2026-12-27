@@ -1,17 +1,21 @@
 // A picture, from a file or from the bytes that Python holds.
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { acquire, ready, release } from "./held";
 import { Problem } from "./inputs";
 import { type Picture, source } from "./types";
 
-export function PictureView({ part: { label, file, kind } }: { part: Picture }) {
+export function PictureView({ part: { label, file, kind, place } }: { part: Picture }) {
     const key = typeof file === "string" ? null : file.held;
     // The old picture stays until the new one is here.
     const [shown, show] = useState(() => (key === null ? undefined : ready(key)));
     // The key of the bytes that did not come.
     const [failed, fail] = useState<string>();
+
+    // Until the first picture is here, or cannot be shown, its place has its size.
+    const [waiting, wait] = useState(true);
+    const kept = waiting && place !== null ? { "--wide": `${place[0]}px`, "--shape": place[0] / place[1] } as CSSProperties : undefined;
 
     // The key of the newest picture, and of the one on the screen, whose address must stay.
     const wanted = useRef<string | null>(null);
@@ -59,7 +63,9 @@ export function PictureView({ part: { label, file, kind } }: { part: Picture }) 
     return (
         <>
             <img
-                className={`picture ${kind}`} src={typeof file === "string" ? source(file) : shown} alt={label}
+                className={`picture ${kind}${kept === undefined ? "" : " waiting"}`} style={kept}
+                onLoad={() => wait(false)} onError={() => wait(false)}
+                src={typeof file === "string" ? source(file) : shown} alt={label}
                 loading="lazy" decoding="async" referrerPolicy="no-referrer"
             />
             {key !== null && key === failed && <Problem text={`${label} cannot be shown.`} onDismiss={() => fail(undefined)} />}

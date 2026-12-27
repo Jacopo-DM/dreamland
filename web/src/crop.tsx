@@ -148,7 +148,7 @@ export function CropBoxView({ part, send }: { part: CropBox; send: Send }) {
         // When the app moves the frame away from under a held mouse, the browser would drag the picture itself.
         // WebKit on Linux even crashes then.
         <div className="crop-box" ref={area} role="group" aria-label={label} onDragStart={(event) => event.preventDefault()}>
-            <PictureView part={{ part: "picture", label, file, kind: "normal" }} />
+            <PictureView part={{ part: "picture", label, file, kind: "normal", place: part.place }} />
             <div
                 className="crop-frame"
                 style={{

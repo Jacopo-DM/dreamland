@@ -3,7 +3,7 @@
 import logging
 import sys
 from collections.abc import Buffer, Mapping
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from threading import Condition
 from threading import Event as ThreadEvent
 from time import monotonic
@@ -86,6 +86,8 @@ class LocalSession(Session):
         self._local = app
         self._changed = Condition(host.lock)
         self._file = file
+        # The files that the page may show, once a server serves them.
+        self.folder: Path | None = None
         self._run = uuid4().hex
         self._number = 0
         self._last = ""
@@ -123,6 +125,27 @@ class LocalSession(Session):
     def files(self) -> Mapping[str, Path]:
         """The files from elsewhere that its page may show now."""
         return self._local.more_files
+
+    def find(self, file: str) -> Path | None:
+        """Say where a file of the app is.
+
+        Parameters
+        ----------
+        file : str
+            Its path in the app's own folder, as in `Picture`.
+
+        Returns
+        -------
+        Path | None
+            Where it is, or None if it is not a file of the app.
+        """
+        more = self.files.get(file)
+        if more is not None:
+            return more
+        parts = PurePosixPath(file)
+        if self.folder is None or parts.is_absolute() or ".." in parts.parts:
+            return None
+        return self.folder / parts
 
     @override
     def held(self, key: str) -> bytes:
@@ -179,7 +202,7 @@ class LocalSession(Session):
         return "" if self._number == seen else f"{self._last}\n"
 
     def _draw(self, made: _Made, *, accepted: bool) -> str:
-        drawing = Drawing(self._drawing.files)
+        drawing = Drawing(self._drawing.files, self.find)
         reply = LocalReply(
             page=made.page,
             pages=made.pages,

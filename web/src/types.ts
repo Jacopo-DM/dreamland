@@ -360,19 +360,21 @@ export interface Picture {
     label: string;
     file: string | Held;
     kind: "normal" | "small";
+    /** The size of the file's picture in pixels, if Python could read it. */
+    place: [width: number, height: number] | null;
 }
 
 /** In pixels of the whole picture. */
 export type Edges = [left: number, top: number, right: number, bottom: number];
 
-export interface CropBox extends Pick<Picture, "label" | "file"> {
+export interface CropBox extends Pick<Picture, "label" | "file" | "place"> {
     part: "crop_box";
     size: [width: number, height: number];
     crop: Edges;
     on_change: number;
 }
 
-export interface PaintBox extends Pick<Picture, "label" | "file"> {
+export interface PaintBox extends Pick<Picture, "label" | "file" | "place"> {
     part: "paint_box";
     size: [width: number, height: number];
     /** A byte for each pixel, row by row: 0 without paint, or which of `colours` it has, counted from 1. */

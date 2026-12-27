@@ -359,6 +359,14 @@ The page fetches the pictures of one `Picture` one at a time, and then the newes
 
 An app that makes such pictures has little time for each. Writing that PNG took 41 to 51 milliseconds with Pillow, which is most of the 50 there are. `examples/film.py` writes a JPEG.
 
+### The Place of a Picture
+
+What stands below a picture would jump down when the picture arrives. So Python reads the width and the height from the first bytes of the file (`src/dreamland/shapes.py`), and the page keeps a place of that size until the picture is here or cannot be shown. After that, the picture sets its own size. A photo whose notes say that the camera was held on its side has its sides swapped, as in the browser.
+
+The page keeps no place for a picture from the web, for a file of another kind, such as SVG, and for a file in the folder of an app whose Python runs in the page, because Python cannot read that folder there. A small `Picture` always has the same size and needs none.
+
+The size is a guess that only the waiting page uses, so a wrong one does no harm. dreamland has no library that reads pictures, and Pillow would be a large one to add for this.
+
 ### Mistakes in an app's code during an install
 
 `dreamland install` runs the app on the Mac to get its title. If the app's code has a mistake, the command shows
@@ -742,6 +750,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 | 2026-12-27 | ui-design-pass, G16T6 | Every screen with a line chart. Its letters are 12 pixels high in every window. Before, they grew with the chart, from about 9 pixels in `look-dark-375` to about 14 in `look-ivory-1920`. A mark under the chart that would touch the one before is left out. Accessibility mistakes in `look`, `progress` and `gallery-numbers`: 0 before and after. Pictures: `~/.cache/dreamland/screens/g16t5` and `g16t8`. |
 | 2026-12-27 | ui-design-pass, G16T8 | Tables that are wider than their card have a shadow at each side where more columns wait. On the pictures: `progress` and `look` at 375 pixels. Accessibility mistakes 0 before and after. Pictures: `~/.cache/dreamland/screens/g16t5` and `g16t8`. |
 | 2026-12-27 | ui-design-pass, G16T9 | In the folded sidebar, links without a picture that start with the same letter show a second one, the first in which they differ, so `reading_list` and `recipe_book` are "ra" and "rc". Only `progress` has such links. Accessibility mistakes 0 before and after. Pictures: `~/.cache/dreamland/screens/g16t5` and `g16t8`. |
+| 2026-12-27 | ui-design-pass, G16T7 | The page keeps a place for a picture until it arrives, also in a `CropBox` and a `PaintBox`. Largest layout shift: `gallery-files` 0.44 before, 0 after, and `states-pictures` 0.64 before, 0 after. Accessibility mistakes 0 before and after. Once loaded, the pictures look the same. Pictures: `~/.cache/dreamland/screens/baseline` and `g16t7`. |
 
 ## Gotchas
 

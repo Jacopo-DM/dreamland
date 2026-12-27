@@ -8,6 +8,7 @@ from pydantic import StringConstraints
 from dreamland.parts.base import (
     Content,
     File,
+    Measured,
     OnEdges,
     OnPaint,
     OnText,
@@ -27,6 +28,9 @@ class Picture(Part):
         once, until they change.
     *   It keeps its shape and is never enlarged. It gets no wider than its
         place on the page, and a tall one gets lower than the window.
+    *   The page keeps its place until it arrives, if it is a PNG, JPEG, GIF or
+        WebP in the app's own folder or in bytes. A file in the folder needs
+        an app whose Python runs on the computer.
     *   One of kind "small" is as large as others of its kind, as in a list.
         What does not fit is cut off.
     """
@@ -35,6 +39,9 @@ class Picture(Part):
     label: str
     file: File | Content
     kind: Literal["normal", "small"]
+    # So that the page can keep its place. A small one has the same size as the
+    # others.
+    place: Measured
 
     def __init__(
         self,
@@ -43,7 +50,8 @@ class Picture(Part):
         *,
         kind: Literal["normal", "small"] = "normal",
     ) -> None:
-        super().__init__(label=label, file=file, kind=kind)
+        place = None if kind == "small" else file
+        super().__init__(label=label, file=file, kind=kind, place=place)
 
 
 class CropBox(Part):
@@ -65,6 +73,7 @@ class CropBox(Part):
     part: Literal["crop_box"] = "crop_box"
     label: str
     file: File | Content
+    place: Measured
     size: tuple[int, int]
     crop: tuple[int, int, int, int]
     on_change: OnEdges
@@ -84,7 +93,12 @@ class CropBox(Part):
             message = f"The crop box {label!r} of {size} cannot show {crop}"
             raise ValueError(message)
         super().__init__(
-            label=label, file=file, size=size, crop=crop, on_change=on_change
+            label=label,
+            file=file,
+            place=file,
+            size=size,
+            crop=crop,
+            on_change=on_change,
         )
 
 
@@ -111,6 +125,7 @@ class PaintBox(Part):
     part: Literal["paint_box"] = "paint_box"
     label: str
     file: File | Content
+    place: Measured
     size: tuple[int, int]
     paint: Content
     colours: tuple[_Colour, ...]
@@ -150,6 +165,7 @@ class PaintBox(Part):
         super().__init__(
             label=label,
             file=file,
+            place=file,
             size=size,
             paint=check(paint or bytes(width * height)),
             colours=colours,

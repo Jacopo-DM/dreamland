@@ -262,6 +262,8 @@ def for_app(
     except BaseException:
         web.server_close()
         raise
+    if isinstance(app, LocalSession):
+        app.folder = folder / FILES.strip("/")
     web.use(partial(_AppHandler, app, directory=str(folder)))
     return web
 

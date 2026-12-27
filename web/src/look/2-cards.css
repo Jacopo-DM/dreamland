@@ -154,9 +154,12 @@ pre .number { display: inline; color: var(--warning); }
 .picture { display: block; max-width: 100%; border-radius: var(--corner); color: var(--muted); }
 
 /* A tall one fits below the page's title, or into the window over the page. */
-.picture.normal { max-height: max(160px, 100dvh - 190px * var(--grow)); }
+.picture.normal { --most: max(160px, 100dvh - 190px * var(--grow)); max-height: var(--most); }
 
-.over .picture.normal { max-height: max(160px, 76vh - 190px * var(--grow)); }
+.over .picture.normal { --most: max(160px, 76vh - 190px * var(--grow)); }
+
+/* As large as the picture will be, so that nothing jumps when it arrives. */
+.picture.waiting { width: min(100%, var(--wide), var(--most) * var(--shape)); aspect-ratio: var(--shape); }
 
 .picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: var(--small); }
 
@@ -164,6 +167,11 @@ pre .number { display: inline; color: var(--warning); }
 .crop-box, .paint-box { position: relative; justify-self: start; width: fit-content; max-width: 100%; overflow: hidden; border-radius: var(--corner); }
 
 .crop-box > .picture, .paint-box > .picture { border-radius: 0; user-select: none; }
+
+/* Until the picture is here, the box is wider than it, so the frame and the paint would be in the wrong place. */
+:is(.crop-box, .paint-box):has(> .waiting) { width: 100%; }
+
+.waiting ~ :is(.crop-frame, canvas) { opacity: 0; }
 
 /* The picture stays visible through the paint. */
 .paint-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .55; cursor: crosshair; touch-action: none; }

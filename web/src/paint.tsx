@@ -149,7 +149,7 @@ export function PaintBoxView({ part, send }: { part: PaintBox; send: Send }) {
     return (
         // The browser must not drag the picture itself: CropBoxView says why.
         <div className="paint-box" role="group" aria-label={label} onDragStart={(event) => event.preventDefault()}>
-            <PictureView part={{ part: "picture", label, file, kind: "normal" }} />
+            <PictureView part={{ part: "picture", label, file, kind: "normal", place: part.place }} />
             <canvas
                 ref={canvas} width={width} height={height} aria-hidden="true"
                 onPointerDown={(event) => {

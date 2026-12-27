@@ -6,13 +6,13 @@ import re
 import socket
 import stat
 import time
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from typing import override
+from typing import ClassVar, override
 
 import pytest
 from browsers import POLL, blank_page, in_each_browser, serve_app, shared
@@ -46,7 +46,7 @@ def shout(word: str) -> str:
 """
 
 APP = """
-from typing import override
+from typing import ClassVar, override
 
 from pytest_words import shout
 
@@ -556,6 +556,22 @@ def test_held_bytes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert request("POST", "/reply", b"")[0] == OK
         assert request("GET", key(first), b"")[0] == MISSING
         assert request("GET", "/held/none", b"")[0] == MISSING
+
+
+def test_find(tmp_path: Path) -> None:
+    """The app reads the size of its own files only."""
+
+    class Other(Holder):
+        more_files: ClassVar[Mapping[str, Path]] = {"b.png": tmp_path / "b"}
+
+    running = local.LocalSession(Other(), None)
+    # Nothing serves its files yet.
+    assert running.find("a.png") is None
+    running.folder = tmp_path / "files"
+    assert running.find("in/a.png") == tmp_path / "files" / "in" / "a.png"
+    assert running.find("b.png") == tmp_path / "b"
+    for outside in ("../a.png", "in/../../a.png", "/a.png"):
+        assert running.find(outside) is None
 
 
 def test_held_while_it_changes(monkeypatch: pytest.MonkeyPatch) -> None:

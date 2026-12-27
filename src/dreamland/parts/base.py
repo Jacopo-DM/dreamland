@@ -1,6 +1,8 @@
 """What all parts are made of."""
 
 from collections.abc import Callable, Iterable, Mapping
+from io import BytesIO
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -14,6 +16,7 @@ from pydantic import (
 )
 
 from dreamland.model import Model
+from dreamland.shapes import Size, read_size
 
 # What a part calls when the user does something: a text, and the bytes of the
 # file that the user picked, which are empty for all but an OpenPictureButton.
@@ -27,12 +30,19 @@ class Drawing:
     page, and `files` gets the bytes that the page shows or saves, each under
     the key that the JSON holds in their place. Bytes that equal ones of the
     drawing before keep their key, so the web page need not get them again.
+    `find` says where a file of the app's own folder is, or None if Python
+    cannot read it, as when it runs in the page.
     """
 
-    def __init__(self, before: Mapping[bytes, str] | None = None) -> None:
+    def __init__(
+        self,
+        before: Mapping[bytes, str] | None = None,
+        find: Callable[[str], Path | None] = lambda _: None,
+    ) -> None:
         self.calls: list[Call] = []
         self.files: dict[bytes, str] = {}
         self._before = before or {}
+        self._find = find
 
     def number(self, call: Call) -> int:
         """Keep a function, and give its number.
@@ -68,6 +78,31 @@ class Drawing:
         if content not in self.files:
             self.files[content] = self._before.get(content) or uuid4().hex
         return self.files[content]
+
+    def size(self, file: str | bytes) -> Size | None:
+        """Read the size of a picture.
+
+        Parameters
+        ----------
+        file : str | bytes
+            The bytes of the picture, or its path in the app's own folder.
+
+        Returns
+        -------
+        Size | None
+            Its width and height, or None if they cannot be read.
+        """
+        if isinstance(file, bytes):
+            return read_size(BytesIO(file))
+        path = self._find(file)
+        if path is None or not path.is_file():
+            return None
+        try:
+            with path.open("rb") as opened:
+                return read_size(opened)
+        except OSError:
+            # The page says that it cannot show the picture.
+            return None
 
 
 class Held(Model):
@@ -126,6 +161,12 @@ def _hold(content: bytes, info: SerializationInfo[Drawing]) -> Held:
     return Held(held=info.context.key(content))
 
 
+def _measure(
+    file: str | bytes | None, info: SerializationInfo[Drawing]
+) -> Size | None:
+    return None if file is None else info.context.size(file)
+
+
 type OnPress = Annotated[Callable[[], None], PlainSerializer(_number_press)]
 
 type OnText = Annotated[Callable[[str], None], PlainSerializer(_number)]
@@ -151,6 +192,9 @@ type OnPaint = Annotated[
 # The bytes of a file, which the JSON of the page does not hold. Strict, or a
 # wrong path, which is a text, would count as bytes.
 type Content = Annotated[bytes, Strict(), PlainSerializer(_hold)]
+
+# A picture, of which the JSON of the page holds the width and the height.
+type Measured = Annotated[str | bytes | None, PlainSerializer(_measure)]
 
 # Such as "e", "Delete", "Mod+k" and "Shift+Mod+z".
 type Key = Annotated[
