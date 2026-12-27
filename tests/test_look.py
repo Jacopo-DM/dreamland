@@ -934,6 +934,12 @@ def test_same_letter(browser: str, tmp_path: Path) -> None:
         "Reading": "R",
         "Same": "Sa",
         "same": "sa",
+        "Letters": "Le",
+        "Labels": "La",
+        "Lists": "Li",
+        "Cats": "Ca",
+        "Coats": "Co",
+        "Cots": "Ct",
     }
 
     def pages(_: Sample) -> dict[str, Page]:

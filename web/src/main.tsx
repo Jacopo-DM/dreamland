@@ -8,6 +8,7 @@ import { MessageView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { openStore, type Store } from "./store";
 import { address, type Message, type Page, type Send } from "./types";
+import { release } from "./work";
 
 /** `View` in session.py. */
 interface View {
@@ -100,6 +101,8 @@ function show(view: View, send: Send, notice?: ReactNode) {
 function run(session: Session, store: Store, saved: string | undefined) {
     // It never waits, so a press is done before the next one arrives.
     const send: Send = async (call, text = "", around = (_, draw) => draw(), content) => {
+        // A press that waits belongs to the page as it is now. Not every call comes from an event that work.ts hears, such as that of a picked file.
+        release();
         let accepted = false;
         try {
             around("answer", () => {

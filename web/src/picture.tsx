@@ -38,6 +38,7 @@ export function PictureView({ part: { label, file, kind, place } }: { part: Pict
                     release(next);
                     if (wanted.current !== next) continue;
                     fail(next);
+                    wait(false);
                     break;
                 }
             }

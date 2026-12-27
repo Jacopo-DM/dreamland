@@ -20,6 +20,7 @@ _FRAMES = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
 # How many bytes it takes there.
 _SIDES = 4
 _NOTES = 0xE1
+_EXIF = b"Exif\0\0"
 # A camera writes about ten blocks before the size. A damaged file could hold
 # millions, and the page would wait for all of them.
 _MOST_BLOCKS = 200
@@ -82,7 +83,7 @@ def _of_webp(head: bytes) -> Size | None:
 
 
 def _of_jpeg(file: BinaryIO) -> Size | None:
-    turned = False
+    turned: bool | None = None
     for _ in range(_MOST_BLOCKS):
         mark, kind = file.read(1), _big(file.read(1))
         # With its own two bytes. A file that has ended gives 0.
@@ -98,20 +99,22 @@ def _of_jpeg(file: BinaryIO) -> Size | None:
             high, wide = _big(sides[:2]), _big(sides[2:])
             return (high, wide) if turned else (wide, high)
         if kind == _NOTES:
-            turned = turned or _is_turned(file.read(length))
+            notes = file.read(length)
+            # Only the first ones count.
+            if turned is None and notes.startswith(_EXIF):
+                turned = _is_turned(notes[len(_EXIF) :])
         else:
             file.seek(length, 1)
     return None
 
 
-def _is_turned(notes: bytes) -> bool:
-    if not notes.startswith(b"Exif\0\0"):
-        return False
-    tiff = notes[6:]
+def _is_turned(tiff: bytes) -> bool:
     read = _little if tiff.startswith(b"II") else _big
     first = read(tiff[4:8])
     count = read(tiff[first : first + 2])
-    for place in range(first + 2, first + 2 + 12 * count, 12):
+    # A damaged file may count more notes than it has.
+    end = min(first + 2 + 12 * count, len(tiff))
+    for place in range(first + 2, end, 12):
         entry = tiff[place : place + 12]
         if read(entry[:2]) == _TURN:
             return read(entry[8:10]) in _ON_ITS_SIDE

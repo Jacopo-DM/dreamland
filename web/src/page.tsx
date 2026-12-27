@@ -136,15 +136,18 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
         };
     }, [narrow, open, inert]);
 
-    // What a folded link without a picture shows: its first letter. Links that start with the same one add the first letter in which they differ.
+    // What a folded link without a picture shows: its first letter. Links that start with the same one add the first letter in which they differ, or another one if a link before them shows the same two.
     const plain = [links, ...groups.map((group) => group.links)].flat().filter(({ icon, picture }) => icon === null && picture === null);
     const letter = ({ text }: Link, at: number) => [...text][at]?.toLowerCase();
-    const short = (link: Link) => {
-        const letters = [...link.text];
+    const shorts = new Map<Link, string>();
+    for (const link of plain) {
+        const [first = "", ...rest] = [...link.text];
         const alike = plain.filter((other) => other !== link && letter(other, 0) === letter(link, 0));
-        const own = letters.findIndex((each, at) => at > 0 && each.trim() !== "" && alike.every((other) => letter(other, at) !== each.toLowerCase()));
-        return `${letters[0] ?? ""}${alike.length > 0 ? letters[own] ?? letters[1] ?? "" : ""}`;
-    };
+        const own = rest.find((each, at) => each.trim() !== "" && alike.every((other) => letter(other, at + 1) !== each.toLowerCase()));
+        const pairs = [own, ...rest.filter((each) => each.trim() !== "")].flatMap((each) => each === undefined ? [] : [first + each]);
+        const taken = [...shorts.values()];
+        shorts.set(link, alike.length === 0 ? first : pairs.find((pair) => !taken.includes(pair)) ?? pairs[0] ?? first);
+    }
 
     const view = (link: Link, index: number) => {
         const { text, page, note, mark, icon, picture } = link;
@@ -155,7 +158,7 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
                 aria-current={(lit === null ? location.hash === href : page === lit) ? "page" : undefined}
             >
                 <LinkPicture icon={icon} picture={picture} />
-                {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{short(link)}</span>}
+                {folded && icon === null && picture === null && <span className="letter" aria-hidden="true">{shorts.get(link)}</span>}
                 <span className="words">{text}</span>
                 {note !== "" && <span className={note.length > SHORT_NOTE ? "count long" : "count"}>{note}</span>}
                 {mark !== null && <span className="count marked"><MarkView mark={mark} /></span>}

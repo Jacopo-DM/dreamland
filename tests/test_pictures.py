@@ -740,6 +740,24 @@ def test_crop_of_missing_picture(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+@in_each_browser
+def test_place_of_missing_bytes(browser: str, tmp_path: Path) -> None:
+    """The page keeps no place for a picture whose bytes do not come."""
+    file = BytesIO()
+    Image.new("RGB", (300, 200)).save(file, "PNG")
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Picture("Cats", file.getvalue())]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.route("**/held/**", lambda route: route.abort())
+        await tab.reload()
+        await expect(tab.get_by_role("alert")).to_be_visible()
+        await expect(tab.locator(".waiting")).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
 @pytest.mark.parametrize(
     "crop",
     [(-1, 0, 5, 5), (0, 0, 11, 5), (5, 0, 5, 5), (0, 6, 5, 5), (0, 0, 5, 9)],

@@ -92,7 +92,7 @@ export function nameOf(part: Part): string {
 }
 
 function ButtonView({ part, send }: { part: Button; send: Send }) {
-    const [works, press] = useWork(() => send(part.on_press));
+    const [works, press] = useWork(part.text, () => send(part.on_press));
     return (
         <button
             type="button"

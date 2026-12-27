@@ -2,9 +2,10 @@
 
 from io import BytesIO
 from pathlib import Path
+from time import process_time as time
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image, ImageOps
 
@@ -88,6 +89,9 @@ def test_cut_off(kind: str) -> None:
     ]),
     rest=st.binary(max_size=200),
 )
+@example(start=b"", rest=bytes(40))
+# A WebP of a kind that does not exist.
+@example(start=b"RIFF\0\0\0\0WEBP", rest=b"VP8?" + bytes(20))
 def test_damaged(start: bytes, rest: bytes) -> None:
     """No file raises an error, and no size has a side of 0."""
     size = read_size(BytesIO(start + rest))
@@ -103,6 +107,21 @@ def test_endless_photo() -> None:
     assert file.tell() < len(blocks)
 
 
+def test_many_turns() -> None:
+    """Only the first notes of a photo count, up to their end."""
+    # They say that there are 65535 of them, but hold none.
+    notes = b"\xff\xe1\0\x12Exif\0\0MM\0*\0\0\0\x08\xff\xff"
+    exif = Image.Exif()
+    exif[ORIENTATION] = 6
+    file = BytesIO()
+    Image.new("RGB", SIZE).save(file, "JPEG", exif=exif)
+    turned = file.getvalue()
+    start = time()
+    whole = turned[:2] + notes * 150 + turned[2:]
+    assert read_size(BytesIO(whole)) == SIZE
+    assert time() - start < 1
+
+
 def test_file(tmp_path: Path) -> None:
     """A file that is missing or not a file has no size."""
     (tmp_path / "a.png").write_bytes(save("png"))
@@ -110,7 +129,9 @@ def test_file(tmp_path: Path) -> None:
     (tmp_path / "closed.png").chmod(0)
     drawing = Drawing(find=lambda name: tmp_path / name)
     assert drawing.size("a.png") == SIZE
-    for name in ("none.png", ".", "closed.png"):
+    # Longer than a path may be on a Mac and on Linux.
+    long = f"https://localhost/{'a' * 5000}.png"
+    for name in ("none.png", ".", "closed.png", "a" * 300, long):
         assert drawing.size(name) is None
     # As in an app whose Python runs in the page.
     assert Drawing().size("a.png") is None

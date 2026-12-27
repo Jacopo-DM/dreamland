@@ -95,9 +95,12 @@ class Drawing:
         if isinstance(file, bytes):
             return read_size(BytesIO(file))
         path = self._find(file)
-        if path is None or not path.is_file():
+        if path is None:
             return None
         try:
+            # Raises OSError too, as for a very long web address.
+            if not path.is_file():
+                return None
             with path.open("rb") as opened:
                 return read_size(opened)
         except OSError:

@@ -31,16 +31,20 @@ for (const event of ["pointerdown", "click", "keydown", "beforeinput", "input", 
     addEventListener(event, release, true);
 }
 
-/** Returns whether what `press` started still runs, and `press`, which starts `act`. */
-export function useWork(act: () => Promise<unknown>): [boolean, () => void] {
-    const [count, setCount] = useState(0);
+/**
+ * Returns whether what `press` started still runs, and `press`, which starts `act`.
+ * `name` is what the button says, because on a newer page another button may have taken its place.
+ */
+export function useWork(name: string, act: () => Promise<unknown>): [boolean, () => void] {
+    // The names of the presses that still run.
+    const [running, setRunning] = useState<string[]>([]);
 
     function press() {
-        const run = () => void act().finally(() => setCount((old) => old - 1));
-        setCount((old) => old + 1);
+        const run = () => void act().finally(() => setRunning((old) => old.filter((_, index) => index !== old.indexOf(name))));
+        setRunning((old) => [...old, name]);
         if (document.documentElement.dataset["python"] === "computer") run();
         else afterDrawing(run);
     }
 
-    return [count > 0, press];
+    return [running.includes(name), press];
 }

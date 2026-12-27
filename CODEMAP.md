@@ -12,8 +12,8 @@ computer, and the page sends it what the user does.
 | `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 166 |
 | `formats.py` | `clock(time, now)`, `duration(seconds)` and `plural(count, noun, many)`, the texts of a time, a length of time and a count, the same in every app | nothing | 76 |
 | `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
-| `shapes.py` | `read_size(file)`, the width and height of a PNG, JPEG, GIF or WebP picture, from the first bytes of its file, or None | nothing | 118 |
-| `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Drawing`, which keeps the functions that a page can call and the bytes that its JSON leaves out. The table below has its files | `model`, `shapes` | 2137 |
+| `shapes.py` | `read_size(file)`, the width and height of a PNG, JPEG, GIF or WebP picture, from the first bytes of its file, or None | nothing | 121 |
+| `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Drawing`, which keeps the functions that a page can call and the bytes that its JSON leaves out. The table below has its files | `model`, `shapes` | 2140 |
 | `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()`, `in_background()`, `every()` and `redraw()` for work that changes the page by itself, `end_program()`, which ends the program that serves it, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code. For dreamland itself it has `host_of(app)`, which gives the `Host` of a `LocalApp`: its lock, its open tabs and its background work | `parts` | 415 |
 | `session.py` | `find(module_name)`, which finds the app in a module, `read(app, saved)`, which makes it with its saved data, `start(module_name, saved)`, which starts it, and `Session`, what the web page calls: it sends an `Event`, with the bytes of a picked file, gets a `Reply`, and asks with `held(key)` for the bytes of a page | `app`, `model`, `parts` | 260 |
 | `pyodide.py` | `fetch(folder)`, which downloads Pyodide, and `VERSION` | `model` | 83 |
@@ -39,7 +39,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | File in `parts/` | Holds | Uses | Lines |
 | --- | --- | --- | --- |
 | `__init__.py` | the list of all that other modules use | the others | 134 |
-| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key`, `File` and `Content` (the bytes of a file), `Drawing` and `Held`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None, and `Measured`, a picture of which the JSON holds the size | `model`, `shapes` | 271 |
+| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key`, `File` and `Content` (the bytes of a file), `Drawing` and `Held`, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None, and `Measured`, a picture of which the JSON holds the size | `model`, `shapes` | 274 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `OpenPictureButton`, `Menu` and `Link`, and the type `Icon` | `base`, `texts` | 199 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider`, `NumberBox` and `Field` | `base` | 280 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 143 |
@@ -51,14 +51,14 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 
 ## The parts on screen, `web/src/` (TypeScript)
 
-- `main.tsx` (259 lines) is the entry point. It starts Python and draws the page, or the error. It
+- `main.tsx` (262 lines) is the entry point. It starts Python and draws the page, or the error. It
   shows what another tab saves.
 - `store.ts` (139 lines) has `readLook` and `writeLook`, which keep the look that the user chose, `readSize` and `writeSize`, which keep the size of the text, `readWidth` and `writeWidth`, which keep the width of the page in percent of the width that dreamland gives it, `subscribeLook`, which tells when any of them changes, `readFolded` and `writeFolded`, which keep whether the sidebar is folded, and `openStore(app)`, which keeps the app's data. In a browser this is the browser's storage, under `dreamland:` and
   the name of the app's file. In an installed app, the page asks `Shell.swift` to load and save.
 - `python.ts` (74 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (74 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, `fetchHeld(key)`, which gets the bytes of a page from it, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
-- `page.tsx` (334 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
+- `page.tsx` (337 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (111 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the size of the text and the width of the page, each drawn by the file's own `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (445 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `frame.tsx`, `inputs.tsx`, `paint.tsx`, `picture.tsx`, `plot.tsx`, `types.ts` and `work.ts`.
@@ -71,11 +71,11 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `held.ts` (56 lines) gets the bytes that a page holds only the key of, from whichever Python runs the app, and keeps their `blob:` addresses while something shows them. It uses nothing else.
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
-- `picture.tsx` (74 lines) has `PictureView`, a `Picture` from a file or from bytes, whose place the page keeps until it is here. It uses `held.ts`, `inputs.tsx` and `types.ts`.
+- `picture.tsx` (75 lines) has `PictureView`, a `Picture` from a file or from bytes, whose place the page keeps until it is here. It uses `held.ts`, `inputs.tsx` and `types.ts`.
 - `crop.tsx` (169 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
 - `paint.tsx` (186 lines) has `PaintBoxView`, a picture that the user paints on. It keeps the paint as a byte for each pixel and draws it on a canvas over the picture. It uses `held.ts`, `inputs.tsx`, `picture.tsx` and `types.ts`.
 - `keys.ts` (90 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts` and `work.ts`.
-- `work.ts` (46 lines) has `useWork(act)`, which says whether the function of a button still runs, and `release()`, which starts a press that waits until its button is drawn. It uses nothing.
+- `work.ts` (50 lines) has `useWork(act)`, which says whether the function of a button still runs, and `release()`, which starts a press that waits until its button is drawn. It uses nothing.
 - `types.ts` (446 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
 - `look/` is the look, in eight files with 1325 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone), `7-light.css` (what differs in the light looks) and `8-react.css` (how a part reacts to the mouse, to a press and to being turned off).
 - `main.tsx` uses `computer.ts`, `held.ts`, `page.tsx`, `python.ts`, `store.ts` and `types.ts`.
