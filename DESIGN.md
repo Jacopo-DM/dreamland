@@ -511,7 +511,7 @@ Every app that is built with dreamland should follow these rules, which the user
 
 Sizes follow one scale, because uneven borders and gaps are easy to notice. A line is 1px, a
 large card's outline 2px, and a stripe or marker 3px. A card has 20px of padding and 12px between
-its parts. Cards are 32px apart on the Mac and 20px apart on the iPhone.
+its parts. Cards are 32px apart on the Mac and 24px apart on the iPhone.
 
 These rules hold too: no green tint, not too dark, not one
 colour only, no colour spots in the background, strong contrast, and some 3D effects
@@ -626,14 +626,14 @@ How the parts follow the look:
 
 ### States and Sizes of the Parts
 
-The user chose this on 2026-12-27, out of three styles, which Claude drew on a copy of the page of `examples/look.py`. Look 237 keeps its colours, fonts, outlines and raised cards. What changes is how a part reacts, and which sizes the CSS may use. The code does not do this yet: goal G16 in PLAN.md builds it. The user also wants a button to show that its function still runs (G16T10).
+The user chose this on 2026-12-27, out of three styles, which Claude drew on a copy of the page of `examples/look.py`. Look 237 keeps its colours, fonts, outlines and raised cards. What changes is how a part reacts, and which sizes the CSS may use. The sizes are in the code (G16T1), and goal G16 in PLAN.md builds the rest. The user also wants a button to show that its function still runs (G16T10).
 
 Under the mouse, the edge of a button, dropdown, field, checkbox or table row lights up, as in the Mac app Raycast. The light has the card's accent colour, but the light of a main button is always purple. A delete button and a field with invalid input light up in the colour of errors. The change takes 0.1 seconds, and none at all if the user's device asks for less motion. A pressed part sinks into the page, as buttons already did. A part that is turned off has an opacity of 45%, fields and checkboxes included. The outline of the part with the keyboard focus is 2px wide and 2px away from the part, so that it never touches letters.
 
-The CSS takes its sizes from these values, each a CSS variable:
+The CSS takes its sizes from these values, each a CSS variable in `web/src/look/1-page.css` (`--space-1` to `--space-6`, and `--small`, `--text-size`, `--large`, `--title` and `--page-title`):
 
-- Space: 4px inside a group, 8px between small parts, such as two badges, 12px between the parts of a card, 16px at the sides of a button's text, 24px at the edge of the page and 32px between cards. The padding of a card stays 20px, because the theme in `theme.py` sets it.
-- Font sizes, when the user has the text size at 14: 12px for labels, the headings of a table and the letters in a chart, 14px for text and buttons, 16px for the letters in the folded sidebar, 18px for the title of a card, and 28px for the title of a page and the number in a number card.
+- Space: 4px inside a group, 8px between small parts, such as two badges, 12px between the parts of a card, 16px at the sides of a button's text, 24px at the edge of the page and between cards on the iPhone, and 32px between cards on the Mac. The padding of a card stays 20px, because the theme in `theme.py` sets it.
+- Font sizes, when the user has the text size at 14: 12px for labels, the headings of a table and the letters in a chart, 14px for text, buttons and the small headings inside a card, 16px for the letters in the folded sidebar, 18px for the title of a card, and 28px for the title of a page and the number in a number card.
 - Corners: 4px for buttons and fields (`--corner`) and 9px for cards (`--card-corner`), both from `theme.py`.
 
 These are the sizes with normal spacing. The menu at the top right gets a choice of compact, normal and roomy spacing (G0T95), with rows of a table 32, 39 or 44px high. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. With compact, the padding of a card is 16px, the space between its parts 8px, the space between cards 24px and a button 34px high. With roomy, they are 26, 16, 40 and 44px.
@@ -734,6 +734,7 @@ A `Section` or a `Panel` takes `empty`, a text that it shows, quietly, when it h
 | 2026-12-07 | local-python | Passed. The example app `examples/downloads.py` was tried on a Linux computer, through `ssh -L`, and as a Mac app. A pretend download went on while the window was closed, and the list was still there after a restart. No Python of the app ran on after it quit. |
 | 2026-12-07 | data that cannot be read or saved | Passed. In the iPhone simulator, the to-do app shows an error and a "Try again" button each time: `docs/data_errors/`. |
 | 2026-12-08 | restructure | Passed. Files over 400 lines went from 6 to 2, files that import more than five others from 2 to 0, and the most imports in one file from 9 to 5 (`uv run python tools/measure.py`). The code grew from 44 files with 10,979 lines to 65 with 11,387, and had no copied lines before or after. All 425 tests passed, and none of them changed. |
+| 2026-12-27 | ui-design-pass, G16T1 | The spaces and letter sizes have names. Different values in the styles (`uv run python tools/styles.py`): 122 before, 92 after, with 12 letter sizes down to 5 and 26 spaces down to 5. All 43 screens changed by a few pixels, and none overflows. Accessibility mistakes 162 before and after, faint texts 4 before and after. Pictures: `~/.cache/dreamland/screens/baseline` and `g16t1` beside it. |
 
 ## Gotchas
 

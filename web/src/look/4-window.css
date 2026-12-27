@@ -11,7 +11,7 @@ main.window {
 
 .window iframe { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
 
-.window aside { flex: 0 0 340px; padding: 16px; overflow: auto; }
+.window aside { flex: 0 0 340px; padding: var(--space-4); overflow: auto; }
 
 /* In the bar, a text is only as wide as the space that the rest leaves. */
 .window > header > .text { flex: 0 1 auto; }
@@ -25,12 +25,12 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 /* The space inside shows the shadow of the card, which would be cut off. */
 .beside > aside {
-    grid-column: 9 / -1; align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: -16px; padding: 16px; overflow: auto;
+    grid-column: 9 / -1; align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: calc(var(--space-4) * -1); padding: var(--space-4); overflow: auto;
 }
 
 /* Over the page. The messages stay on top of it. */
 .over {
-    position: fixed; inset: 0; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px;
+    position: fixed; inset: 0; display: grid; justify-items: center; align-items: start; padding: 12vh var(--space-4) var(--space-4);
     background: rgb(from var(--shadow) r g b / .6);
 }
 
@@ -42,14 +42,14 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 .over [role=listbox] { max-height: 50vh; overflow: auto; }
 
-.over [role=option] { margin: 0; padding: 8px 12px; border: 0; border-radius: var(--corner); overflow-wrap: anywhere; cursor: pointer; }
+.over [role=option] { margin: 0; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--corner); overflow-wrap: anywhere; cursor: pointer; }
 
 .over [aria-selected=true] { background: var(--hollow); box-shadow: var(--sunk); color: var(--jewel-bright); }
 
 .window > header {
-    flex: none; min-height: calc(var(--control) + 16px); max-height: 50%; margin: 0; padding: 8px calc(16px + var(--switch)) 8px 16px; overflow: auto;
+    flex: none; min-height: calc(var(--control) + 16px); max-height: 50%; margin: 0; padding: var(--space-2) calc(var(--space-4) + var(--switch)) var(--space-2) var(--space-4); overflow: auto;
 }
 
 .window > header > .look { top: 8px; right: 16px; }
 
-.window h1 { flex: 1 1 auto; font-size: calc(18px * var(--scale)); line-height: 1.15; }
+.window h1 { flex: 1 1 auto; font-size: var(--title); line-height: 1.15; }

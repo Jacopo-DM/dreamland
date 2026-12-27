@@ -46,14 +46,14 @@
 /* A number, which is a card or a part of one. */
 .number { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); }
 
-.number > div { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.number > div { display: grid; flex: 1; gap: var(--space-1); min-width: 0; }
 
-.number .progress { margin-top: 6px; }
+.number .progress { margin-top: var(--space-2); }
 
-.number .value { margin: 0; font-size: calc(29px * var(--scale)); line-height: 1.2; overflow-wrap: anywhere; }
+.number .value { margin: 0; font-size: var(--page-title); line-height: 1.2; overflow-wrap: anywhere; }
 
 .icon {
-    flex: none; width: 50px; height: 50px; padding: 14px; border-radius: var(--corner);
+    flex: none; width: 50px; height: 50px; padding: var(--space-4); border-radius: var(--corner);
     background: linear-gradient(145deg, color-mix(in srgb, var(--jewel) 93%, white), color-mix(in srgb, var(--jewel) 90%, black));
     box-shadow: var(--raised-small), 0 0 16px rgb(from var(--jewel-bright) r g b / .16);
     fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
@@ -67,11 +67,11 @@
 h2, h3 { margin: 0; font-weight: normal; overflow-wrap: anywhere; }
 
 h2 {
-    padding-bottom: 8px; font-size: calc(18px * var(--scale)); line-height: 1.3;
+    padding-bottom: var(--space-2); font-size: var(--title); line-height: 1.3;
     background: linear-gradient(90deg, var(--jewel-bright), transparent) bottom/100% 1px no-repeat;
 }
 
-h3 { font-size: calc(15px * var(--scale)); }
+h3 { font-size: var(--text-size); }
 
 .text { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
@@ -81,7 +81,7 @@ h3 { font-size: calc(15px * var(--scale)); }
 
 /* Not the code in a block of its own. */
 code:not(pre code) {
-    padding: 1px 4px; border-radius: 3px; background: var(--button); font: 0.9em ui-monospace, "SF Mono", Menlo, monospace;
+    padding: 1px var(--space-1); border-radius: 3px; background: var(--button); font: 0.9em ui-monospace, "SF Mono", Menlo, monospace;
     letter-spacing: normal; overflow-wrap: anywhere;
 }
 
@@ -91,20 +91,20 @@ code:not(pre code) {
 
 .text.warning { color: var(--warning); }
 
-.text.quote { padding-left: 14px; border-left: 3px solid var(--jewel-bright); color: var(--muted); }
+.text.quote { padding-left: var(--space-4); border-left: 3px solid var(--jewel-bright); color: var(--muted); }
 
-.bullets { display: grid; gap: 4px; padding-left: calc(20px * var(--grow)); list-style: disc; }
+.bullets { display: grid; gap: var(--space-1); padding-left: calc(var(--space-4) * var(--grow)); list-style: disc; }
 
 svg.mark { flex: none; width: calc(16px * var(--grow)); fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 svg.mark.good { stroke: var(--good); }
 svg.mark.error { stroke: var(--error); }
 .bullets.marked { padding-left: 0; list-style: none; }
-.bullets.marked > li svg.mark { margin-right: 8px; }
+.bullets.marked > li svg.mark { margin-right: var(--space-2); }
 .bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
 
 pre {
-    margin: 0; padding: 16px; overflow: auto; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk-deep);
-    font: calc(12px * var(--scale))/1.6 ui-monospace, monospace;
+    margin: 0; padding: var(--space-4); overflow: auto; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk-deep);
+    font: var(--small)/1.6 ui-monospace, monospace;
 }
 
 pre .comment { color: var(--muted); }
@@ -115,10 +115,10 @@ pre .string { color: var(--good); }
 
 pre .number { display: inline; color: var(--warning); }
 
-.lines-of-code { max-height: 70vh; padding: 8px 0; }
+.lines-of-code { max-height: 70vh; padding: var(--space-2) 0; }
 
 .lines-of-code .line {
-    display: flex; gap: 12px; width: max-content; min-width: 100%; max-width: none; min-height: 0; padding: 0 12px 0 0; border: 0; border-radius: 0;
+    display: flex; gap: var(--space-3); width: max-content; min-width: 100%; max-width: none; min-height: 0; padding: 0 var(--space-3) 0 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; font: inherit; text-align: left; white-space: pre;
 }
 
@@ -132,9 +132,9 @@ pre .number { display: inline; color: var(--warning); }
 
 .lines-of-code .line.error { background: rgb(from var(--error) r g b / .2); box-shadow: inset 3px 0 var(--error); }
 
-.post { display: grid; grid-template-columns: calc(34px * var(--grow)) minmax(0, 1fr); gap: 10px; }
+.post { display: grid; grid-template-columns: calc(34px * var(--grow)) minmax(0, 1fr); gap: var(--space-2); }
 
-.post > div { display: grid; gap: 4px; min-width: 0; }
+.post > div { display: grid; gap: var(--space-1); min-width: 0; }
 
 .post > div > p:first-child { margin: 0; overflow-wrap: anywhere; }
 
@@ -145,7 +145,7 @@ pre .number { display: inline; color: var(--warning); }
     background: color-mix(in srgb, var(--jewel) 60%, var(--page)); box-shadow: var(--raised-small);
 }
 
-.empty { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--gap); padding: 12px 0; text-align: center; }
+.empty { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--gap); padding: var(--space-3) 0; text-align: center; }
 
 .empty > p { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
 
@@ -156,7 +156,7 @@ pre .number { display: inline; color: var(--warning); }
 
 .over .picture.normal { max-height: max(160px, 76vh - 190px * var(--grow)); }
 
-.picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: calc(11px * var(--scale)); }
+.picture.small { flex: none; width: 96px; height: 54px; background: var(--hollow); object-fit: cover; font-size: var(--small); }
 
 /* As large as its picture, so that the frame's place is a share of it. */
 .crop-box, .paint-box { position: relative; justify-self: start; width: fit-content; max-width: 100%; overflow: hidden; border-radius: var(--corner); }
@@ -203,7 +203,7 @@ pre .number { display: inline; color: var(--warning); }
 
 .crop-frame > button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
 
-.loading { display: grid; gap: 9px; }
+.loading { display: grid; gap: var(--space-2); }
 
 .loading i { height: 12px; border-radius: var(--corner); background: rgb(from var(--light) r g b / .1); }
 
@@ -236,6 +236,6 @@ h2 + ul > li:first-child { border-top: 0; }
 :is(.line, li) > .progress { flex: 0 1 160px; }
 
 /* A fold's title takes only the height of its text, so that a list of folds stays close together. */
-details > summary { padding: 4px 0; cursor: pointer; overflow-wrap: anywhere; }
+details > summary { padding: var(--space-1) 0; cursor: pointer; overflow-wrap: anywhere; }
 
-.inside { display: grid; gap: var(--gap); padding-top: 4px; }
+.inside { display: grid; gap: var(--gap); padding-top: var(--space-1); }

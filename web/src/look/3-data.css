@@ -11,15 +11,15 @@
 @keyframes unknown { from { opacity: .35; } }
 
 /* A label of a few words, such as the title of a panel. */
-.label { margin: 0; color: var(--muted); font-size: calc(11px * var(--scale)); letter-spacing: .04em; overflow-wrap: anywhere; }
+.label { margin: 0; color: var(--muted); font-size: var(--small); letter-spacing: .04em; overflow-wrap: anywhere; }
 
 .table { overflow-x: auto; }
 
 table { width: 100%; border-collapse: collapse; }
 
-th { padding: 8px 12px 8px 0; color: var(--muted); font-size: calc(11px * var(--scale)); font-weight: normal; text-align: left; }
+th { padding: var(--space-2) var(--space-3) var(--space-2) 0; color: var(--muted); font-size: var(--small); font-weight: normal; text-align: left; }
 
-td { padding: 8px 12px 8px 0; border-top: 1px solid var(--edge); }
+td { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-top: 1px solid var(--edge); }
 
 :is(td, th):last-child { padding-right: 0; }
 
@@ -40,12 +40,12 @@ td.number .text { margin-left: auto; }
 
 .choose tbody tr { cursor: pointer; }
 
-.choose td:first-child { padding-left: 8px; }
+.choose td:first-child { padding-left: var(--space-2); }
 
-.choose th:first-child { padding-left: 8px; }
+.choose th:first-child { padding-left: var(--space-2); }
 
 /* Otherwise the outline of the chosen row would go through a number. */
-.choose :is(td, th):last-child { padding-right: 8px; }
+.choose :is(td, th):last-child { padding-right: var(--space-2); }
 
 .choose tbody tr:hover { background: rgb(from var(--light) r g b / .04); }
 
@@ -58,12 +58,12 @@ tbody tr.chosen {
 
 td .status { white-space: nowrap; }
 
-.outline ul ul { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--edge); }
+.outline ul ul { margin-left: var(--space-3); padding-left: var(--space-3); border-left: 1px solid var(--edge); }
 
 .outline li, .outline li:last-child { display: block; margin: 0; padding: 0; border: 0; }
 
 .twig, button.twig {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; width: 100%; min-height: 32px; padding: 4px 8px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1) var(--space-2); width: 100%; min-height: 32px; padding: var(--space-1) var(--space-2);
     border: 1px solid transparent; background: none; box-shadow: none; overflow-wrap: anywhere; text-align: left;
 }
 
@@ -81,9 +81,9 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .lines, .bars { min-width: 0; margin: 0; }
 
-.lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 14px; color: var(--muted); overflow-wrap: anywhere; }
+.lines figcaption { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-1) var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
 
-.lines figcaption span { position: relative; padding-left: 20px; }
+.lines figcaption span { position: relative; padding-left: var(--space-5); }
 
 /* Not in the text, where a long name would go to the next line without it. */
 .lines figcaption i { position: absolute; top: .5lh; left: 0; width: 14px; height: 2px; background: currentColor; }
@@ -98,7 +98,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .lines svg path { stroke: var(--edge); }
 
-.lines svg text { fill: var(--muted); font-size: calc(11px * var(--scale)); }
+.lines svg text { fill: var(--muted); font-size: var(--small); }
 
 .lines polyline { fill: none; stroke: var(--jewel-bright); stroke-width: 2; stroke-linejoin: round; }
 
@@ -120,12 +120,12 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .bars { display: flex; align-items: end; gap: var(--gap); }
 
-.bars > div { display: grid; flex: 1 1 0; justify-items: center; gap: 4px; min-width: 0; color: var(--muted); font-size: calc(11px * var(--scale)); overflow-wrap: anywhere; text-align: center; }
+.bars > div { display: grid; flex: 1 1 0; justify-items: center; gap: var(--space-1); min-width: 0; color: var(--muted); font-size: var(--small); overflow-wrap: anywhere; text-align: center; }
 
 .bars i { width: min(100%, 40px); background: linear-gradient(var(--jewel-bright), var(--jewel)); }
 
 .panel {
-    display: grid; align-content: start; gap: 4px; padding: 10px 12px; border-radius: var(--corner);
+    display: grid; align-content: start; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--corner);
     background: var(--hollow); box-shadow: var(--sunk);
 }
 
@@ -139,12 +139,12 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
     /* Not the card's own colour, which may be that of another kind. */
     --colour: var(--accent-bright);
     /* Nine letters fit, so that most labels are equally wide. A longer one is wider. */
-    flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); max-width: 100%; padding: 3px 8px; border-left: 3px solid var(--colour); border-radius: 2px;
-    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: calc(11px * var(--scale))/calc(16px * var(--grow)) var(--badge-font); text-align: center; overflow-wrap: break-word;
+    flex: none; justify-self: start; display: inline-block; min-width: calc(9ch + 19px); max-width: 100%; padding: var(--space-1) var(--space-2); border-left: 3px solid var(--colour); border-radius: 2px;
+    background: var(--hollow); box-shadow: var(--sunk); color: var(--colour); font: var(--small)/calc(14px * var(--grow)) var(--badge-font); text-align: center; overflow-wrap: break-word;
 }
 
-.card a > .status { max-width: calc(100% - 8px); margin-left: 8px; }
-.card a > svg.mark { margin-left: 8px; }
+.card a > .status { max-width: calc(100% - 8px); margin-left: var(--space-2); }
+.card a > svg.mark { margin-left: var(--space-2); }
 
 .status.quiet { --colour: var(--muted); }
 
@@ -158,7 +158,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .status.main { background: linear-gradient(145deg, var(--main-light), var(--main)); box-shadow: 0 0 12px var(--main-glow); color: var(--text); }
 
-.ring { flex: none; position: relative; display: grid; place-items: center; width: calc(64px * var(--grow)); height: calc(64px * var(--grow)); font-size: calc(13px * var(--scale)); }
+.ring { flex: none; position: relative; display: grid; place-items: center; width: calc(64px * var(--grow)); height: calc(64px * var(--grow)); font-size: var(--small); }
 
 :is(.ring, .circle) svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
 
@@ -188,7 +188,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 .tree path.bright { stroke: var(--jewel-bright); opacity: 1; }
 
 .circle {
-    position: relative; justify-self: center; display: grid; place-content: center; justify-items: center; width: calc(108px * var(--grow)); height: calc(108px * var(--grow)); padding: 10px 16px;
+    position: relative; justify-self: center; display: grid; place-content: center; justify-items: center; width: calc(108px * var(--grow)); height: calc(108px * var(--grow)); padding: var(--space-2) var(--space-4);
     border: 2px solid var(--jewel); border-radius: 50%;
     background: linear-gradient(145deg, var(--button-light), var(--button)); box-shadow: var(--raised-small), 0 0 16px var(--glow);
     text-align: center; line-height: 1.3;
@@ -197,12 +197,12 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 /* The ring takes the place of the edge. */
 .circle[role] { border: 0; }
 
-.circle b { font-size: calc(20px * var(--scale)); font-weight: normal; }
+.circle b { font-size: var(--title); font-weight: normal; }
 
-.tiles { display: grid; align-content: center; gap: 8px; min-width: 0; }
+.tiles { display: grid; align-content: center; gap: var(--space-2); min-width: 0; }
 
 .tile {
-    display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 8px 12px; text-align: left;
+    display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-2); align-items: center; padding: var(--space-2) var(--space-3); text-align: left;
     overflow-wrap: anywhere;
 }
 
@@ -214,14 +214,14 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .count { color: var(--muted); }
 
-.tree > ul { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; min-width: 0; }
+.tree > ul { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--space-2); min-width: 0; }
 
 .tree > ul > li, .tree > ul > li:last-child {
-    margin: 0; padding: 6px 10px; border: 0; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk);
+    margin: 0; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk);
 }
 
 @container (min-width: 700px) {
-    .tree { grid-template-columns: calc(108px * var(--grow)) minmax(0, calc(220px * var(--grow))) 1fr; gap: 0 44px; align-items: center; }
+    .tree { grid-template-columns: calc(108px * var(--grow)) minmax(0, calc(220px * var(--grow))) 1fr; gap: 0 var(--space-6); align-items: center; }
     .tree > svg { display: block; }
     .tree > :not(svg) { position: relative; }
 }
@@ -233,9 +233,9 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 }
 
 /* A plot. uPlot draws on canvases, and these are the few rules of its own CSS that it needs. */
-.plot { display: grid; gap: 8px; min-width: 0; margin: 0; }
+.plot { display: grid; gap: var(--space-2); min-width: 0; margin: 0; }
 
-.plot figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
+.plot figcaption { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); color: var(--muted); }
 
 .plot-settings { display: grid; place-items: center; padding: 0; }
 
@@ -243,7 +243,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot-chart { min-width: 0; }
 
-.plot footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: calc(12px * var(--scale)); }
+.plot footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--muted); font-size: var(--small); }
 
 .plot .uplot, .plot .uplot * { box-sizing: border-box; }
 
@@ -259,9 +259,9 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot .u-axis { position: absolute; }
 
-.plot .u-legend { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 14px; margin: 4px 0 0; color: var(--muted); font-size: calc(12px * var(--scale)); font-variant-numeric: tabular-nums; }
+.plot .u-legend { display: flex; flex-wrap: wrap; justify-content: end; gap: 0 var(--space-3); margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; }
 
-.plot .u-legend tr { display: inline-flex; align-items: center; gap: 6px; }
+.plot .u-legend tr { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 .plot .u-legend tr.unnamed { display: none; }
 
@@ -270,7 +270,7 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 .plot .u-legend th > * { display: inline-block; vertical-align: middle; }
 
 /* Long enough to show a long dash and its gap. */
-.plot .u-legend .u-marker { width: 22px; height: 2px; margin-right: 6px; }
+.plot .u-legend .u-marker { width: 22px; height: 2px; margin-right: var(--space-2); }
 
 .plot .u-legend .u-value { color: var(--text); }
 
@@ -288,13 +288,13 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 
 .plot :is(.u-axis, .u-select, .u-cursor-x, .u-cursor-y, .u-cursor-pt).u-off { display: none; }
 
-.plot-menu { display: grid; gap: 10px; width: min(330px, calc(100vw - 40px)); padding: 10px; }
+.plot-menu { display: grid; gap: var(--space-2); width: min(330px, calc(100vw - 40px)); padding: var(--space-2); }
 
-.plot-menu h3 { margin: 4px 0 0; color: var(--muted); font-size: calc(11px * var(--scale)); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.plot-menu h3 { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--small); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 
-.plot-menu p { margin: 0; color: var(--muted); font-size: calc(11px * var(--scale)); }
+.plot-menu p { margin: 0; color: var(--muted); font-size: var(--small); }
 
-.plot-menu .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plot-menu .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .plot-menu .row > span { min-width: 80px; color: var(--muted); }
 
@@ -307,9 +307,9 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 .plot-menu .bound-problem { color: var(--error); }
 
 /* The save menu shows the figure as it will be saved, beside its options, so that all of them fit in the window. */
-.plot-save-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: 10px 24px; width: min(1040px, calc(100vw - 40px)); }
+.plot-save-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: var(--space-2) var(--space-5); width: min(1040px, calc(100vw - 40px)); }
 
-.plot-save-menu > :is(.save-figure, .save-options) { display: grid; gap: 10px; }
+.plot-save-menu > :is(.save-figure, .save-options) { display: grid; gap: var(--space-2); }
 
 .plot-save-menu > .row.end { grid-column: 1 / -1; }
 
@@ -321,11 +321,11 @@ button.twig:hover { background: rgb(from var(--light) r g b / .04); }
 }
 
 /* White, as on paper, in every look. */
-.plot-preview { min-height: 120px; background: #ffffff; border-radius: 4px; }
+.plot-preview { min-height: 120px; background: #ffffff; border-radius: var(--corner); }
 
 .plot-preview img { display: block; width: 100%; height: auto; }
 
-.plot-table { margin: 0; padding: 8px; overflow-x: auto; border-radius: 4px; background: rgb(from var(--light) r g b / .04); font-size: calc(11px * var(--scale)); }
+.plot-table { margin: 0; padding: var(--space-2); overflow-x: auto; border-radius: var(--corner); background: rgb(from var(--light) r g b / .04); font-size: var(--small); }
 
 .scale-choice { display: inline-flex; }
 

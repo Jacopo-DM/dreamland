@@ -1,11 +1,11 @@
 .messages {
     position: fixed; inset: auto 0 0; display: grid; gap: var(--gap); max-width: 640px; margin: 0 auto;
-    padding: 0 24px max(24px, env(safe-area-inset-bottom)); pointer-events: none;
+    padding: 0 var(--space-5) max(var(--space-5), env(safe-area-inset-bottom)); pointer-events: none;
 }
 
 .message {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px var(--gap);
-    padding: 8px 8px 8px 14px; border: 1px solid var(--edge); border-radius: var(--corner);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--gap);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: 1px solid var(--edge); border-radius: var(--corner);
     background: var(--button); box-shadow: var(--raised); pointer-events: auto;
 }
 
@@ -27,23 +27,23 @@
 /* On a phone, anything to tap is at least 44px high and wide, and a text box has
    letters of 16px, because Safari zooms in on smaller ones. */
 @media (max-width: 700px) {
-    :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: 20px; }
+    :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-5); --end: 200px; }
     .look { --control: 44px; --control-text: 16px; }
     html { background-attachment: scroll; }
     /* A phone has no room to spare, so the page width that the user chose does not apply. */
-    main { --wider: 1; padding: 20px 16px 200px; }
+    main { --wider: 1; padding: var(--space-4) var(--space-4) var(--end); }
     main.beside { display: block; }
     .beside > aside { position: static; max-height: none; margin: var(--between) 0 0; padding: 0; overflow: visible; }
     .window > div { flex-direction: column; }
     .window aside { flex: 0 1 auto; max-height: 45%; }
-    main > header { margin-bottom: 20px; }
+    main > header { margin-bottom: var(--space-5); }
     /* Only the title makes space for the switch. */
     main:not(.window) > header { padding-right: 0; }
-    main:not(.window) > header > h1 { flex-basis: 100%; padding: 6px var(--switch) 6px 0; }
+    main:not(.window) > header > h1 { flex-basis: 100%; --space: calc((var(--control) - var(--title-line)) / 2); padding: var(--space) var(--switch) var(--space) 0; }
     /* Only the title has the line. */
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
-        padding-bottom: 18px;
+        padding-bottom: calc(var(--space) + var(--space-3));
         background: linear-gradient(90deg, var(--jewel-bright), rgb(from var(--jewel-bright) r g b / .25)) bottom/100% 1px no-repeat;
     }
     main > header > form { flex: 1 1 100%; }
@@ -53,13 +53,13 @@
     button.twig, .twig { min-height: var(--control); }
     details > summary { min-height: var(--control); }
     .number-box { max-width: calc(220px * var(--grow)); }
-    .number-box > input[type=number] { min-height: calc(var(--control) + 2px); padding-right: calc(2 * var(--control) + 9px); }
+    .number-box > input[type=number] { min-height: calc(var(--control) + 2px); padding-right: calc(2 * var(--control) + var(--space-2) + 1px); }
     .number-box > span { grid-template-columns: 1fr 1fr; width: calc(2 * var(--control) + 1px); }
     .lines-of-code button.line { align-items: center; min-height: var(--control); }
     .choose td { height: var(--control); }
     .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
-    a { padding: 10px 0; }
-    .messages { padding-inline: 16px; }
+    a { padding: var(--space-3) 0; }
+    .messages { padding-inline: var(--space-4); }
 }
 
 @media (max-width: 480px) {
@@ -72,19 +72,19 @@
     .app > main.window { height: calc(100dvh - env(safe-area-inset-top) - var(--bar)); }
     /* A bar of tabs. The cards would be drawn over it without the z-index. */
     .sidebar, .sidebar:not(.folded) {
-        position: fixed; z-index: 1; inset: auto 0 0; display: flex; gap: 4px; width: auto; max-width: none; height: auto; padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+        position: fixed; z-index: 1; inset: auto 0 0; display: flex; gap: var(--space-1); width: auto; max-width: none; height: auto; padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
         border-right: 0; background: var(--button); box-shadow: 0 -1px var(--edge), 0 -6px 14px rgb(from var(--shadow) r g b / .4);
     }
-    body:has(.sidebar) .messages { padding-bottom: calc(var(--control) + 24px + env(safe-area-inset-bottom)); }
-    .sidebar > div { display: flex; flex: 1 0 auto; gap: 4px; }
+    body:has(.sidebar) .messages { padding-bottom: calc(var(--control) + var(--space-5) + env(safe-area-inset-bottom)); }
+    .sidebar > div { display: flex; flex: 1 0 auto; gap: var(--space-1); }
     .sidebar :is(header, .label) { display: none; }
-    .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 14px; white-space: nowrap; }
+    .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 var(--space-3); white-space: nowrap; }
     .sidebar a + a { margin-top: 0; }
     .sidebar a[aria-current]::before { content: none; }
     .sidebar a > .words { flex: none; }
     .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
     .sidebar a[aria-current]::after {
-        content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
+        content: ""; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
         box-shadow: 0 0 7px var(--jewel-bright);
     }
 }
