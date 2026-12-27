@@ -24,6 +24,7 @@ from dreamland import (
     Button,
     List,
     LocalApp,
+    NumberBox,
     Page,
     TextBox,
     UserError,
@@ -813,6 +814,59 @@ def test_typed_before_its_event(browser: str, tmp_path: Path) -> None:
             named = tab.get_by_role("heading", name="Ours changed 1")
             await expect(named).to_be_visible()
             assert app.name == "Ours"
+
+    with serve_app(app, tmp_path) as url:
+        shared.run(check())
+
+
+class Sized(LocalApp):
+    width: float = 30
+    changes: int = 0
+
+    @override
+    def page(self) -> Page:
+        return Page(
+            f"{self.width:g} changed {self.changes}",
+            NumberBox("Width", self.width, on_change=self.resize),
+        )
+
+    def resize(self, width: float) -> None:
+        self.width = width
+
+
+@in_each_browser
+@pytest.mark.parametrize("name", ["Width", "Text size"])
+def test_number_before_its_event(
+    browser: str, name: str, tmp_path: Path
+) -> None:
+    """A drawing between a key and its event leaves the typed number."""
+    app = Sized()
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            if name == "Text size":
+                await tab.get_by_role("button", name="Light or dark").click()
+            box = tab.get_by_role("spinbutton", name=name)
+            # As with typing, React does not see the browser's own setter.
+            await box.evaluate(
+                """(box) => Object.getOwnPropertyDescriptor(
+                    HTMLInputElement.prototype, "value",
+                ).set.call(box, "15")"""
+            )
+            with app.change():
+                app.changes += 1
+            heading = tab.get_by_role("heading", name="changed 1")
+            await expect(heading).to_be_visible()
+            await expect(box).to_have_value("15")
+            await box.dispatch_event("input")
+            await box.press("Enter")
+            await expect(box).to_have_value("15")
+            if name == "Width":
+                changed = tab.get_by_role("heading", name="15 changed 1")
+                await expect(changed).to_be_visible()
+            else:
+                stored = "Object.values({...localStorage}).includes('15')"
+                assert await tab.evaluate(stored)
 
     with serve_app(app, tmp_path) as url:
         shared.run(check())

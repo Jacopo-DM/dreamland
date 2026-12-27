@@ -146,13 +146,38 @@ function next({ low, high, step }: NumberBox, number: number, way: 1 | -1): numb
     return Math.min(high, Math.max(low, clean(low + moved * step)));
 }
 
+/**
+ * Shows `text` in a number box. Call `keep` with what the user typed, at each event of the typing.
+ *
+ * With `value`, React would write the old number over typing whose event has not come yet, and then drop that event.
+ */
+export function useNumberText(text: string) {
+    const input = useRef<HTMLInputElement>(null);
+    // What the box had when it last showed `text` or told of typing. Anything else there is typing without its event.
+    const shown = useRef<string>(undefined);
+
+    useLayoutEffect(() => {
+        const box = input.current;
+        if (box === null || (shown.current !== undefined && box.value !== shown.current)) return;
+        // Only a new text, because this moves the cursor.
+        if (box.value !== text) box.value = text;
+        shown.current = box.value;
+    });
+
+    function keep(typed: string) {
+        shown.current = typed;
+    }
+
+    return { input, keep };
+}
+
 export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     const { label, value, low, high, step } = part;
     // What the user typed or chose, until the app has answered.
     const [typed, type] = useState<string>();
     const now = typed === undefined || typed === "" ? value : Number(typed);
     const latest = useRef({ part, send, now });
-    const input = useRef<HTMLInputElement>(null);
+    const { input, keep } = useNumberText(typed ?? String(value));
     // What the arrows chose and the app does not have yet.
     const chosen = useRef<number>(undefined);
     // Gives the app what the arrows chose, a moment after the last press.
@@ -266,8 +291,9 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     return (
         <div className="number-box">
             <input
-                ref={input} type="number" aria-label={label} min={low} max={high} step={step} value={typed ?? String(value)}
+                ref={input} type="number" aria-label={label} min={low} max={high} step={step}
                 onChange={({ target }) => {
+                    keep(target.value);
                     drop();
                     type(target.value);
                 }}

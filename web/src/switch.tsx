@@ -2,7 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 
-import { PopupView } from "./inputs";
+import { PopupView, useNumberText } from "./inputs";
 import { largest, narrowest, readLook, readSize, readWidth, smallest, subscribeLook, widest, writeLook, writeSize, writeWidth } from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
@@ -51,6 +51,7 @@ function StepView({ step: { label, less, more, lowest, highest, step, read, writ
         show(value);
         if (Number(typed) !== value) type(undefined);
     }
+    const { input, keep } = useNumberText(typed ?? String(value));
 
     function set(wanted: number) {
         // A typed value goes to the nearest step, so that − and + stay on the steps.
@@ -68,8 +69,9 @@ function StepView({ step: { label, less, more, lowest, highest, step, read, writ
             <label htmlFor={id}>{label}</label>
             <button type="button" aria-label={less} aria-disabled={value <= lowest} onClick={() => set(value - step)}>−</button>
             <input
-                id={id} type="number" min={lowest} max={highest} step={step} value={typed ?? value}
+                ref={input} id={id} type="number" min={lowest} max={highest} step={step}
                 onChange={({ target }) => {
+                    keep(target.value);
                     type(target.value);
                     const wanted = Number(target.value);
                     if (Number.isInteger(wanted / step) && wanted >= lowest && wanted <= highest) set(wanted);
