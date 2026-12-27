@@ -8,9 +8,13 @@ from dreamland.theme import Theme
 
 def test_css() -> None:
     """The theme sets every variable that the look uses, and no other."""
+    # The page sets these for each picture.
+    of_a_picture = {"--wide", "--shape"}
     look = (PACKAGE / "web" / "dreamland.css").read_text()
     own = set(re.findall(r"(--[a-z-]+):", look))
     used = set(re.findall(r"var\((--[a-z-]+)\)", look))
     theme = Theme().css()
-    assert set(re.findall(r"(--[a-z-]+):", theme)) == used - own
+    assert set(re.findall(r"(--[a-z-]+):", theme)) == (
+        used - own - of_a_picture
+    )
     assert "--error:#ffa9b4;" in theme

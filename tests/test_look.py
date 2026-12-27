@@ -549,8 +549,8 @@ def test_read(browser: str, tmp_path: Path) -> None:
             "y",
         ])
         lines = chart.locator("polyline")
-        await expect(lines.nth(0)).to_have_attribute("points", "34,162 390,112")
-        await expect(lines.nth(1)).to_have_attribute("points", "34,42 390,152")
+        await expect(lines.nth(0)).to_have_attribute("points", "34,252 630,172")
+        await expect(lines.nth(1)).to_have_attribute("points", "34,60 630,236")
         chart = tab.get_by_role("img", name="One: A 1")
         await expect(chart.locator("circle")).to_have_count(1)
         chart = tab.get_by_role("img", name=re.compile(r"^None"))
