@@ -39,7 +39,7 @@ export type Part =
     | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | PaintBox | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
-interface Button {
+export interface Button {
     part: "button";
     text: string;
     on_press: number;

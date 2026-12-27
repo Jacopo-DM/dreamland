@@ -1306,7 +1306,18 @@ label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var
 
 :is(input, select, textarea):disabled, label:has(> :disabled) > span { box-shadow: none; opacity: .45; cursor: default; }
 
+/* A button whose function still runs has a line at its bottom, but not in the first .3s, so that a quick press shows none. */
+button[aria-busy=true] { position: relative; }
+
+/* Only opacity and transform, which a browser goes on moving while the function of an app in the page holds up everything else. Without a delay of the animation itself, because WebKit starts no delayed one at that time. */
+button[aria-busy=true]::after {
+    content: ""; position: absolute; inset: auto 0 0; height: 2px; border-radius: 1px; background: currentColor;
+    animation: appear .4s;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    button[aria-busy=true]::after { right: 60%; animation: appear .4s, travel .8s ease-in-out infinite alternate; }
+
     :is(button, select, input, textarea, .choice > label, summary, tr, .sidebar a) {
         transition: .1s ease-out; transition-property: background-color, border-color, box-shadow, color, transform;
     }
@@ -1315,3 +1326,7 @@ label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var
 }
 
 @keyframes unknown { from { opacity: .35; } }
+
+@keyframes appear { from, 75% { opacity: 0; } }
+
+@keyframes travel { to { transform: translateX(150%); } }

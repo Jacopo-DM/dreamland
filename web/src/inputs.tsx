@@ -8,6 +8,7 @@ import { kindOf } from "./picked";
 import {
     address, type Choice, type CopyButton, type Menu, type NumberBox, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
 } from "./types";
+import { release } from "./work";
 
 interface Popup {
     label: string;
@@ -247,6 +248,7 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
         clearInterval(repeat.current);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => {
+            release();
             if (chosen.current !== undefined) void give(chosen.current);
         }, 300);
     }

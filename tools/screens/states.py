@@ -4,6 +4,7 @@
 uv run dreamland run tools/screens/states.py
 """
 
+import time
 from collections.abc import Mapping
 from functools import partial
 from io import BytesIO
@@ -263,6 +264,13 @@ class States(LocalApp):
 
     def _waiting(self) -> tuple[Part | tuple[Part, ...], ...]:
         return (
+            Section(
+                "Buttons that work for two seconds",
+                tuple(
+                    Button(kind.capitalize(), partial(time.sleep, 2), kind=kind)
+                    for kind in BUTTON_KINDS
+                ),
+            ),
             Section("Loading", Loading("Loading the books")),
             Section("Working", ProgressBar("Copied", done=None, total=8)),
             Section(

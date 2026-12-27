@@ -3,6 +3,7 @@
 import { useLayoutEffect } from "react";
 
 import { type Page, type Send } from "./types";
+import { release } from "./work";
 
 // What the keys do now.
 let onKeys: { page: Page; send: Send } | undefined;
@@ -36,6 +37,8 @@ function isTypingIn(element: HTMLElement): boolean {
 }
 
 export function pressKey(event: KeyboardEvent) {
+    // The listeners in work.ts do not hear a key that is pressed in a frame.
+    release();
     if (onKeys === undefined || event.isComposing) return;
     const { page: { keys, over }, send } = onKeys;
     const target = event.target as HTMLElement;

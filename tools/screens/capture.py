@@ -174,6 +174,13 @@ def force(state: str) -> Step:
     return step
 
 
+async def work(tab: Tab) -> None:
+    # As while its function runs, but for as long as the picture takes.
+    await tab.locator("main section button").evaluate_all(
+        "(all) => all.forEach((one) => one.setAttribute('aria-busy', 'true'))"
+    )
+
+
 async def add_tasks(tab: Tab) -> None:
     box = tab.get_by_role("textbox")
     for title in "Buy milk", "Aleksandra Wiśniewska-Kowalczyk", "J" * 90:
@@ -270,6 +277,7 @@ SCREENS = (
         place="Texts",
         step=force("hover"),
     ),
+    Screen(name="states-working", app="states", place="Waiting", step=work),
     Screen(
         name="states-menu", app="states", step=press("Menu", shows=OPEN_MENU)
     ),

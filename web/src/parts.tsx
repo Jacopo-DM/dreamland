@@ -10,7 +10,8 @@ import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRi
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
 import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
-import { address, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
+import { address, type Button, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
+import { useWork } from "./work";
 
 export function LinkPicture({ icon, picture }: Pick<Link, "icon" | "picture">) {
     if (picture !== null) return <img src={source(picture)} alt="" />;
@@ -90,21 +91,27 @@ export function nameOf(part: Part): string {
     }
 }
 
+function ButtonView({ part, send }: { part: Button; send: Send }) {
+    const [works, press] = useWork(() => send(part.on_press));
+    return (
+        <button
+            type="button"
+            className={part.kind}
+            aria-label={part.text}
+            aria-busy={works || undefined}
+            disabled={!part.enabled}
+            data-key={part.key ?? undefined}
+            onClick={press}
+        >
+            {part.kind === "remove" ? "\u00d7" : part.text}
+        </button>
+    );
+}
+
 export function PartView({ part, send }: { part: Part; send: Send }) {
     switch (part.part) {
         case "button":
-            return (
-                <button
-                    type="button"
-                    className={part.kind}
-                    aria-label={part.text}
-                    disabled={!part.enabled}
-                    data-key={part.key ?? undefined}
-                    onClick={() => send(part.on_press)}
-                >
-                    {part.kind === "remove" ? "\u00d7" : part.text}
-                </button>
-            );
+            return <ButtonView part={part} send={send} />;
         case "copy_button":
             return <CopyButtonView part={part} />;
         case "save_button":

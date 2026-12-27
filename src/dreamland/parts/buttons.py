@@ -22,6 +22,8 @@ class Button(Part):
         "quiet" is drawn as a text, one of kind "delete" in red, and one of kind
         "remove" as a cross.
     *   `key` is a key that also presses it, as in `Page`.
+    *   A line moves along its bottom while `on_press` runs, from 0.3 seconds
+        on.
     """
 
     part: Literal["button"] = "button"
