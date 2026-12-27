@@ -40,7 +40,7 @@ from pydantic import TypeAdapter
 from quiz import Quiz
 from rich.console import Console
 from rich.traceback import install
-from states import States
+from states import MESSAGE_KINDS, States
 from videos import Videos
 
 from dreamland import LocalApp, testing
@@ -93,6 +93,16 @@ new PerformanceObserver((list) => {
 }).observe({ type: "layout-shift", buffered: true });
 """
 
+# The parts that `force` changes: what can be pressed, and a table's rows.
+FORCED = (
+    ":is(main, nav) "
+    ":is(button, a, input, select, textarea, label, summary, tbody tr)"
+)
+# What appears after a press: a menu, a message, and a question or a search.
+OPEN_MENU = ".menu:popover-open"
+MESSAGE = ".messages .message"
+OVER = ".over"
+
 type Step = Callable[[Tab], Awaitable[None]]
 
 
@@ -123,9 +133,11 @@ class Numbers(Model):
     broken: dict[str, list[str]]
 
 
-def press(name: str) -> Step:
+def press(name: str, shows: str) -> Step:
+    # Python answers a press, so the picture waits for what it `shows`.
     async def step(tab: Tab) -> None:
         await tab.get_by_role("button", name=name, exact=True).first.click()
+        await tab.locator(shows).first.wait_for()
 
     return step
 
@@ -142,7 +154,7 @@ def force(state: str) -> Step:
             "DOM.querySelectorAll",
             {
                 "nodeId": root["root"]["nodeId"],
-                "selector": "main :is(button, a, input, select, textarea)",
+                "selector": FORCED,
             },
         )
         for node in found["nodeIds"]:
@@ -159,7 +171,25 @@ async def add_tasks(tab: Tab) -> None:
     for title in "Buy milk", "Aleksandra Wiśniewska-Kowalczyk", "J" * 90:
         await box.fill(title)
         await box.press("Enter")
-    await tab.get_by_role("checkbox").first.click()
+    boxes = tab.get_by_role("checkbox")
+    await expect(boxes).to_have_count(3)
+    await boxes.first.click()
+
+
+async def damage(tab: Tab) -> None:
+    # An app that cannot read what it saved offers only "Try again".
+    await add_tasks(tab)
+    await tab.evaluate(
+        "Object.keys(localStorage)"
+        ".forEach((key) => localStorage.setItem(key, '{'))"
+    )
+    await tab.reload()
+    await tab.get_by_role("button", name="Try again").wait_for(timeout=START)
+
+
+async def find(tab: Tab) -> None:
+    await tab.keyboard.press("ControlOrMeta+k")
+    await tab.locator(OVER).wait_for()
 
 
 async def press_line(tab: Tab) -> None:
@@ -180,20 +210,23 @@ async def open_sidebar(tab: Tab) -> None:
 
 
 async def ask(tab: Tab) -> None:
-    await press("Node")(tab)
-    await press("Delete")(tab)
+    await press("Node", shows=OPEN_MENU)(tab)
+    await press("Delete", shows=OVER)(tab)
 
 
 SCREENS = (
     Screen(name="todo-empty", app="todo"),
     Screen(name="todo-tasks", app="todo", step=add_tasks),
+    Screen(name="todo-damaged", app="todo", step=damage),
     *(
         Screen(name=each, app=each)
         for each in ("note", "book", "photo", "paint")
     ),
     Screen(name="look", app="look"),
     Screen(name="look-question", app="look", step=ask),
-    Screen(name="look-message", app="look", step=press("Export")),
+    Screen(
+        name="look-message", app="look", step=press("Export", shows=MESSAGE)
+    ),
     Screen(name="look-sidebar", app="look", step=open_sidebar),
     Screen(name="progress", app="progress"),
     Screen(name="videos", app="videos"),
@@ -202,6 +235,7 @@ SCREENS = (
     Screen(name="quiz-answered", app="quiz", step=press_line),
     Screen(name="grid", app="grid"),
     Screen(name="outline", app="outline"),
+    Screen(name="outline-search", app="outline", step=find),
     *(
         Screen(name=f"gallery-{each.lower()}", app="gallery", place=each)
         for each in (
@@ -212,16 +246,33 @@ SCREENS = (
             "Numbers",
             "Rows",
             "Files",
+            "Books",
         )
     ),
+    Screen(name="gallery-no-page", app="gallery", place="Nowhere"),
     Screen(name="states-controls", app="states"),
     Screen(name="states-hover", app="states", step=force("hover")),
     Screen(
         name="states-focus", app="states", step=force("focus focus-visible")
     ),
     Screen(name="states-active", app="states", step=force("hover active")),
-    Screen(name="states-menu", app="states", step=press("Menu")),
-    Screen(name="states-error", app="states", step=press("Say error")),
+    Screen(
+        name="states-rows-hover",
+        app="states",
+        place="Texts",
+        step=force("hover"),
+    ),
+    Screen(
+        name="states-menu", app="states", step=press("Menu", shows=OPEN_MENU)
+    ),
+    *(
+        Screen(
+            name=f"states-{kind}",
+            app="states",
+            step=press(f"Say {kind}", shows=MESSAGE),
+        )
+        for kind in MESSAGE_KINDS
+    ),
     *(
         Screen(name=f"states-{each.lower()}", app="states", place=each)
         for each in ("Texts", "Waiting", "Many", "Pictures", "Nothing")
@@ -287,12 +338,14 @@ async def _take(
         await expect(title).to_be_visible(timeout=START)
         await tab.evaluate("document.fonts.ready.then(() => null)")
         await tab.wait_for_timeout(SETTLE)
-        shift = TypeAdapter(float).validate_python(
-            await tab.evaluate("shifted")
-        )
         if screen.step is not None:
             await screen.step(tab)
             await tab.wait_for_timeout(SETTLE)
+        # After the step, because what it waits for can push the page down,
+        # and before the window grows, because that moves parts too.
+        shift = TypeAdapter(float).validate_python(
+            await tab.evaluate("shifted")
+        )
         picture = f"{screen.name}-{look}-{width}.png"
         height = TypeAdapter(int).validate_python(
             await tab.evaluate("document.documentElement.scrollHeight")
@@ -308,8 +361,8 @@ async def _take(
         faint: dict[str, float] = {}
         if width == MEASURED:
             # What is behind a question is dimmed on purpose.
-            over = await tab.locator(".over").count()
-            found = await measure(tab, ".over" if over else "body")
+            over = await tab.locator(OVER).count()
+            found = await measure(tab, OVER if over else "body")
             # A text that is not in the picture gets 1.
             faint = {k: v for k, v in found.items() if 1 < v < ENOUGH}
         broken: dict[str, list[str]] = {}
@@ -350,10 +403,18 @@ def _work(name: str, folder: Path) -> list[Numbers]:
 
 def main() -> None:
     """Take the pictures, and print the numbers."""
-    folder = Path(sys.argv[1])
-    folder.mkdir(parents=True, exist_ok=True)
-    start = sys.argv[2] if len(sys.argv) > len(("file", "folder")) else ""
+    match sys.argv[1:]:
+        case [into]:
+            start = ""
+        case [into, start]:
+            pass
+        case _:
+            sys.exit("Give a folder, and the start of a screen's name or not.")
     names = [each.name for each in SCREENS if each.name.startswith(start)]
+    if not names:
+        sys.exit(f"No screen's name starts with {start!r}.")
+    folder = Path(into)
+    folder.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(WORKERS) as pool:
         # One screen at a time, because some take much longer than others.
         jobs = [pool.submit(_work, name, folder) for name in names]
