@@ -102,7 +102,7 @@ The app's name, and links to its pages. The link to the open one is lit.
 *   The groups come after the other links.
 *   The button at its top folds it into a column of icons, and the app
     remembers that. A link without an icon or a picture then shows its
-    first letter.
+    first letter, and a second one if another such link starts the same.
 *   In a narrow window it starts folded, and opens over the page. On a
     phone, the links are tabs at the bottom instead.
 *   On a page that has no link of its own, `lit` is the page whose link is

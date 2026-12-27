@@ -925,6 +925,35 @@ def test_shadow_of_a_wide_table(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_same_letter(browser: str, tmp_path: Path) -> None:
+    """Folded links with the same first letter show how they differ."""
+    names = {
+        "Today": "To",
+        "task 1": "t1",
+        "Task 2": "T2",
+        "Reading": "R",
+        "Same": "Sa",
+        "same": "sa",
+    }
+
+    def pages(_: Sample) -> dict[str, Page]:
+        sidebar = Sidebar("App", *(Link(name, "one") for name in names))
+        return {"one": Page("One", sidebar=sidebar)}
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(DESK)
+        await tab.evaluate("location.hash = 'one'")
+        await tab.get_by_role("button", name="Sidebar").click()
+        letters = tab.locator("nav .letter")
+        await expect(letters).to_have_text(list(names.values()))
+        for box in [await each.bounding_box() for each in await letters.all()]:
+            assert box
+            assert box["width"] < float(FOLDED.removesuffix("px"))
+
+    run(browser, tmp_path, lambda _: [], check, pages)
+
+
+@in_each_browser
 def test_folded_sidebar_of_an_installed_app(
     browser: str, tmp_path: Path
 ) -> None:
