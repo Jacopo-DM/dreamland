@@ -8,7 +8,7 @@ const NEAR = 8;
 
 const rowOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
 
-// The last press that was not dropped, or the drops after it.
+// The last press that was not dropped.
 let last: { row: HTMLElement | null; time: number; x: number; y: number } | undefined;
 // Whether the press that goes on is a double-click whose first click moved another row under the mouse.
 let slipped = false;
@@ -17,7 +17,8 @@ addEventListener("pointerdown", ({ target, timeStamp: time, clientX: x, clientY:
     const row = rowOf(target);
     slipped = last !== undefined && last.row !== null && row !== null && row !== last.row
         && time - last.time < QUICK && Math.hypot(x - last.x, y - last.y) < NEAR;
-    last = { row: slipped && last !== undefined ? last.row : row, time, x, y };
+    // A dropped press does not count, or steady quick clicks would all be dropped.
+    if (!slipped) last = { row, time, x, y };
 }, true);
 
 addEventListener("click", (event) => {

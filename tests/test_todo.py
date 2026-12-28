@@ -223,6 +223,36 @@ def test_double_click(browser: str, url: str) -> None:
 
 
 @in_each_browser
+def test_steady_clicks(browser: str, url: str) -> None:
+    """Clicks go on after a dropped one, also if all of them are quick."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one", "two", "three")
+            await expect(rows(page)).to_have_count(3)
+            # The browser would stamp real presses with times of its own.
+            await page.evaluate("""() => {
+                const { x, y } = document.querySelector("li button")
+                    .getBoundingClientRect();
+                const at = { bubbles: true, cancelable: true, detail: 1,
+                    clientX: x + 4, clientY: y + 4 };
+                window.pressAt = (time) => {
+                    const button = document.querySelector("li button");
+                    const down = new PointerEvent("pointerdown", at);
+                    Object.defineProperty(down, "timeStamp", { value: time });
+                    button.dispatchEvent(down);
+                    button.dispatchEvent(new MouseEvent("click", at));
+                };
+            }""")
+            for time, left in ((1000, 2), (1400, 2), (1800, 1)):
+                await page.evaluate("time => pressAt(time)", time)
+                await expect(rows(page)).to_have_count(left)
+
+    shared.run(check())
+
+
+@in_each_browser
 def test_focus_after_undo(browser: str, url: str) -> None:
     """With the keyboard, the focus stays at the task's place in the list."""
 
