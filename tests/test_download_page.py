@@ -1,6 +1,5 @@
 """Tests of the parts that `examples/videos.py` uses."""
 
-import asyncio
 import re
 import signal
 from collections.abc import Awaitable, Callable
@@ -39,11 +38,17 @@ PHONE: ViewportSize = {"width": 390, "height": 844}
 STARTED = re.compile(r"[1-9]")
 
 
+def count(app: Sample) -> Text:
+    return Text(f"heard {len(app.heard)}")
+
+
 async def heard(tab: Tab, app: Sample, *texts: str) -> None:
-    """Wait until the app has heard these texts, and no others."""
-    async with asyncio.timeout(5):
-        while len(app.heard) < len(texts):
-            await tab.wait_for_timeout(50)
+    """Wait until the app has heard these texts, and no others.
+
+    The page must show `count(app)`.
+    """
+    counted = tab.get_by_text(f"heard {len(texts)}", exact=True)
+    await expect(counted).to_be_visible()
     # One more may come by mistake.
     await tab.wait_for_timeout(200)
     assert app.heard == list(texts)
@@ -89,12 +94,13 @@ def test_dropdown(browser: str, tmp_path: Path) -> None:
 
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
         return [
+            count(app),
             Dropdown(
                 "Age",
                 {"old": "Old", "new": "New"},
                 chosen=app.text,
                 on_choose=app.take,
-            )
+            ),
         ]
 
     async def check(tab: Tab, app: Sample) -> None:
@@ -116,13 +122,14 @@ def test_checkbox(browser: str, tmp_path: Path) -> None:
 
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
         return [
+            count(app),
             Checkbox(
                 "Cats",
                 note="1:05",
                 checked=True,
                 on_change=lambda ticked: app.hear(f"{ticked}"),
                 kind="choice",
-            )
+            ),
         ]
 
     async def check(tab: Tab, app: Sample) -> None:
@@ -170,7 +177,7 @@ def test_field(browser: str, tmp_path: Path) -> None:
     """A box with a text keeps what is typed until the app has it."""
 
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
-        return [TextBox("Name", text=app.text, on_enter=app.take)]
+        return [count(app), TextBox("Name", text=app.text, on_enter=app.take)]
 
     async def check(tab: Tab, app: Sample) -> None:
         box = tab.get_by_role("textbox", name="Name")
@@ -264,7 +271,7 @@ def test_new(browser: str, tmp_path: Path) -> None:
     """A box for something new, without a button, is sent on leaving it."""
 
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
-        return [TextBox("Name", on_enter=app.take)]
+        return [count(app), TextBox("Name", on_enter=app.take)]
 
     async def check(tab: Tab, app: Sample) -> None:
         box = tab.get_by_role("textbox", name="Name")
@@ -287,6 +294,7 @@ def test_search(browser: str, tmp_path: Path) -> None:
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
         rows = (row for row in ("ab", "abc", "b") if app.text in row)
         return [
+            count(app),
             TextBox("Find", text=app.text, on_type=app.take),
             List(Text(row) for row in rows),
         ]
@@ -312,6 +320,7 @@ def test_kinds(browser: str, tmp_path: Path) -> None:
 
     def build(app: Sample) -> list[Part | tuple[Part, ...]]:
         return [
+            count(app),
             TextBox("Secret", on_enter=app.hear, kind="password"),
             TextBox("Lines", text=app.text, on_enter=app.take, kind="lines"),
         ]
