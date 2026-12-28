@@ -281,7 +281,6 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
 
         return [
             Text(app.text),
-            Text(f"got {len(got)}"),
             OpenPictureButton("Open a picture", take),
         ]
 
@@ -310,10 +309,6 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         await expect(problem).to_have_count(0)
         # The same file again.
         await pick(tab, "\u00e9.jpg", jpeg)
-        # The page reads each file in the background, so of two files picked at
-        # once, the second can reach the app first.
-        count = tab.get_by_text(f"got {len(picked) + 1}", exact=True)
-        await expect(count).to_be_visible()
         await pick(tab, "no.png", png)
         await expect(problem).to_contain_text("Not this one.")
         assert got == [
@@ -321,6 +316,51 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
             ("\u00e9.jpg", jpeg),
             ("no.png", png),
         ]
+
+    run(browser, tmp_path, build, check)
+
+
+# The page gets the content of a file called slow 0.3 seconds after that of the
+# next file that it reads, which it has checked by then.
+SLOW = """() => {
+    const read = Blob.prototype.arrayBuffer;
+    let go;
+    Blob.prototype.arrayBuffer = async function () {
+        const content = await read.call(this);
+        const slow = this.name.startsWith("slow");
+        if (slow) await new Promise((next) => { go = next; });
+        else setTimeout(go, 300);
+        return content;
+    };
+}"""
+
+
+@in_each_browser
+def test_picked_order(browser: str, tmp_path: Path) -> None:
+    """The app gets two files in the order in which the user picked them."""
+    png = picture("PNG")
+    got: list[str] = []
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        def take(name: str, _: bytes) -> None:
+            got.append(name)
+
+        return [Text(f"got {got}"), OpenPictureButton("Open a picture", take)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.evaluate(SLOW)
+        await pick(tab, "slow.png", png)
+        await pick(tab, "quick.png", png)
+        await expect(tab.get_by_text("quick.png")).to_be_visible()
+        await expect(tab.get_by_text("slow.png")).to_be_visible()
+        assert got == ["slow.png", "quick.png"]
+        # One that the page refuses does not hold up the next.
+        await pick(tab, "slow.txt", b"Not a picture")
+        await pick(tab, "next.png", png)
+        await expect(tab.get_by_text("next.png")).to_be_visible()
+        problem = tab.get_by_role("alert")
+        await expect(problem).to_contain_text("slow.txt is not a PNG")
+        assert got == ["slow.png", "quick.png", "next.png"]
 
     run(browser, tmp_path, build, check)
 

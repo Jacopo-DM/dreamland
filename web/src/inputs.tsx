@@ -441,6 +441,8 @@ function Picker<T>({ text, accept, read, give }: { text: string; accept?: string
     const [problem, setProblem] = useState("");
     // Undefined once the button is gone.
     const take = useRef<(got: T) => void>(undefined);
+    // Done once every file picked so far has been read and passed on.
+    const last = useRef(Promise.resolve());
 
     useLayoutEffect(() => {
         take.current = give;
@@ -449,9 +451,12 @@ function Picker<T>({ text, accept, read, give }: { text: string; accept?: string
         };
     });
 
-    async function open(file: File) {
+    async function open(file: File, before: Promise<void>) {
         setProblem("");
-        const result = await read(file);
+        const reading = read(file);
+        // A small file may be read before a large one that was picked first. A failure there must not stop this one.
+        await Promise.allSettled([before]);
+        const result = await reading;
         if ("problem" in result) setProblem(result.problem);
         else take.current?.(result.got);
     }
@@ -466,7 +471,7 @@ function Picker<T>({ text, accept, read, give }: { text: string; accept?: string
                 hidden
                 onChange={({ target }) => {
                     const [file] = target.files ?? [];
-                    if (file) void open(file);
+                    if (file) last.current = open(file, last.current);
                     // The user may pick the same file again.
                     target.value = "";
                 }}
