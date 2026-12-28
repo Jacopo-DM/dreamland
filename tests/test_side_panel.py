@@ -148,6 +148,30 @@ def test_short_page_beside(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_message_over_the_panel(browser: str, tmp_path: Path) -> None:
+    """A message does not cover the panel's text box while the user types."""
+    app = Paneled(fill=True)
+
+    async def check(tab: Tab) -> None:
+        await tab.set_viewport_size(PHONE)
+        lines = tab.get_by_label("Lines")
+        await lines.focus()
+        with app.change():
+            app.show("Not this one. " * 5, kind="error")
+        await expect(tab.get_by_role("alert")).to_be_visible()
+        # A browser may scroll by whole pixels only.
+        await tab.wait_for_function(
+            """() => document.activeElement.getBoundingClientRect().bottom
+                <= document.querySelector(".message")
+                    .getBoundingClientRect().top + 1""",
+            timeout=5000,
+        )
+        await expect(lines).to_be_focused()
+
+    run(browser, tmp_path, app, check)
+
+
+@in_each_browser
 def test_side_of_frame(browser: str, tmp_path: Path) -> None:
     """A panel next to a frame that fills the window can come and go."""
     app = Paneled(fill=True)

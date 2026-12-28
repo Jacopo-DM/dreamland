@@ -1307,7 +1307,7 @@ def test_pressed_tick_with_less_motion(browser: str, tmp_path: Path) -> None:
 
 # Whether the messages leave the part with the focus in sight.
 IN_SIGHT = """() => document.activeElement.getBoundingClientRect().bottom
-    <= document.querySelector(".message").getBoundingClientRect().top"""
+    <= document.querySelector(".message").getBoundingClientRect().top + 1"""
 
 # Gives the focus to a part without a scroll, and says whether the page then
 # stays where it is. Of several parts, it takes one as low as the messages.
