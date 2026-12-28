@@ -195,13 +195,15 @@ Details:
 
 ### The videos example
 
-`uv run dreamland run examples/videos.py` opens an app that pretends to download videos. Its parts are `Text`, `Heading`, `Section`, `Dropdown`, `Fold` and `ProgressBar`, and a `TextBox` that does more than that of the to-do app.
+`uv run dreamland run examples/videos.py` opens an app that pretends to download videos. Its parts are `Text`, `Heading`, `Section`, `Field`, `Dropdown`, `Fold`, `Loading` and `ProgressBar`, and a `TextBox` that does more than that of the to-do app.
 
 - A `Section` is a card of its own. Parts that are in no section share a card, as before.
 - Parts in a tuple share one row, also outside a `List`. A row or a part in a row that is None is left out, so an app writes `Text("Looking up…") if looking else None` where it would otherwise build a list and unpack it.
 - A `TextBox` with a `text` is for something that the app already has, such as a setting. It sends the new text when the user presses Enter or leaves the box. While the user types, a change by the app does not touch the box. If the app refuses the text, it stays in the box.
 - A `TextBox` with `on_type` tells the app of each key, as for a search.
 - The error of a `Field` belongs to the text box, number box, date box or dropdown in it: a screen reader reads the error aloud when it appears and again with the box.
+- A finished download keeps the folder and the quality that it was started with, so its path stays right when the user changes the settings later. After Download no video is ticked, so a second click downloads nothing twice.
+- After a preset is deleted or replaced, and after unsaved changes are left, the message has an Undo button.
 - A `Fold` starts closed. Whether it is open is not saved.
 - A `Choice` of kind "boxes" has this look: no card, all boxes as wide as each other, and the chosen one filled with purple in place of the glowing marker. Tabs of kind "tabs" stay in one row that scrolls, which hides most of 15 options.
 - A `Choice` without `on_choose` opens pages, so that each option has an address. The new page's choice of the same name gets the focus, so that the arrow keys go on.

@@ -350,11 +350,13 @@ def test_example_choices(
 
     async def check(tab: Tab) -> None:
         button = partial(tab.get_by_role, "button")
-        await tab.get_by_label("Quality").select_option("Sound only")
-        await tab.get_by_text("Subtitles in").click()
+        await tab.get_by_role("combobox", name="Quality").select_option(
+            "Sound only"
+        )
+        await tab.get_by_text("Subtitles", exact=True).click()
         await button(name="Change…").click()
         await expect(tab.get_by_text("~/Movies")).to_be_visible()
-        languages = tab.get_by_label("Languages")
+        languages = tab.get_by_role("textbox", name="Languages")
         await languages.fill("")
         await languages.blur()
         await expect(tab.get_by_role("alert")).to_contain_text("Type a")
@@ -386,7 +388,7 @@ def test_example_phone(
         await tab.set_viewport_size(PHONE)
         await tab.get_by_text("Change this preset").click()
         fold = await tab.locator("details").first.bounding_box()
-        preset = await tab.get_by_label("Preset", exact=True).bounding_box()
+        preset = await tab.get_by_role("combobox", name="Preset").bounding_box()
         assert fold is not None
         assert preset is not None
         assert fold["width"] > PHONE["width"] * 0.8
@@ -403,9 +405,9 @@ def test_example_presets(
 
     async def check(tab: Tab) -> None:
         button = partial(tab.get_by_role, "button")
-        preset = tab.get_by_label("Preset", exact=True)
-        name = tab.get_by_label("Name of the preset")
-        languages = tab.get_by_label("Languages")
+        preset = tab.get_by_role("combobox", name="Preset")
+        name = tab.get_by_role("textbox", name="Name of the preset")
+        languages = tab.get_by_role("textbox", name="Languages")
         await languages.fill("nl")
         await tab.get_by_text("Change this preset").click()
         await button(name="Delete it").click()
@@ -429,6 +431,17 @@ def test_example_presets(
         await expect(languages).to_have_value("en")
         await button(name="Delete it").click()
         await expect(preset.locator("option")).to_have_text(["Ours (default)"])
+        await button(name="Undo").click()
+        await expect(preset).to_have_value("Standard")
+        await expect(languages).to_have_value("en")
+        await languages.fill("fr")
+        await preset.focus()
+        await preset.select_option("Ours (default)")
+        await expect(languages).to_have_value("it")
+        await button(name="Undo").click()
+        await expect(languages).to_have_value("fr")
+        await button(name="Delete it").click()
+        await expect(preset.locator("option")).to_have_text(["Ours (default)"])
         await expect(languages).to_have_value("it")
 
     run_example(browser, tmp_path, example(monkeypatch), check)
@@ -442,17 +455,17 @@ def test_example_downloads(
 
     async def look_up(tab: Tab) -> None:
         button = partial(tab.get_by_role, "button")
+        link = tab.get_by_role("textbox", name="Link")
         await button(name="Look up").click()
-        await expect(tab.get_by_role("alert")).to_contain_text("Paste a link")
-        await button(name="Dismiss").click()
-        await tab.get_by_label("Paste a link").fill("private")
+        await expect(link).to_have_accessible_description("Paste a link first.")
+        await link.fill("private")
         await button(name="Look up").click()
-        await expect(tab.get_by_role("alert")).to_contain_text("sign-in")
-        await button(name="Dismiss").click()
+        await expect(link).to_have_accessible_description(
+            "The website asks for a sign-in."
+        )
         await tab.get_by_label("Browser").select_option("Safari")
         await button(name="Try again, signed in").click()
-        heading = tab.get_by_role("heading", name="private")
-        await expect(heading).to_be_visible()
+        await expect(link).to_have_accessible_description("")
         pictures = tab.get_by_role("img")
         await expect(pictures).to_have_count(3)
         for picture in await pictures.all():
@@ -465,6 +478,10 @@ def test_example_downloads(
         await button(name="Dismiss").click()
         await tab.get_by_text("Cats").click()
         await button(name="Download 1").click()
+        # A second click does not download it again.
+        await button(name="Download 0").click()
+        await expect(tab.get_by_role("alert")).to_contain_text("Tick a video")
+        await button(name="Dismiss").click()
 
     async def check(tab: Tab) -> None:
         button = partial(tab.get_by_role, "button")
@@ -486,7 +503,7 @@ def test_example_downloads(
         assert width == PHONE["width"]
         await button(name="Cancel").click()
         await button(name="Remove").click()
-        await expect(tab.get_by_role("heading", level=2)).to_have_count(1)
+        await expect(tab.get_by_role("heading", level=2)).to_have_count(2)
 
     run_example(browser, tmp_path, example(monkeypatch), check)
 

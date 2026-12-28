@@ -10,15 +10,18 @@ from functools import partial
 from itertools import starmap
 from typing import Literal, override
 
-from pydantic import Field, PrivateAttr, field_serializer
+from pydantic import Field as Default
+from pydantic import PrivateAttr, field_serializer
 
 from dreamland import (
     Button,
     Checkbox,
     Dropdown,
+    Field,
     Fold,
     Heading,
     List,
+    Loading,
     LocalApp,
     Page,
     Part,
@@ -30,6 +33,8 @@ from dreamland import (
     Text,
     TextBox,
     UserError,
+    plural,
+    quiet,
 )
 
 DONE = 100
@@ -60,7 +65,7 @@ OPTIONS = (
     Option(
         group="Video",
         flag="--match-filter",
-        help="Only videos that fit all of these",
+        help="Only videos that fit all of these, one per line",
         kind="lines",
     ),
     Option(
@@ -90,7 +95,7 @@ class Choices(Record):
     subtitles: bool = False
     languages: str = "en"
     folder: str = FOLDERS[0]
-    options: dict[str, str] = Field(default_factory=dict)
+    options: dict[str, str] = Default(default_factory=dict)
 
     @field_serializer("options")
     @staticmethod
@@ -100,6 +105,10 @@ class Choices(Record):
 
     def without_password(self) -> "Choices":
         return Choices.model_validate(self.model_dump())
+
+    def is_like(self, other: "Choices") -> bool:
+        mine, theirs = self.model_dump(), other.model_dump()
+        return mine | {"id": ""} == theirs | {"id": ""}
 
 
 class Video(Record):
@@ -119,6 +128,13 @@ class Download(Record):
         "waiting", "running", "paused", "finished", "failed", "cancelled"
     ] = "waiting"
     percent: int = 0
+    # Those at the time of the click, because the user can change them later.
+    choices: Choices = Default(default_factory=Choices)
+
+    @property
+    def file(self) -> str:
+        ending = "m4a" if self.choices.quality == "audio" else "mp4"
+        return f"{self.choices.folder}/{self.video.title}.{ending}"
 
     def pause(self) -> None:
         self.state = "paused"
@@ -128,8 +144,8 @@ class Download(Record):
 
 
 class Videos(LocalApp):
-    choices: Choices = Field(default_factory=Choices)
-    presets: dict[str, Choices] = Field(
+    choices: Choices = Default(default_factory=Choices)
+    presets: dict[str, Choices] = Default(
         default_factory=lambda: {STANDARD: Choices()}
     )
     preset: str = STANDARD
@@ -137,12 +153,14 @@ class Videos(LocalApp):
     name: str = ""
     search: str = ""
     browser: str = "firefox"
+    link: str = ""
+    problem: str = ""
     looking_up: bool = False
     # A link that needs a sign-in.
     refused: str | None = None
     found: str | None = None
-    videos: list[Video] = Field(default_factory=list)
-    downloads: list[Download] = Field(default_factory=list)
+    videos: list[Video] = Default(default_factory=list)
+    downloads: list[Download] = Default(default_factory=list)
 
     _signed_in: bool = PrivateAttr(default=False)
 
@@ -160,13 +178,22 @@ class Videos(LocalApp):
     def page(self) -> Page:
         return Page(
             "Videos",
-            TextBox("Paste a link", button="Look up", on_enter=self.look_up),
-            *self._choices_rows(),
-            Text("Looking up…", kind="quiet") if self.looking_up else None,
+            Field(
+                "Link",
+                TextBox(
+                    "Link to a video or a playlist",
+                    hint="https://…",
+                    text=self.link,
+                    button="Look up",
+                    on_enter=self.look_up,
+                ),
+                error=self.problem,
+            ),
             *self._sign_in_again(),
-            Button("Quit", self.quit),
             *self._found_section(),
             *self._downloads_section(),
+            top=(Button("Quit", self.quit, kind="quiet"),),
+            side=Section("Settings", *self._choices_rows()),
         )
 
     def _choices_rows(self) -> list[Row]:
@@ -176,38 +203,44 @@ class Videos(LocalApp):
             for name in self.presets
         }
         return [
-            Dropdown(
+            Field(
                 "Preset",
-                names,
-                chosen=self.preset,
-                on_choose=self.pick_preset,
+                Dropdown(
+                    "Preset",
+                    names,
+                    chosen=self.preset,
+                    on_choose=self.pick_preset,
+                ),
             ),
             self._preset_fold(),
-            (
+            Field(
+                "Quality",
                 Dropdown(
                     "Quality",
                     QUALITIES,
                     chosen=choices.quality,
                     on_choose=partial(setattr, choices, "quality"),
                 ),
-                Checkbox(
-                    "Subtitles in",
-                    checked=choices.subtitles,
-                    on_change=partial(setattr, choices, "subtitles"),
-                    kind="choice",
-                ),
+            ),
+            Checkbox(
+                "Subtitles",
+                checked=choices.subtitles,
+                on_change=partial(setattr, choices, "subtitles"),
+                kind="choice",
+            ),
+            Field(
+                "Languages of the subtitles",
                 TextBox(
-                    "Languages",
+                    "Languages of the subtitles",
                     text=choices.languages,
                     on_enter=self.set_languages,
                 ),
             ),
             (
-                Text(f"Save in {choices.folder}", kind="quiet"),
+                Text(f"Save in {choices.folder}"),
                 Button("Change…", self.change_folder),
             ),
             self._options_fold(),
-            *self._unset_buttons(),
         ]
 
     def _preset_fold(self) -> Fold:
@@ -215,13 +248,21 @@ class Videos(LocalApp):
             "Change this preset",
             (
                 Button("Save the choices in it", self.save_preset),
-                Button("Make it the default", self.make_default),
-                Button("Delete it", self.delete_preset),
+                Button(
+                    "Make it the default",
+                    self.make_default,
+                    enabled=self.preset != self.default,
+                ),
+                Button("Delete it", self.delete_preset, kind="delete"),
             ),
-            TextBox(
+            Field(
                 "Name of the preset",
-                text=self.name,
-                on_type=partial(setattr, self, "name"),
+                TextBox(
+                    "Name of the preset",
+                    hint="",
+                    text=self.name,
+                    on_type=partial(setattr, self, "name"),
+                ),
             ),
             (
                 Button("Rename it", self.rename_preset),
@@ -243,7 +284,9 @@ class Videos(LocalApp):
                 text=self.search,
                 on_type=partial(setattr, self, "search"),
             ),
-            List(rows),
+            *self._unset_buttons(),
+            List(rows) if rows else quiet("No option fits that."),
+            count=len(self.choices.options) or None,
         )
 
     def _option_row(self, option: Option) -> Row:
@@ -264,7 +307,9 @@ class Videos(LocalApp):
             control = Dropdown(flag, names, chosen=value, on_choose=change)
         else:
             kind = "normal" if option.kind == "text" else option.kind
-            control = TextBox(flag, text=value, on_enter=change, kind=kind)
+            control = TextBox(
+                flag, hint="", text=value, on_enter=change, kind=kind
+            )
         return (
             Text(flag, kind="code"),
             Text(option.help, kind="quiet"),
@@ -280,11 +325,18 @@ class Videos(LocalApp):
 
     def _found_section(self) -> list[Section]:
         if self.found is None:
-            return []
+            waiting = self.looking_up
+            return [
+                Section(
+                    "Videos",
+                    Loading("Looking up the link") if waiting else None,
+                    empty="The videos behind your link appear here.",
+                )
+            ]
         ticked = [video for video in self.videos if video.ticked]
         return [
             Section(
-                self.found,
+                "Videos",
                 (
                     Checkbox(
                         "All videos",
@@ -293,7 +345,9 @@ class Videos(LocalApp):
                         kind="choice",
                     ),
                     Button(
-                        f"Download {len(ticked)}", self.download, kind="main"
+                        f"Download {plural(len(ticked), 'video')}",
+                        self.download,
+                        kind="main",
                     ),
                 ),
                 List({
@@ -341,8 +395,7 @@ class Videos(LocalApp):
         row.append(Text(STATES.get(state, state.capitalize()), kind="quiet"))
         row += starmap(Button, self._actions(download).items())
         if state == "finished":
-            file = f"{self.choices.folder}/{download.video.title}.mp4"
-            row.append(Text(file, kind="quiet", as_typed=True))
+            row.append(Text(download.file, kind="quiet", as_typed=True))
         if state == "failed":
             row += (
                 Text("The website asks for a sign-in.", kind="error"),
@@ -370,11 +423,13 @@ class Videos(LocalApp):
     # --- What the user can do --- #
 
     def look_up(self, link: str) -> None:
-        if not link.strip():
-            message = "Paste a link first."
-            raise UserError(message)
+        self.link = link.strip()
+        self.problem = "" if self.link else "Paste a link first."
+        if self.problem:
+            return
+        self.refused = self.found = None
         self.looking_up = True
-        self.in_background(partial(self._find, link.strip()))
+        self.in_background(partial(self._find, self.link))
 
     def look_up_again(self, link: str) -> None:
         self._signed_in = True
@@ -387,9 +442,8 @@ class Videos(LocalApp):
             # Such a link stands for one that asks for a sign-in.
             if "private" in link and not self._signed_in:
                 self.refused = link
-                message = "The website asks for a sign-in."
-                raise UserError(message)
-            self.refused = None
+                self.problem = "The website asks for a sign-in."
+                return
             self.found = link
             self.videos = [
                 Video(title="Cats", length="1:05"),
@@ -407,7 +461,12 @@ class Videos(LocalApp):
             message = "Tick a video first."
             raise UserError(message)
         for video in ticked:
-            download = Download(video=video.model_copy())
+            download = Download(
+                video=video.model_copy(),
+                choices=self.choices.model_copy(deep=True),
+            )
+            # So that a second click does not download it again.
+            video.ticked = False
             self.downloads.append(download)
             self.in_background(partial(self._run, download))
 
@@ -438,7 +497,10 @@ class Videos(LocalApp):
                 return {"Resume": restart, "Cancel": download.cancel}
             case "finished":
                 return {"Remove": remove}
-            case "failed" | "cancelled":
+            case "failed":
+                # The sign-in below it has the button that tries again.
+                return {"Remove": remove}
+            case "cancelled":
                 return {"Retry": restart, "Remove": remove}
 
     def _restart(self, download: Download) -> None:
@@ -476,11 +538,29 @@ class Videos(LocalApp):
         options = {k: v for k, v in self.choices.options.items() if k != flag}
         self.choices.options = options | ({flag: value} if value else {})
 
+    def _undo(self) -> Button:
+        presets = {k: v.model_copy(deep=True) for k, v in self.presets.items()}
+        preset, default = self.preset, self.default
+        choices = self.choices.model_copy(deep=True)
+
+        def undo() -> None:
+            self.presets, self.choices = presets, choices
+            self.preset, self.default = preset, default
+
+        return Button("Undo", undo)
+
     def pick_preset(self, name: str) -> None:
+        if not self.choices.is_like(self.presets[self.preset]):
+            message = f"Your changes to {self.preset} are not in the preset."
+            self.show(message, self._undo())
+        self._use_preset(name)
+
+    def _use_preset(self, name: str) -> None:
         self.preset = name
         self.choices = self.presets[name].model_copy(deep=True)
 
     def save_preset(self) -> None:
+        self.show(f"Saved: {self.preset}", self._undo())
         self.presets[self.preset] = self.choices.without_password()
 
     def make_default(self) -> None:
@@ -490,10 +570,11 @@ class Videos(LocalApp):
         if len(self.presets) == 1:
             message = "This is the only preset."
             raise UserError(message)
+        self.show(f"Deleted: {self.preset}", self._undo())
         del self.presets[self.preset]
         if self.default not in self.presets:
             self.default = next(iter(self.presets))
-        self.pick_preset(self.default)
+        self._use_preset(self.default)
 
     def _new_name(self) -> str:
         name = self.name.strip()
