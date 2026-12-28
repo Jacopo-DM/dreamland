@@ -54,8 +54,10 @@
     --gap: 8px;
     --between: var(--space-5);
     --row: 4.5px;
+    /* How far up from the bottom of the window the messages reach. The page sets it (MessagesView in page.tsx). */
+    --covered: 0px;
     /* Below the last card, which lets it scroll clear of the messages. */
-    --end: 160px;
+    --end: max(160px, var(--covered));
     /* At the side of a dropdown, for its arrow. */
     --arrow: 34px;
     /* The height of a line of the page's title. */
@@ -70,7 +72,7 @@
 
 * { box-sizing: border-box; }
 
-html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
+html { scroll-padding-bottom: var(--covered); min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 

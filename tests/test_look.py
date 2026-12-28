@@ -1303,3 +1303,90 @@ def test_pressed_tick_with_less_motion(browser: str, tmp_path: Path) -> None:
         )
 
     run(browser, tmp_path, build, check)
+
+
+# Whether the messages leave the part with the focus in sight.
+IN_SIGHT = """() => document.activeElement.getBoundingClientRect().bottom
+    <= document.querySelector(".message").getBoundingClientRect().top"""
+
+# Gives the focus to a part without a scroll, and says whether the page then
+# stays where it is. Of several parts, it takes one as low as the messages.
+STAYS = """async selector => {
+    const { top } = document.querySelector(".message").getBoundingClientRect();
+    const part = [...document.querySelectorAll(selector)].find(each => {
+        const place = each.getBoundingClientRect();
+        return place.top < innerHeight && place.bottom > top;
+    });
+    const before = scrollY;
+    part.focus({ preventScroll: true });
+    for (let frame = 0; frame < 3; frame += 1)
+        await new Promise(requestAnimationFrame);
+    return part.matches(":focus-visible") && scrollY === before;
+}"""
+
+
+@in_each_browser
+def test_messages_beside_the_focus(browser: str, tmp_path: Path) -> None:
+    """On a phone, no message covers the part that has the focus."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        return [TextBox(f"Box {n}", on_enter=app.take) for n in range(30)]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        def show(text: str) -> None:
+            with app.change():
+                app.show(text, kind="error")
+
+        await tab.set_viewport_size(PHONE)
+        message = tab.get_by_role("alert")
+        # Nothing brings back a part that is out of the window.
+        last = tab.get_by_role("textbox", name="Box 29")
+        await last.evaluate("box => box.focus({ preventScroll: true })")
+        show("The first.")
+        await expect(message).to_contain_text("first")
+        assert await tab.evaluate(STAYS, ".message button")
+        box = tab.get_by_role("textbox", name="Box 15")
+        await box.focus()
+        await box.evaluate("box => box.scrollIntoView({ block: 'end' })")
+        show("The second. " * 20)
+        await expect(message).to_contain_text("second")
+        await expect(box).to_be_focused()
+        await tab.wait_for_function(IN_SIGHT, timeout=5000)
+        for number in range(16, 30):
+            await tab.keyboard.press("Tab")
+            box = tab.get_by_role("textbox", name=f"Box {number}")
+            await expect(box).to_be_focused()
+            await tab.wait_for_function(IN_SIGHT, timeout=5000)
+        # The page has room for a message that is as tall as it can be.
+        show("The third. " * 200)
+        await expect(message).to_contain_text("third")
+        await expect(last).to_be_focused()
+        await tab.wait_for_function(IN_SIGHT, timeout=5000)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_page_stays_under_messages(browser: str, tmp_path: Path) -> None:
+    """The page moves only for a part that a message covers."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        names = [f"Button {n}" for n in range(60)]
+        buttons = [Button(name, partial(app.hear, name)) for name in names]
+        left = Section("Left", Menu("More", *buttons), *buttons)
+        return [(left, Section("Right", Bullets(*names)))]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        with app.change():
+            app.show("Done.")
+        await expect(tab.get_by_role("status")).to_be_visible()
+        await tab.set_viewport_size(DESK)
+        await tab.evaluate("scrollTo(0, 100)")
+        assert await tab.evaluate(STAYS, ".card button")
+        await tab.set_viewport_size(PHONE)
+        await tab.evaluate("scrollTo(0, 0)")
+        await tab.get_by_role("button", name="More").press("Enter")
+        await expect(tab.get_by_role("group", name="More")).to_be_visible()
+        assert await tab.evaluate(STAYS, ".menu > button")
+
+    run(browser, tmp_path, build, check)

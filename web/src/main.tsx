@@ -5,8 +5,7 @@ import { createRoot } from "react-dom/client";
 import { ask, fetchHeld, listen, Stopped } from "./computer";
 import { connect } from "./held";
 import { ErrorView } from "./inputs";
-import { MessageView, PageView } from "./page";
-import { counter } from "./parts";
+import { MessagesView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { keepFocus } from "./rows";
 import { openStore, type Store } from "./store";
@@ -84,17 +83,13 @@ addEventListener("hashchange", () => {
 function show(view: View, send: Send, notice?: ReactNode) {
     redraw = () => show(view, send, notice);
     const { messages } = view;
-    const nextKey = counter();
     const page = pick(view);
     document.title = page.title;
     // At once, because the numbers of the calls on the old page no longer hold.
     keepFocus(() => flushSync(() => root.render(
         <>
             <PageView key={location.hash} page={page} send={send} />
-            <div className="messages">
-                {messages.map((message) => <MessageView key={nextKey(`${message.kind} ${message.text}`)} message={message} send={send} />)}
-                {notice}
-            </div>
+            <MessagesView messages={messages} send={send}>{notice}</MessagesView>
         </>,
     )));
 }

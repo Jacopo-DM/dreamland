@@ -1,6 +1,6 @@
 // The page, with its sidebar, its cards and what is over it.
 
-import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 import { MarkView } from "./code";
@@ -343,7 +343,46 @@ function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; column
     return <div className="cards" ref={box}>{views}</div>;
 }
 
-export function MessageView({ message, send }: { message: Message; send: Send }) {
+/** The messages at the bottom of the window, which keep off the part with the keyboard's focus. */
+export function MessagesView({ messages, send, children }: { messages: Message[]; send: Send; children?: ReactNode }) {
+    const view = useRef<HTMLDivElement>(null);
+    const nextKey = counter();
+
+    useLayoutEffect(() => {
+        const box = view.current;
+        if (box === null) return;
+        const { style } = document.documentElement;
+        const keepOff = () => {
+            const none = box.childElementCount === 0;
+            const { top, left, right } = box.getBoundingClientRect();
+            style.setProperty("--covered", none ? "0px" : `${innerHeight - top}px`);
+            const focused = document.activeElement;
+            // The sidebar, a dialog and the messages stay where they are when the page scrolls.
+            if (none || focused === null || !focused.matches("main :focus-visible")) return;
+            // A part that the user has scrolled out of the window stays there.
+            const place = focused.getBoundingClientRect();
+            if (place.top < innerHeight && place.bottom > top && place.left < right && place.right > left) focused.scrollIntoView({ block: "nearest" });
+        };
+        const watch = new ResizeObserver(keepOff);
+        watch.observe(box);
+        // A browser sees no need to scroll to a part that is only covered.
+        addEventListener("focusin", keepOff);
+        return () => {
+            watch.disconnect();
+            removeEventListener("focusin", keepOff);
+            style.removeProperty("--covered");
+        };
+    }, []);
+
+    return (
+        <div className="messages" ref={view}>
+            {messages.map((message) => <MessageView key={nextKey(`${message.kind} ${message.text}`)} message={message} send={send} />)}
+            {children}
+        </div>
+    );
+}
+
+function MessageView({ message, send }: { message: Message; send: Send }) {
     return (
         <div className={`message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}>
             <p>{message.text}</p>

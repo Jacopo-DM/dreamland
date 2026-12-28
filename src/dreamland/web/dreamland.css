@@ -54,8 +54,10 @@
     --gap: 8px;
     --between: var(--space-5);
     --row: 4.5px;
+    /* How far up from the bottom of the window the messages reach. The page sets it (MessagesView in page.tsx). */
+    --covered: 0px;
     /* Below the last card, which lets it scroll clear of the messages. */
-    --end: 160px;
+    --end: max(160px, var(--covered));
     /* At the side of a dropdown, for its arrow. */
     --arrow: 34px;
     /* The height of a line of the page's title. */
@@ -70,7 +72,7 @@
 
 * { box-sizing: border-box; }
 
-html { min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
+html { scroll-padding-bottom: var(--covered); min-height: 100vh; background: linear-gradient(135deg, var(--page-light), var(--page) 50%, var(--page-dark)) fixed var(--page); }
 
 body { margin: 0; color: var(--text); font: var(--text-size)/1.5 var(--font); -webkit-text-size-adjust: 100%; }
 
@@ -841,7 +843,7 @@ main.window {
 
 .window iframe:not(.pdf) { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
 
-.window aside { flex: 0 0 340px; padding: var(--space-4); overflow: auto; }
+.window aside { flex: 0 0 340px; padding: var(--space-4); padding-bottom: max(var(--space-4), var(--covered)); overflow: auto; scroll-padding-bottom: var(--covered); }
 
 /* In the bar, a text is only as wide as the space that the rest leaves. */
 .window > header > .text { flex: 0 1 auto; }
@@ -1197,7 +1199,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 /* On a phone, anything to tap is at least 44px high and wide, and a text box has
    letters of 16px, because Safari zooms in on smaller ones. */
 @media (max-width: 700px) {
-    :root { --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-4); --end: 200px; }
+    :root { --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-4); --end: max(200px, var(--covered)); }
     /* A finger needs the same height with each spacing. */
     :root, :root[data-spacing] { --opener: 44px; --control: calc(44px * var(--grow)); }
     :root[data-spacing=normal] { --between: var(--space-5); }
