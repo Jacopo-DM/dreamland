@@ -648,6 +648,16 @@ The CSS takes its sizes from these values, each a CSS variable in `web/src/look/
 
 These are the sizes with normal spacing. The menu at the top right gets a choice of compact, normal and roomy spacing (G0T95), with rows of a table 32, 39 or 44px high. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. With compact, the padding of a card is 16px, the space between its parts 8px, the space between cards 24px and a button 34px high. With roomy, they are 26, 16, 40 and 44px.
 
+### Text That Is Too Long
+
+These rules are of 2026-12-28 and come from a test of the parts with long names and numbers. `tests/test_long_text.py` checks them.
+
+- A number is never split over two lines, because "€12,345.9" with a 0 below it reads as another amount. Its letters get smaller until it fits the width of its card or line, but never smaller than `--large`.
+- If a button would leave the text box beside it narrower than about 100px, the button goes below the box.
+- In the bar of tabs on a phone, the end of a tab's name is cut when the name is wider than 60% of the screen. Two lines would make the whole bar taller.
+- Each bar of a bar chart has room for the number above it and for a word of up to 10 letters below it. When the card is too narrow for all bars, they scroll sideways, and a shadow marks the side where more bars are out of sight, as in a table. The Tab key stops at a chart only if it scrolls.
+- `web/src/letters.ts` estimates the width of a text from its letters, because a measurement would be wrong until the font is loaded. It counts a Chinese letter as almost two Latin ones.
+
 ### The page grid
 
 Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the 32 pixels between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.

@@ -258,7 +258,13 @@ main > header > form { flex: 9 1 120px; max-width: 260px; }
 
 .number .progress { margin-top: var(--space-2); }
 
-.number .value { margin: 0; font-size: var(--page-title); line-height: 1.2; overflow-wrap: anywhere; }
+/* A long number gets smaller letters, because half a number on the next line reads as another number. A digit is at most .64 of its size wide. */
+.number.read:not(.line > *) > div, .line:has(> .number) { container-type: inline-size; }
+
+/* In a line, the number shares the width with its icon. */
+.line > .number:has(> .icon) { --beside: calc(46px + var(--gap)); }
+
+.number .value { margin: 0; font-size: clamp(var(--large), (100cqw - var(--beside, 0px)) / (var(--longest) * .64), var(--page-title)); line-height: 1.2; overflow-wrap: break-word; }
 
 .icon {
     flex: none; width: 46px; height: 46px; padding: var(--space-3); border-radius: var(--corner);
@@ -466,12 +472,12 @@ details > summary { padding: var(--space-1) 0; cursor: pointer; overflow-wrap: a
 /* A label of a few words, such as the title of a panel. */
 .label { margin: 0; color: var(--muted); font-size: var(--small); letter-spacing: .04em; overflow-wrap: anywhere; }
 
-/* A shadow at each side where more columns wait, which TableView in parts.tsx marks. */
-.table { --edge-left: 0 0 transparent; --edge-right: 0 0 transparent; overflow-x: auto; box-shadow: inset var(--edge-left), inset var(--edge-right); }
+/* A shadow at each side where more columns or bars wait, which sides.ts marks. */
+.table, .bars { --edge-left: 0 0 transparent; --edge-right: 0 0 transparent; overflow-x: auto; box-shadow: inset var(--edge-left), inset var(--edge-right); }
 
-.table[data-before] { --edge-left: 18px 0 14px -12px var(--shadow); }
+:is(.table, .bars)[data-before] { --edge-left: 18px 0 14px -12px var(--shadow); }
 
-.table[data-after] { --edge-right: -18px 0 14px -12px var(--shadow); }
+:is(.table, .bars)[data-after] { --edge-right: -18px 0 14px -12px var(--shadow); }
 
 table { width: 100%; border-collapse: collapse; }
 
@@ -572,9 +578,15 @@ td .status { white-space: nowrap; }
 
 :is(.chart, .lines) .bottom { stop-color: var(--jewel-bright); stop-opacity: 0; }
 
-.bars { display: flex; align-items: end; gap: var(--gap); }
+/* The names below take one height, so that all bars start on one line. */
+.bars {
+    display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(calc(var(--longest) * .6em), 1fr); gap: var(--space-1) var(--gap);
+    color: var(--muted); font-size: var(--small); text-align: center;
+}
 
-.bars > div { display: grid; flex: 1 1 0; justify-items: center; gap: var(--space-1); min-width: 0; color: var(--muted); font-size: var(--small); overflow-wrap: anywhere; text-align: center; }
+.bars > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; overflow-wrap: anywhere; }
+
+.bars > div > div { display: grid; align-content: end; justify-items: center; gap: var(--space-1); white-space: nowrap; }
 
 .bars i { width: min(100%, 40px); background: linear-gradient(var(--jewel-bright), var(--jewel)); }
 
@@ -844,7 +856,8 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 .window h1 { flex: 1 1 auto; font-size: var(--title); line-height: 1.15; }
 
-form { display: flex; gap: var(--gap); }
+/* A long button goes below its text box, which would otherwise be too narrow to read. */
+form { display: flex; flex-wrap: wrap; gap: var(--gap); }
 
 main a > img { width: 22px; height: 22px; margin-right: var(--space-2); object-fit: contain; vertical-align: middle; }
 
@@ -1027,6 +1040,8 @@ input:not([type=checkbox], [type=radio], [type=range]), textarea {
     border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); font-size: var(--control-text);
 }
 
+form > :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) { flex-basis: calc(100px * var(--grow)); }
+
 textarea { resize: vertical; }
 
 main:not(.window) > header > form > input {
@@ -1150,7 +1165,8 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .number-box > span { grid-template-columns: 1fr 1fr; width: calc(2 * var(--control) + 1px); }
     .lines-of-code button.line { min-height: var(--control); }
     .choose td { height: var(--control); }
-    .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
+    .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: stretch; }
+    .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
     .messages { padding-inline: var(--space-4); }
 }
@@ -1174,7 +1190,8 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 var(--space-3); white-space: nowrap; }
     .sidebar a + a { margin-top: 0; }
     .sidebar a[aria-current]::before { content: none; }
-    .sidebar a > .words { flex: none; }
+    /* Without a limit, a long name lies over the tabs beside it. */
+    .sidebar a > .words { flex: none; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
     .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
     .sidebar a[aria-current]::after {
         content: ""; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);

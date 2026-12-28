@@ -1,8 +1,10 @@
 // The charts, and what shows how much is done.
 
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
+import { letters, longestWord } from "./letters";
+import { useSides } from "./sides";
 import { readSize, subscribeLook } from "./store";
 import { type AreaChart, type BarChart, type LineChart, type ProgressBar, type ProgressRing } from "./types";
 
@@ -27,7 +29,7 @@ function fitting(marks: string[], x: (index: number) => number, letter: number):
     const shown = new Set<number>();
     let end = -Infinity;
     marks.forEach((mark, index) => {
-        const size = mark.length * letter;
+        const size = letters(mark) * letter;
         const start = index === 0 ? x(index) : x(index) - (index === marks.length - 1 ? size : size / 2);
         if (mark === "" || start < end) return;
         shown.add(index);
@@ -102,14 +104,26 @@ export function LineChartView({ part: { label, lines, marks } }: { part: LineCha
     );
 }
 
+// A longer word below a bar goes on in the next line.
+const LONGEST_WORD = 10;
+
 export function BarChartView({ part: { label, bars } }: { part: BarChart }) {
+    const box = useRef<HTMLElement>(null);
+    const scrolls = useSides(box);
+    // Each bar has room for its number and a word. If the card is too narrow for all, they scroll.
+    const longest = Math.max(1, ...bars.map(([name, value]) => Math.max(short(value).length, Math.min(LONGEST_WORD, longestWord(name)))));
     const most = Math.max(0, ...bars.map(([, value]) => value)) || 1;
     return (
-        <figure className="bars" role="img" aria-label={`${label}: ${bars.map(([name, value]) => `${name} ${value}`).join(", ")}`}>
+        <figure
+            ref={box} className="bars" role="img" tabIndex={scrolls ? 0 : undefined} style={{ "--longest": longest } as CSSProperties}
+            aria-label={`${label}: ${bars.map(([name, value]) => `${name} ${value}`).join(", ")}`}
+        >
             {bars.map(([name, value]) => (
                 <div key={name}>
-                    <span>{short(value)}</span>
-                    <i style={{ height: `${80 * value / most}px` }} />
+                    <div>
+                        <span>{short(value)}</span>
+                        <i style={{ height: `${80 * value / most}px` }} />
+                    </div>
                     <span>{name}</span>
                 </div>
             ))}

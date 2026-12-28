@@ -9,12 +9,12 @@
 /* A label of a few words, such as the title of a panel. */
 .label { margin: 0; color: var(--muted); font-size: var(--small); letter-spacing: .04em; overflow-wrap: anywhere; }
 
-/* A shadow at each side where more columns wait, which TableView in parts.tsx marks. */
-.table { --edge-left: 0 0 transparent; --edge-right: 0 0 transparent; overflow-x: auto; box-shadow: inset var(--edge-left), inset var(--edge-right); }
+/* A shadow at each side where more columns or bars wait, which sides.ts marks. */
+.table, .bars { --edge-left: 0 0 transparent; --edge-right: 0 0 transparent; overflow-x: auto; box-shadow: inset var(--edge-left), inset var(--edge-right); }
 
-.table[data-before] { --edge-left: 18px 0 14px -12px var(--shadow); }
+:is(.table, .bars)[data-before] { --edge-left: 18px 0 14px -12px var(--shadow); }
 
-.table[data-after] { --edge-right: -18px 0 14px -12px var(--shadow); }
+:is(.table, .bars)[data-after] { --edge-right: -18px 0 14px -12px var(--shadow); }
 
 table { width: 100%; border-collapse: collapse; }
 
@@ -115,9 +115,15 @@ td .status { white-space: nowrap; }
 
 :is(.chart, .lines) .bottom { stop-color: var(--jewel-bright); stop-opacity: 0; }
 
-.bars { display: flex; align-items: end; gap: var(--gap); }
+/* The names below take one height, so that all bars start on one line. */
+.bars {
+    display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(calc(var(--longest) * .6em), 1fr); gap: var(--space-1) var(--gap);
+    color: var(--muted); font-size: var(--small); text-align: center;
+}
 
-.bars > div { display: grid; flex: 1 1 0; justify-items: center; gap: var(--space-1); min-width: 0; color: var(--muted); font-size: var(--small); overflow-wrap: anywhere; text-align: center; }
+.bars > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; overflow-wrap: anywhere; }
+
+.bars > div > div { display: grid; align-content: end; justify-items: center; gap: var(--space-1); white-space: nowrap; }
 
 .bars i { width: min(100%, 40px); background: linear-gradient(var(--jewel-bright), var(--jewel)); }
 

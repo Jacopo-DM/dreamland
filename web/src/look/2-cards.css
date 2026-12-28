@@ -53,7 +53,13 @@
 
 .number .progress { margin-top: var(--space-2); }
 
-.number .value { margin: 0; font-size: var(--page-title); line-height: 1.2; overflow-wrap: anywhere; }
+/* A long number gets smaller letters, because half a number on the next line reads as another number. A digit is at most .64 of its size wide. */
+.number.read:not(.line > *) > div, .line:has(> .number) { container-type: inline-size; }
+
+/* In a line, the number shares the width with its icon. */
+.line > .number:has(> .icon) { --beside: calc(46px + var(--gap)); }
+
+.number .value { margin: 0; font-size: clamp(var(--large), (100cqw - var(--beside, 0px)) / (var(--longest) * .64), var(--page-title)); line-height: 1.2; overflow-wrap: break-word; }
 
 .icon {
     flex: none; width: 46px; height: 46px; padding: var(--space-3); border-radius: var(--corner);

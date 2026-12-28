@@ -1,6 +1,6 @@
 // The component of each part, and the parts that hold other parts.
 
-import { type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CropBoxView } from "./crop";
 import { PaintBoxView } from "./paint";
@@ -10,6 +10,8 @@ import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRi
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
 import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
+import { longestWord } from "./letters";
+import { useSides } from "./sides";
 import { address, type Button, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 import { useWork } from "./work";
 
@@ -40,7 +42,7 @@ export function NumberView({ part: { label, text, parts, icon }, send, look, spa
         <div className={`number read small ${look}`} role="group" aria-label={label} style={covering(span)}>
             <div>
                 <p className="label">{label}</p>
-                <p className="value">{text}</p>
+                <p className="value" style={{ "--longest": longestWord(text) } as CSSProperties}>{text}</p>
                 <PartViews parts={parts} send={send} />
             </div>
             {icon !== null && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} /></svg>}
@@ -267,23 +269,7 @@ function TableView({ part, send }: { part: Table; send: Send }) {
         if (document.activeElement?.matches("tr") && box.current.contains(document.activeElement)) row.focus();
     }, [chosen]);
 
-    // Marks the sides where more columns wait, which get a shadow.
-    useLayoutEffect(() => {
-        const table = box.current;
-        if (table === null) return;
-        const mark = () => {
-            table.toggleAttribute("data-before", table.scrollLeft > 1);
-            table.toggleAttribute("data-after", table.scrollLeft + table.clientWidth < table.scrollWidth - 1);
-        };
-        const watch = new ResizeObserver(mark);
-        watch.observe(table);
-        if (table.firstElementChild !== null) watch.observe(table.firstElementChild);
-        table.addEventListener("scroll", mark);
-        return () => {
-            watch.disconnect();
-            table.removeEventListener("scroll", mark);
-        };
-    }, []);
+    useSides(box);
 
     const choosing = (index: number) => {
         if (on_choose === null || ids === null) return {};

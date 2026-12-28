@@ -56,7 +56,8 @@
     .number-box > span { grid-template-columns: 1fr 1fr; width: calc(2 * var(--control) + 1px); }
     .lines-of-code button.line { min-height: var(--control); }
     .choose td { height: var(--control); }
-    .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: start; }
+    .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: stretch; }
+    .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
     .messages { padding-inline: var(--space-4); }
 }
@@ -80,7 +81,8 @@
     .sidebar a { flex: 1 0 auto; justify-content: center; min-height: var(--control); padding: 0 var(--space-3); white-space: nowrap; }
     .sidebar a + a { margin-top: 0; }
     .sidebar a[aria-current]::before { content: none; }
-    .sidebar a > .words { flex: none; }
+    /* Without a limit, a long name lies over the tabs beside it. */
+    .sidebar a > .words { flex: none; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
     .sidebar a[aria-current] { border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); }
     .sidebar a[aria-current]::after {
         content: ""; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 2px; background: var(--jewel-bright);
