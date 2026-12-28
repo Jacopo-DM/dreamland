@@ -1396,7 +1396,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 }
 
 /* A pressed part sinks into the page. Buttons and dropdowns do so in 5-inputs.css. */
-label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var(--sunk); transform: scale(.92); }
+label:active > input:is([type=checkbox], [type=radio]):enabled { box-shadow: var(--sunk); }
 
 :is(.strip > :enabled, .strip > label, .choice.boxes > label):active { background: var(--hollow); box-shadow: var(--sunk); }
 
@@ -1423,6 +1423,8 @@ button[aria-busy=true]::after {
     :is(button, select, input, textarea, .choice > label, summary, tr, .sidebar a) {
         transition: .1s ease-out; transition-property: background-color, border-color, box-shadow, color, transform;
     }
+
+    label:active > input:is([type=checkbox], [type=radio]):enabled { transform: scale(.92); }
 
     .progress.unknown { animation: unknown 1.2s ease-in-out infinite alternate; }
 }

@@ -1283,3 +1283,23 @@ def test_less_motion_under_the_mouse(browser: str, tmp_path: Path) -> None:
         await expect(bar).to_have_css("animation-name", "none")
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_pressed_tick_with_less_motion(browser: str, tmp_path: Path) -> None:
+    """A pressed tick shrinks, but not for a user who wants less motion."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Checkbox("Task", checked=False, on_change=lambda _: None)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        tick = tab.get_by_role("checkbox")
+        await tick.hover()
+        await tab.mouse.down()
+        await expect(tick).to_have_css("transform", "none")
+        await tab.emulate_media(reduced_motion="no-preference")
+        await expect(tick).to_have_css(
+            "transform", "matrix(0.92, 0, 0, 0.92, 0, 0)"
+        )
+
+    run(browser, tmp_path, build, check)
