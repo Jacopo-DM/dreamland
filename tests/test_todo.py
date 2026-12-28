@@ -233,12 +233,12 @@ def test_steady_clicks(browser: str, url: str) -> None:
             await expect(rows(page)).to_have_count(3)
             # The browser would stamp real presses with times of its own.
             await page.evaluate("""() => {
-                const { x, y } = document.querySelector("li button")
+                const { x, y } = document.querySelector("li .remove")
                     .getBoundingClientRect();
                 const at = { bubbles: true, cancelable: true, detail: 1,
                     clientX: x + 4, clientY: y + 4 };
                 window.pressAt = (time) => {
-                    const button = document.querySelector("li button");
+                    const button = document.querySelector("li .remove");
                     const down = new PointerEvent("pointerdown", at);
                     Object.defineProperty(down, "timeStamp", { value: time });
                     button.dispatchEvent(down);
@@ -344,6 +344,144 @@ def test_delete(browser: str, url: str) -> None:
             await page.get_by_role("textbox").wait_for(timeout=TIMEOUT)
             await expect(message).to_have_count(0)
             await expect(rows(page)).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_edit_task(browser: str, url: str) -> None:
+    """Save changes the text of a task, which keeps its place and its tick."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one", "two", "three")
+            await page.get_by_role("checkbox", name="two").click()
+            await expect(rows(page)).to_have_text(["one", "three", "two"])
+            edit = page.get_by_role("button", name="Edit")
+            box = page.get_by_role("dialog").get_by_role("textbox")
+
+            await edit.nth(0).click()
+            await expect(box).to_have_value("one")
+            await expect(box).to_be_focused()
+            await box.fill("first")
+            await page.get_by_role("button", name="Save").click()
+            await expect(box).to_have_count(0)
+            await expect(rows(page)).to_have_text(["first", "three", "two"])
+
+            await edit.nth(2).press("Enter")
+            await box.fill("second")
+            await box.press("Enter")
+            await expect(rows(page)).to_have_text(["first", "three", "second"])
+            await expect(edit.nth(2)).to_be_focused()
+            await expect(
+                page.get_by_role("checkbox", name="second")
+            ).to_be_checked()
+
+            await page.reload()
+            await expect(rows(page)).to_have_text(
+                ["first", "three", "second"], timeout=TIMEOUT
+            )
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_edit_task_cancel(browser: str, url: str) -> None:
+    """Cancel and Escape leave the text as it was."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one")
+            edit = page.get_by_role("button", name="Edit")
+            box = page.get_by_role("dialog").get_by_role("textbox")
+            cancel = page.get_by_role("button", name="Cancel")
+            for leave in (cancel.click(), page.keyboard.press("Escape")):
+                await edit.click()
+                await expect(box).to_have_value("one")
+                await box.fill("other")
+                await leave
+                await expect(box).to_have_count(0)
+                await expect(rows(page)).to_have_text(["one"])
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_edit_task_empty(browser: str, url: str) -> None:
+    """An empty text gives an error, which goes once a text is saved."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one")
+            await page.get_by_role("button", name="Edit").click()
+            box = page.get_by_role("dialog").get_by_role("textbox")
+            alert = page.get_by_role("alert")
+            await box.fill("  ")
+            await box.press("Enter")
+            await expect(alert).to_contain_text("A task needs a text.")
+            await expect(box).to_have_value("  ")
+            await box.fill("two")
+            await box.press("Enter")
+            await expect(rows(page)).to_have_text(["two"])
+            await expect(alert).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_edit_task_double_click(browser: str, url: str) -> None:
+    """A double-click on Edit opens the box, and presses nothing in it."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            # On a phone, the box covers the first row.
+            await page.set_viewport_size(PHONE)
+            await start(page, url)
+            await add(page, "one")
+            await page.get_by_role("button", name="Edit").dblclick()
+            box = page.get_by_role("dialog").get_by_role("textbox")
+            await expect(box).to_have_value("one")
+            # A press on Cancel would close it a little later.
+            await page.wait_for_timeout(500)
+            await expect(box).to_be_visible()
+            await page.get_by_role("button", name="Cancel").click()
+            await expect(box).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_edit_task_two_tabs(browser: str, url: str) -> None:
+    """Another tab can change the list while a task is being edited."""
+
+    async def check() -> None:
+        async with blank_page(browser) as first:
+            await start(first, url)
+            await add(first, "one", "two")
+            second = await first.context.new_page()
+            await start(second, url)
+            box = first.get_by_role("dialog").get_by_role("textbox")
+            edit = first.get_by_role("button", name="Edit")
+
+            await edit.nth(1).click()
+            await box.fill("second")
+            await second.get_by_role("button", name="Delete").first.click()
+            await expect(first.locator("li")).to_have_count(1)
+            await expect(box).to_have_value("second")
+            await box.press("Enter")
+            for page in (first, second):
+                await expect(rows(page)).to_have_text(["second"])
+
+            # The box goes if its task does.
+            await edit.click()
+            await expect(box).to_be_visible()
+            # With a key, because a quick second click there would be dropped.
+            await second.get_by_role("button", name="Delete").press("Enter")
+            await expect(box).to_have_count(0)
+            await expect(rows(first)).to_have_count(0)
 
     shared.run(check())
 

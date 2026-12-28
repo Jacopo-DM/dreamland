@@ -11,6 +11,7 @@ from dreamland import (
     Checkbox,
     List,
     Page,
+    Question,
     Record,
     TextBox,
     UserError,
@@ -24,6 +25,8 @@ class Task(Record):
 
 class Todo(App):
     tasks: list[Task] = Field(default_factory=list)
+    # The id of the task whose text the user is changing.
+    _editing: str | None = None
 
     @override
     def page(self) -> Page:
@@ -38,17 +41,48 @@ class Todo(App):
                         checked=task.done,
                         on_change=partial(setattr, task, "done"),
                     ),
+                    Button("Edit", partial(self.edit, task.id), kind="quiet"),
                     Button("Delete", partial(self.delete, task), kind="remove"),
                 )
                 for task in tasks
             }),
+            over=self.question(),
         )
+
+    def question(self) -> Question | None:
+        for task in self.tasks:
+            if task.id == self._editing:
+                cancel = partial(self.edit, None)
+                return Question(
+                    "Edit the task",
+                    TextBox(
+                        "Task",
+                        text=task.text,
+                        button="Save",
+                        on_enter=self.save,
+                    ),
+                    Button("Cancel", cancel),
+                    on_cancel=cancel,
+                )
+        return None
 
     def add(self, text: str) -> None:
         if not text.strip():
             message = "Type a task first."
             raise UserError(message)
         self.tasks.append(Task(text=text))
+
+    def edit(self, task_id: str | None) -> None:
+        self._editing = task_id
+
+    def save(self, text: str) -> None:
+        if not text.strip():
+            message = "A task needs a text."
+            raise UserError(message)
+        for task in self.tasks:
+            if task.id == self._editing:
+                task.text = text
+        self._editing = None
 
     def delete(self, task: Task) -> None:
         place = self.tasks.index(task)

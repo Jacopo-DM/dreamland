@@ -51,6 +51,12 @@ iPhone, the app code would have moved to TypeScript and much of that work been l
 - Tick: the task is struck through and moves below the open ones. Unticking returns
   it to its old place, because the saved order never changes. A double-click ticks one
   task, although another task takes its place under the mouse after the first click.
+- Edit: each task has an Edit button before its cross. It opens a box over the page with the
+  task's text, Save and Cancel. Enter saves too, and Escape cancels. The task keeps its place and
+  its tick. A text that is empty or only spaces shows an error, and the box stays open. If the
+  task is deleted in another tab, the box closes. The user chose the button on 2026-12-28.
+  Rejected: a press on the text, because it ticks the task, and one Edit button that turns all
+  tasks into text boxes, because one correction then takes one more press.
 - Delete: the task is gone at once, and a message with Undo and Dismiss appears.
   Undo puts the task back in its old place. The message has no timer. It stays until
   one of its buttons is pressed, another task is deleted or the page is reloaded.
@@ -177,7 +183,7 @@ How it is built:
   user account on the same computer can still send the app clicks. A code against this was dropped, because a Mac has one account.
 - A page that changes by itself breaks today's rule that a click sends the number of a call on the newest page (`Session._calls` in `session.py`). So the server numbers each page that it sends and
   keeps the calls of the last pages.
-- React finds the rows of a list by their place, so a text box in a row would lose its text to another row when rows move. So a `List` can get its rows as a dict, whose keys are the rows' ids. Only rows with ids are safe from a double-click that hits two rows, and keep the keyboard's focus near a row that goes away (`web/src/rows.ts`). A click on a row is ignored if it comes within half a second after a click on another row, less than 20 pixels away.
+- React finds the rows of a list by their place, so a text box in a row would lose its text to another row when rows move. So a `List` can get its rows as a dict, whose keys are the rows' ids. Only rows with ids are safe from a double-click that hits two rows, and keep the keyboard's focus near a row that goes away (`web/src/rows.ts`). A click on a row is ignored if it comes within half a second after a click on another row, less than 20 pixels away. The same holds between a row and a question or search box over the page, because the box can open under the mouse: a double-click on Edit in the to-do app pressed Cancel in the box.
 - An error that an app raises as `UserError` goes once the same function does what the user asks for. Any other call leaves it, because the page inside a `Frame` can call the app without the user, which would take the error away before the user has read it. `Session` compares the functions, so a `lambda` or a `partial`, which are new on each page, keep their error until Dismiss. So does any function of a `Checkbox`, a `DateBox` or a `PaintBox`, because these parts wrap it in a new one on each page. An error in the background or in the app's code also stays until Dismiss.
 - The Mac app holds a copy of the app's code (every `.py` file in the folder of the app's file and below, and the app's own files) and a Python environment, which `uv sync` makes. So the app's file must be in a uv project with a `uv.lock`.
   `Shell.swift` starts `window.py` there, at any free port, and shows its page. An app that is opened from `/Applications` does not find Homebrew's programs, such as yt-dlp, so `window.py` adds Homebrew's folders to `PATH`.
@@ -815,7 +821,7 @@ The error boxes that the browser code draws itself, such as "The app has stopped
   looks in pink and cyan, a navy page, a pink main button, and one jewel per row.
 - Small additions that no spec asks for:
     - Reloading the page by itself when the app's code changes: stopping and starting the command takes seconds.
-    - Editing a task's text and changing the order by hand in the to-do app, which is only an example.
+    - Changing the order of the tasks by hand in the to-do app, which is only an example.
 
 ## Results
 

@@ -8,18 +8,20 @@ const QUICK = 500;
 const NEAR = 20;
 
 const rowOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
+// A row, or what is over the page, which can open under the mouse.
+const placeOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(`${ROW}, .over`) : null;
 
 // The last press that was not dropped.
-let last: { row: HTMLElement | null; time: number; x: number; y: number } | undefined;
-// Whether the press that goes on is a double-click whose first click moved another row under the mouse.
+let last: { place: HTMLElement | null; time: number; x: number; y: number } | undefined;
+// Whether the press that goes on is a double-click whose first click moved another place under the mouse.
 let slipped = false;
 
 addEventListener("pointerdown", ({ target, timeStamp: time, clientX: x, clientY: y }) => {
-    const row = rowOf(target);
-    slipped = last !== undefined && last.row !== null && row !== null && row !== last.row
+    const place = placeOf(target);
+    slipped = last !== undefined && last.place !== null && place !== null && place !== last.place
         && time - last.time < QUICK && Math.hypot(x - last.x, y - last.y) < NEAR;
     // A dropped press does not count, or steady quick clicks would all be dropped.
-    if (!slipped) last = { row, time, x, y };
+    if (!slipped) last = { place, time, x, y };
 }, true);
 
 addEventListener("click", (event) => {
