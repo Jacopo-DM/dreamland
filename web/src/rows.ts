@@ -24,6 +24,11 @@ addEventListener("pointerdown", ({ target, timeStamp: time, clientX: x, clientY:
     if (!slipped) last = { place, time, x, y };
 }, true);
 
+// The focus stays too, such as in the text box of a question that just opened.
+addEventListener("mousedown", (event) => {
+    if (slipped) event.preventDefault();
+}, true);
+
 addEventListener("click", (event) => {
     // A key that presses a button gives a click too, whose detail is 0.
     if (!slipped || event.detail === 0) return;

@@ -64,6 +64,9 @@ class Todo(App):
                     Button("Cancel", cancel),
                     on_cancel=cancel,
                 )
+        # Another tab may have deleted the task. Undo there must not open
+        # the question again.
+        self._editing = None
         return None
 
     def add(self, text: str) -> None:

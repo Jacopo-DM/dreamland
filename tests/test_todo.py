@@ -437,17 +437,27 @@ def test_edit_task_double_click(browser: str, url: str) -> None:
 
     async def check() -> None:
         async with blank_page(browser) as page:
+            # A busy Mac can take too long between the clicks. This listener
+            # comes before that of the page.
+            await page.add_init_script("""
+                addEventListener("pointerdown", (e) => Object.defineProperty(
+                    e, "timeStamp", { value: 1000 }), true);
+            """)
             # On a phone, the box covers the first row.
             await page.set_viewport_size(PHONE)
             await start(page, url)
             await add(page, "one")
-            await page.get_by_role("button", name="Edit").dblclick()
             box = page.get_by_role("dialog").get_by_role("textbox")
-            await expect(box).to_have_value("one")
+            cancel = page.get_by_role("button", name="Cancel")
+            await page.get_by_role("button", name="Edit").hover()
+            for count in (1, 2):
+                await page.mouse.down(click_count=count)
+                await page.mouse.up(click_count=count)
+                await expect(box).to_have_value("one")
             # A press on Cancel would close it a little later.
             await page.wait_for_timeout(500)
-            await expect(box).to_be_visible()
-            await page.get_by_role("button", name="Cancel").click()
+            await expect(box).to_be_focused()
+            await cancel.press("Enter")
             await expect(box).to_have_count(0)
 
     shared.run(check())
@@ -482,6 +492,10 @@ def test_edit_task_two_tabs(browser: str, url: str) -> None:
             await second.get_by_role("button", name="Delete").press("Enter")
             await expect(box).to_have_count(0)
             await expect(rows(first)).to_have_count(0)
+            # It stays away when the task comes back.
+            await second.get_by_role("button", name="Undo").click()
+            await expect(rows(first)).to_have_text(["second"])
+            await expect(box).to_have_count(0)
 
     shared.run(check())
 
