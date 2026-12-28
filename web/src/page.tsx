@@ -8,6 +8,7 @@ import { type Area, gridSpan, type Need, rowSpans } from "./columns";
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
 import { characters, coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
+import { handFocus } from "./rows";
 import { readFolded, readSize, subscribeLook, writeFolded } from "./store";
 import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
@@ -25,9 +26,9 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
         const before = document.activeElement;
         const inside = overView.current;
         const box = inside?.querySelector<HTMLInputElement>("input, textarea");
-        (box ?? inside?.querySelector("button"))?.focus();
+        handFocus(box ?? inside?.querySelector("button"));
         box?.select();
-        return () => (before as HTMLElement | null)?.focus();
+        return () => handFocus(before as HTMLElement | null);
     }, [overName]);
 
     // The keyboard can scroll a long text of a question. Safari needs the tabindex.

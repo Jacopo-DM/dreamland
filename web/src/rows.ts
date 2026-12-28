@@ -29,8 +29,13 @@ addEventListener("mousedown", (event) => {
     if (slipped) event.preventDefault();
 }, true);
 
-// The last press of a button with Enter or Space that was not dropped.
+// The last press of a button with Enter or Space that was not dropped, if no other key came after it.
 let entered: { button: HTMLButtonElement; name: string; time: number } | undefined;
+
+// After another key, Enter is no second press of the same one. This does not hear a shortcut, which stops in keys.ts.
+addEventListener("keydown", ({ key }) => {
+    if (key !== "Enter" && key !== " ") entered = undefined;
+}, true);
 
 /** Whether a key pressed a button that quickly took the place of the one that it pressed before. */
 function slippedKey({ target, timeStamp: time, isTrusted }: MouseEvent): boolean {
@@ -41,6 +46,13 @@ function slippedKey({ target, timeStamp: time, isTrusted }: MouseEvent): boolean
     if (entered?.button === target && entered.name !== name && time - entered.time < QUICK) return true;
     entered = { button: target, name, time };
     return false;
+}
+
+/** Gives the focus to `part`. If it is a button, a quick second press of the key that was just pressed does not press it. */
+export function handFocus(part: HTMLElement | null | undefined) {
+    // No button has an empty name, so for `slippedKey` it took the place of the one that was pressed.
+    if (entered !== undefined && part instanceof HTMLButtonElement) entered = { button: part, name: "", time: entered.time };
+    part?.focus();
 }
 
 addEventListener("click", (event) => {

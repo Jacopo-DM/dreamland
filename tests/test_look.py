@@ -34,6 +34,7 @@ from dreamland import (
     Panel,
     Part,
     ProgressBar,
+    Question,
     Section,
     Sidebar,
     Slider,
@@ -1467,3 +1468,39 @@ def test_second_enter(browser: str, tmp_path: Path) -> None:
         assert app.heard == ["One", "Two", "Again", "Again"]
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_second_enter_after_a_question(browser: str, tmp_path: Path) -> None:
+    """It presses nothing in the question, nor what gets the focus after it."""
+
+    def pages(app: Sample) -> dict[str, Page]:
+        # "Delete" goes once the user has answered.
+        gone = "Delete" if "Yes" in app.heard else None
+        buttons = [
+            Button(name, partial(app.hear, name))
+            for name in ("Delete", "Export")
+            if name != gone
+        ]
+        sure = Question("Sure?", Button("Yes", partial(app.hear, "Yes")))
+        over = sure if app.heard == ["Delete"] else None
+        return {"data": Page("Data", Section("Rows", *buttons), over=over)}
+
+    async def check(tab: Tab, app: Sample) -> None:
+        await tab.evaluate("location.hash = 'data'")
+        await tab.get_by_role("button", name="Delete").focus()
+        for done, name in (["Delete"], "Yes"), (["Delete", "Yes"], "Export"):
+            await tab.keyboard.press("Enter")
+            # `expect` looks less often, so the second one could be late.
+            await tab.wait_for_function(
+                "name => document.activeElement.ariaLabel === name", arg=name
+            )
+            await tab.keyboard.press("Enter")
+            # A press that is not quick counts.
+            await tab.wait_for_timeout(HOLD)
+            assert app.heard == done
+        await tab.keyboard.press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["Delete", "Yes", "Export"]
+
+    run(browser, tmp_path, lambda _: [], check, pages)
