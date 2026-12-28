@@ -34,7 +34,8 @@ from playwright.async_api import (
 from dreamland import LocalApp, bundle, pyodide, server, testing
 
 FILES = Path.home() / ".cache" / "dreamland" / f"pyodide-{pyodide.VERSION}"
-TIMEOUT = 20_000
+# Firefox starts Python slowly while other programs keep the Mac busy.
+TIMEOUT = 60_000
 # How often a server looks whether it must stop, in seconds. The default of 0.5
 # would add that much to most tests.
 POLL = 0.01
