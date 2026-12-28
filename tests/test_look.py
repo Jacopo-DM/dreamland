@@ -1449,7 +1449,10 @@ def test_second_enter(browser: str, tmp_path: Path) -> None:
         again = tab.get_by_role("button", name="Again")
         await tab.get_by_role("button", name="One", exact=True).focus()
         await tab.keyboard.press("Enter")
-        await expect(two).to_be_focused()
+        # `expect` looks less often, so the second press could come too late.
+        await tab.wait_for_function(
+            "document.activeElement.ariaLabel === 'Two'"
+        )
         await tab.keyboard.press("Enter")
         # A press that is not quick counts.
         await tab.wait_for_timeout(HOLD)
