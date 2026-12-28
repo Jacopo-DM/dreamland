@@ -43,6 +43,7 @@ from dreamland.parts.holders import (
 from dreamland.parts.inputs import (
     Checkbox,
     Choice,
+    DateBox,
     Dropdown,
     Field,
     NumberBox,
@@ -82,6 +83,7 @@ __all__ = [
     "Code",
     "CopyButton",
     "CropBox",
+    "DateBox",
     "Drawing",
     "Dropdown",
     "Empty",

@@ -6,6 +6,7 @@ uv run dreamland run tools/screens/states.py
 
 import time
 from collections.abc import Mapping
+from datetime import date
 from functools import partial
 from io import BytesIO
 from typing import get_args, override
@@ -17,6 +18,7 @@ from dreamland import (
     Button,
     Checkbox,
     Choice,
+    DateBox,
     Dropdown,
     Empty,
     Field,
@@ -218,6 +220,12 @@ class States(LocalApp):
                     "Number",
                     NumberBox("Number", 0, high=10, on_change=self.slide),
                 ),
+                Field(
+                    "Date",
+                    DateBox(
+                        "Date", date(2026, 12, 30), on_change=self.pick_day
+                    ),
+                ),
             ),
         )
 
@@ -310,4 +318,7 @@ class States(LocalApp):
         """Do nothing."""
 
     def slide(self, _: float) -> None:
+        """Do nothing."""
+
+    def pick_day(self, _: date) -> None:
         """Do nothing."""

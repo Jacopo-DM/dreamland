@@ -1,13 +1,21 @@
 """What the user types into or chooses from."""
 
 from collections.abc import Callable, Iterable, Mapping
+from datetime import date
 from functools import partial
 from math import isfinite
 from typing import Literal
 
 from pydantic import SerializeAsAny
 
-from dreamland.parts.base import Key, OnNumber, OnPress, OnText, Part
+from dreamland.parts.base import (
+    Key,
+    OnDate,
+    OnNumber,
+    OnPress,
+    OnText,
+    Part,
+)
 
 
 class TextBox(Part):
@@ -265,6 +273,66 @@ class NumberBox(Part):
             high=high,
             step=step,
             on_change=on_change,
+        )
+
+
+class DateBox(Part):
+    """A box for one date, which the user types or picks in a calendar.
+
+    *   `value` is the date in the box, or None for an empty box.
+    *   `earliest` and `latest` are the first and the last day that the user
+        can choose. Without them, any day from the year 1000 to 9999 is fine.
+    *   `on_change` gets a `datetime.date` as soon as the user picks one in the
+        calendar. It gets a typed one when the user presses Enter or leaves
+        the box.
+    *   A day outside these limits, or a date that is incomplete or does not
+        exist, never reaches the app. It stays in the box, with a message that
+        says what is wrong, until the user corrects it or presses Dismiss.
+    *   When the user clears the box, it shows `value` again. In Firefox, an
+        incomplete date also counts as an empty box, so there is no message.
+    *   A `value` outside the limits is an error. So if the first day of a trip
+        is the `earliest` of its last day, the app also moves the last day when
+        the user moves the first one past it.
+    """
+
+    part: Literal["date_box"] = "date_box"
+    label: str
+    value: date | None
+    earliest: date | None
+    latest: date | None
+    on_change: OnDate
+
+    def __init__(
+        self,
+        label: str,
+        value: date | None,
+        *,
+        earliest: date | None = None,
+        latest: date | None = None,
+        on_change: Callable[[date], None],
+    ) -> None:
+        first = date.min if earliest is None else earliest
+        last = date.max if latest is None else latest
+
+        def is_allowed(day: date) -> bool:
+            return first <= day <= last
+
+        if first > last or not (value is None or is_allowed(value)):
+            message = f"The date box {label!r} cannot show {value}"
+            raise ValueError(message)
+
+        def check(day: date) -> None:
+            if not is_allowed(day):
+                message = f"The date box {label!r} cannot take {day}"
+                raise ValueError(message)
+            on_change(day)
+
+        super().__init__(
+            label=label,
+            value=value,
+            earliest=earliest,
+            latest=latest,
+            on_change=check,
         )
 
 

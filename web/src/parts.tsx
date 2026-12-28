@@ -3,6 +3,7 @@
 import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CropBoxView } from "./crop";
+import { DateBoxView } from "./date";
 import { PaintBoxView } from "./paint";
 import { PictureView } from "./picture";
 import { PlotView } from "./plot";
@@ -95,6 +96,7 @@ export function nameOf(part: Part): string {
         case "text_box":
         case "choice":
         case "crop_box":
+        case "date_box":
         case "dropdown":
         case "number":
         case "number_box":
@@ -200,6 +202,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <SliderView part={part} send={send} />;
         case "number_box":
             return <NumberBoxView part={part} send={send} />;
+        case "date_box":
+            return <DateBoxView part={part} send={send} />;
         case "field":
             return (
                 <div className={part.error === "" ? "field" : "field wrong"} role="group" aria-label={part.title}>

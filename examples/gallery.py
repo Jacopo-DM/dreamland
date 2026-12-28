@@ -4,6 +4,7 @@ Run it with: uv run dreamland run examples/gallery.py.
 """
 
 from collections.abc import Mapping
+from datetime import date
 from functools import partial
 from typing import override
 
@@ -20,6 +21,7 @@ from dreamland import (
     Code,
     CopyButton,
     CropBox,
+    DateBox,
     Dropdown,
     Empty,
     Field,
@@ -69,6 +71,7 @@ class Gallery(LocalApp):
     cover: str = "Soft"
     stars: float = 4
     length: float = 412
+    due: date = date(2026, 5, 3)
     read: bool = False
     chapters: int = 3
     book: str = "dune"
@@ -143,6 +146,9 @@ class Gallery(LocalApp):
 
     def set_length(self, length: float) -> None:
         self.length = length
+
+    def set_due(self, day: date) -> None:
+        self.due = day
 
     def set_crop(self, left: int, top: int, right: int, bottom: int) -> None:
         self.crop = left, top, right, bottom
@@ -259,6 +265,13 @@ class Gallery(LocalApp):
                 self.length,
                 high=2000,
                 on_change=self.set_length,
+            ),
+            DateBox(
+                "Due back",
+                self.due,
+                earliest=date(2026, 1, 1),
+                latest=date(2026, 12, 31),
+                on_change=self.set_due,
             ),
             Field(
                 "Title",

@@ -453,7 +453,8 @@ small { display: block; font-size: inherit; }
 
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
 
-.line:has(> [open]) { align-items: start; }
+/* So that a message in one field does not move the field beside it. */
+.line:has(> [open], > .field [aria-invalid]) { align-items: start; }
 
 /* The heading has a line of its own. */
 h2 + ul > li:first-child { border-top: 0; }
@@ -1087,6 +1088,11 @@ form > :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) { f
 /* So that a text box is no higher than the button beside it, also with compact spacing. */
 input:not([type=checkbox], [type=radio], [type=range]) { padding-block: var(--space-1); }
 
+/* As wide as a number box. For a width in percent, Safari on an iPhone uses its own, without the padding, and two boxes overlap. */
+input[type=date] { flex: 0 1 auto; width: calc(180px * var(--grow)); max-width: 100%; font-variant-numeric: tabular-nums; }
+
+input[aria-invalid=true] { border-color: var(--error); }
+
 textarea { resize: vertical; }
 
 main:not(.window) > header > form > input {
@@ -1351,7 +1357,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     /* The box lights up too when the mouse is on its arrows. */
     :is(input:not([type=checkbox], [type=radio], [type=range]), textarea):enabled:hover, .number-box:hover > input:enabled { border-color: var(--lit-edge); }
 
-    .field.wrong :is(input, textarea):enabled:hover { border-color: var(--error); }
+    :is(.field.wrong :is(input, textarea), input[aria-invalid=true]):enabled:hover { border-color: var(--error); }
 
     /* Its edge has the colour already. */
     main:not(.window) > header > form > input:enabled:hover { border-color: transparent; box-shadow: 0 0 12px var(--lit-edge), var(--sunk); }

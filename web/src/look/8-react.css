@@ -20,7 +20,7 @@
     /* The box lights up too when the mouse is on its arrows. */
     :is(input:not([type=checkbox], [type=radio], [type=range]), textarea):enabled:hover, .number-box:hover > input:enabled { border-color: var(--lit-edge); }
 
-    .field.wrong :is(input, textarea):enabled:hover { border-color: var(--error); }
+    :is(.field.wrong :is(input, textarea), input[aria-invalid=true]):enabled:hover { border-color: var(--error); }
 
     /* Its edge has the colour already. */
     main:not(.window) > header > form > input:enabled:hover { border-color: transparent; box-shadow: 0 0 12px var(--lit-edge), var(--sunk); }

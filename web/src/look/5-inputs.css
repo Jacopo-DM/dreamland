@@ -189,6 +189,11 @@ form > :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) { f
 /* So that a text box is no higher than the button beside it, also with compact spacing. */
 input:not([type=checkbox], [type=radio], [type=range]) { padding-block: var(--space-1); }
 
+/* As wide as a number box. For a width in percent, Safari on an iPhone uses its own, without the padding, and two boxes overlap. */
+input[type=date] { flex: 0 1 auto; width: calc(180px * var(--grow)); max-width: 100%; font-variant-numeric: tabular-nums; }
+
+input[aria-invalid=true] { border-color: var(--error); }
+
 textarea { resize: vertical; }
 
 main:not(.window) > header > form > input {

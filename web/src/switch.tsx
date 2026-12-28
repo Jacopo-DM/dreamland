@@ -2,7 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 
-import { PopupView, useNumberText } from "./inputs";
+import { PopupView, useBoxText } from "./inputs";
 import {
     largest, narrowest, readLook, readSize, readSpacing, readWidth, smallest, type Spacing, spacings, subscribeLook, widest, writeLook, writeSize,
     writeSpacing, writeWidth,
@@ -80,7 +80,7 @@ function StepView({ step: { label, less, more, lowest, highest, step, read, writ
         show(value);
         if (Number(typed) !== value) type(undefined);
     }
-    const { input, keep } = useNumberText(typed ?? String(value));
+    const { input, keep } = useBoxText(typed ?? String(value));
 
     function set(wanted: number) {
         // A typed value goes to the nearest step, so that − and + stay on the steps.

@@ -233,7 +233,8 @@ small { display: block; font-size: inherit; }
 
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
 
-.line:has(> [open]) { align-items: start; }
+/* So that a message in one field does not move the field beside it. */
+.line:has(> [open], > .field [aria-invalid]) { align-items: start; }
 
 /* The heading has a line of its own. */
 h2 + ul > li:first-child { border-top: 0; }

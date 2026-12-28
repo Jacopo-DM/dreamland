@@ -35,7 +35,7 @@ export interface Search {
 }
 
 export type Part =
-    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | CropBox | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
+    | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | CropBox | DateBox | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
     | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | PaintBox | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
@@ -151,6 +151,16 @@ export interface Slider {
 
 export interface NumberBox extends Omit<Slider, "part"> {
     part: "number_box";
+}
+
+/** Each day is a text such as 2026-05-03. */
+export interface DateBox {
+    part: "date_box";
+    label: string;
+    value: string | null;
+    earliest: string | null;
+    latest: string | null;
+    on_change: number;
 }
 
 interface Field {

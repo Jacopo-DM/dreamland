@@ -687,6 +687,17 @@ These rules were decided on 2026-12-28. `tests/test_odd_values.py` checks them.
 - A number in the circle of a `Tree` gets smaller letters when it is long, and may break only after a slash. A word keeps its size.
 - The labels of a checkbox and a choice, and the text of a bullet, show the line breaks that are in them.
 
+### A Box for One Date
+
+Claude chose these rules for `DateBox` (G0T108) on 2026-12-28, and the user has not judged them.
+
+- The box is the browser's own, `<input type="date">`. So the calendar, the order of day and month and the words in it are the browser's, and dreamland needs no calendar of its own.
+- A day picked in the calendar goes to the app at once. A typed one goes when the user presses Enter or leaves the box, because after the first digit of the year the browser already reports a whole date, such as 3 May 0002.
+- A year below 1000 counts as one that is not fully typed. Someone who types 26 gets the year 26, and the message asks for all four digits.
+- A date that is outside the limits, incomplete or not in the calendar stays in the box with a message below it, until the user corrects it or presses Dismiss, which brings the app's date back. Python checks the limits again, so not even a changed page can give the app a day outside them.
+- When the user clears the box, it shows the app's date again, as a number box does. An app cannot let the user remove a date with this part alone.
+- The app may not give a `value` outside the limits, because the box would then show a date that it refuses. In a form with the first and last day of a trip, the app moves the last day when the first one passes it.
+
 ### The page grid
 
 Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the space between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.
@@ -945,3 +956,9 @@ The error boxes that the browser code draws itself, such as "The app has stopped
   serves, use the Mac's network address.
 - element_51 turned down a JavaScript framework earlier, to avoid npm and a
   second language. Shipping the React parts ready-built is the answer to that.
+- A date box with half a date in it has the value "", the same as an empty box, so React sees no change when a script empties it. WebKit also keeps the half when a script sets the value to "" again. So
+  `DateBoxView` in `web/src/date.tsx` first sets another date. Firefox does not report that half a date is there: `validity.badInput` is false (2026-12-28).
+- Safari on an iPhone gives a date box a width of its own when the CSS sets a width in percent, and adds the padding to it. Two fields side by side then overlap. A width in pixels turns this off, so `5-inputs.css`
+  sets one (seen in the simulator with iOS 27.0, 2026-12-28). No test sees this, because Playwright's WebKit lays the box out as Safari on a Mac does.
+- `dispatch_event("input")` of Playwright crashed the page in Playwright's Firefox each time on a date box whose value the test had set with the browser's own setter (2026-12-28). The same event sent
+  with `evaluate` works, so `tests/test_dates.py` uses that.

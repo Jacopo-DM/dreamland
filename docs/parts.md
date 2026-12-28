@@ -48,7 +48,7 @@ and `self.save` one of its functions.
 
 - Pages: [Page](#page), [Section](#section), [Panel](#panel), [Grid](#grid), [Fold](#fold), [Question](#question), [Search](#search)
 - Buttons: [Button](#button), [Menu](#menu), [Link](#link), [CopyButton](#copybutton), [SaveButton](#savebutton), [OpenButton](#openbutton), [OpenPictureButton](#openpicturebutton)
-- Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [NumberBox](#numberbox), [Field](#field)
+- Forms: [TextBox](#textbox), [Checkbox](#checkbox), [Dropdown](#dropdown), [Choice](#choice), [Slider](#slider), [NumberBox](#numberbox), [DateBox](#datebox), [Field](#field)
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
@@ -470,6 +470,37 @@ NumberBox(
 ```
 
 <img src="gallery/NumberBox.png" alt="NumberBox" width="600">
+
+### DateBox
+
+A box for one date, which the user types or picks in a calendar.
+
+*   `value` is the date in the box, or None for an empty box.
+*   `earliest` and `latest` are the first and the last day that the user
+    can choose. Without them, any day from the year 1000 to 9999 is fine.
+*   `on_change` gets a `datetime.date` as soon as the user picks one in the
+    calendar. It gets a typed one when the user presses Enter or leaves
+    the box.
+*   A day outside these limits, or a date that is incomplete or does not
+    exist, never reaches the app. It stays in the box, with a message that
+    says what is wrong, until the user corrects it or presses Dismiss.
+*   When the user clears the box, it shows `value` again. In Firefox, an
+    incomplete date also counts as an empty box, so there is no message.
+*   A `value` outside the limits is an error. So if the first day of a trip
+    is the `earliest` of its last day, the app also moves the last day when
+    the user moves the first one past it.
+
+```python
+DateBox(
+    "Due back",
+    self.due,
+    earliest=date(2026, 1, 1),
+    latest=date(2026, 12, 31),
+    on_change=self.set_due,
+)
+```
+
+<img src="gallery/DateBox.png" alt="DateBox" width="600">
 
 ### Field
 

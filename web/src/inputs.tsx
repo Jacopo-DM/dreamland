@@ -150,11 +150,11 @@ function next({ low, high, step }: NumberBox, number: number, way: 1 | -1): numb
 }
 
 /**
- * Shows `text` in a number box. Call `keep` with what the user typed, at each event of the typing.
+ * Shows `text` in a box for a number or a date. Call `keep` with what the user typed, at each event of the typing.
  *
  * With `value`, React would write the old number over typing whose event has not come yet, and then drop that event.
  */
-export function useNumberText(text: string) {
+export function useBoxText(text: string) {
     const input = useRef<HTMLInputElement>(null);
     // What the box had when it last showed `text` or told of typing. Anything else there is typing without its event.
     const shown = useRef<string>(undefined);
@@ -180,7 +180,7 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     const [typed, type] = useState<string>();
     const now = typed === undefined || typed === "" ? value : Number(typed);
     const latest = useRef({ part, send, now });
-    const { input, keep } = useNumberText(typed ?? String(clean(value)));
+    const { input, keep } = useBoxText(typed ?? String(clean(value)));
     // What the arrows chose and the app does not have yet.
     const chosen = useRef<number>(undefined);
     // Gives the app what the arrows chose, a moment after the last press.

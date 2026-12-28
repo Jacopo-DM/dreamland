@@ -1,6 +1,7 @@
 """What all parts are made of."""
 
 from collections.abc import Callable, Iterable, Mapping
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from typing import Annotated, Literal
@@ -138,6 +139,12 @@ def _number_value(
     return _number(lambda text: function(float(text)), info)
 
 
+def _number_date(
+    function: Callable[[date], None], info: SerializationInfo[Drawing]
+) -> int:
+    return _number(lambda text: function(date.fromisoformat(text)), info)
+
+
 _EDGES = TypeAdapter(tuple[int, int, int, int])
 
 
@@ -181,6 +188,8 @@ type OnEdges = Annotated[
 type OnNumber = Annotated[
     Callable[[float], None], PlainSerializer(_number_value)
 ]
+
+type OnDate = Annotated[Callable[[date], None], PlainSerializer(_number_date)]
 
 type OnLine = Annotated[Callable[[int], None], PlainSerializer(_number_line)]
 
