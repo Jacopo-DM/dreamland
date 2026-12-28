@@ -364,7 +364,8 @@ export function MessagesView({ messages, send, children }: { messages: Message[]
             if (place.top < innerHeight && place.bottom > top && place.left < right && place.right > left) focused.scrollIntoView({ block: "nearest" });
         };
         const watch = new ResizeObserver(keepOff);
-        watch.observe(box);
+        // The space around the messages changes too, when a sidebar comes on a phone.
+        watch.observe(box, { box: "border-box" });
         // A browser sees no need to scroll to a part that is only covered.
         addEventListener("focusin", keepOff);
         return () => {

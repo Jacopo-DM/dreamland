@@ -857,7 +857,8 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 /* The space inside shows the shadow of the card, which would be cut off. */
 .beside > aside {
-    grid-column: 9 / -1; align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: calc(var(--space-4) * -1); padding: var(--space-4); overflow: auto;
+    grid-column: 9 / -1; align-self: start; position: sticky; top: 8px; max-height: calc(100vh - 16px); margin: calc(var(--space-4) * -1);
+    padding: var(--space-4); padding-bottom: max(var(--space-4), var(--covered)); overflow: auto; scroll-padding-bottom: var(--covered);
 }
 
 /* Over the page. The messages stay on top of it. */

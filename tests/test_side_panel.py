@@ -29,6 +29,8 @@ from dreamland import (
 
 WIDE: ViewportSize = {"width": 1200, "height": 800}
 PHONE: ViewportSize = {"width": 390, "height": 700}
+# The messages reach below the side panel.
+LOW: ViewportSize = {"width": 1000, "height": 260}
 # The most space between the header and what is below it.
 GAP = 40
 OPTIONS = {"a": "Red apple", "b": "Green apple", "c": "Pear <b>"}
@@ -148,16 +150,19 @@ def test_short_page_beside(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
-def test_message_over_the_panel(browser: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("fill", [True, False], ids=["fill", "beside"])
+def test_message_over_the_panel(
+    browser: str, *, fill: bool, tmp_path: Path
+) -> None:
     """A message does not cover the panel's text box while the user types."""
-    app = Paneled(fill=True)
+    app = Paneled(fill=fill)
 
     async def check(tab: Tab) -> None:
-        await tab.set_viewport_size(PHONE)
+        await tab.set_viewport_size(PHONE if fill else LOW)
         lines = tab.get_by_label("Lines")
         await lines.focus()
         with app.change():
-            app.show("Not this one. " * 5, kind="error")
+            app.show("Not this one. " * (5 if fill else 15), kind="error")
         await expect(tab.get_by_role("alert")).to_be_visible()
         # A browser may scroll by whole pixels only.
         await tab.wait_for_function(
