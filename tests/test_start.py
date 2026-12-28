@@ -93,11 +93,11 @@ def browser(monkeypatch: pytest.MonkeyPatch) -> Browser:
 
 
 @pytest.fixture
-def port() -> int:
-    with socket.create_server(("127.0.0.1", 0)) as free:
-        number = free.getsockname()[1]
-        assert isinstance(number, int)
-        return number
+def port(tmp_path: Path) -> int:
+    # An app also listens at ::1, where another program may have a port that
+    # is free at 127.0.0.1. This finds one that is free at both.
+    with server.for_files(tmp_path, 0) as free:
+        return free.server_port
 
 
 def find(name: str) -> type[LocalApp]:
