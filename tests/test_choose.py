@@ -213,11 +213,12 @@ def test_undo_approval(
         await expect(left).to_contain_text("1 of 4 left")
         await expect(chosen).to_contain_text("notes2012")
         await press("a")
-        await expect(undo).to_be_visible()
-        # A second approval changes nothing, so there is nothing to undo.
-        await press("a")
-        await expect(undo).to_have_count(0)
         await expect(resolved).to_be_visible()
+        # A second press by accident does not take the button away.
+        await press("a")
+        await expect(left).to_contain_text("0 of 4 left")
+        await undo.click()
+        await expect(left).to_contain_text("1 of 4 left")
 
     run_example("bibliography", browser, tmp_path, monkeypatch, check)
 
@@ -240,7 +241,10 @@ def test_undo_approval_keeps_edit(
         await box.fill("A new title")
         await box.press("Enter")
         await expect(chosen).to_contain_text("A new title")
-        await tab.get_by_role("button", name="Undo").click()
+        undo = tab.get_by_role("button", name="Undo")
+        await undo.click()
+        # The click takes the message away, so the page is up to date.
+        await expect(undo).to_have_count(0)
         await expect(left).to_contain_text("4 of 4 left")
         await expect(chosen).to_contain_text("A new title")
 

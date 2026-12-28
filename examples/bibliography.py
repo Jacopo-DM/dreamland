@@ -280,10 +280,9 @@ class Bibliography(LocalApp):
             if self._editing is None:
                 self.choose(key)
 
-        # An entry that was settled before has nothing to undo.
-        buttons = () if self.is_resolved(key) else (Button("Undo", reopen),)
         text = f"{key}: approved by hand"
-        self.resolve(key, self.reference(key), text, *buttons)
+        undo = Button("Undo", reopen)
+        self.resolve(key, self.reference(key), text, undo)
 
     def check(self) -> None:
         self.in_background(partial(self.check_again, self._key))
