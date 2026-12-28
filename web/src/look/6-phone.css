@@ -59,7 +59,8 @@
     .number-box > input[type=number] { min-height: calc(var(--control) + 2px); padding-right: calc(2 * var(--control) + var(--space-2) + 1px); }
     .number-box > span { grid-template-columns: 1fr 1fr; width: calc(2 * var(--control) + 1px); }
     .lines-of-code button.line { min-height: var(--control); }
-    .choose td { height: var(--control); }
+    /* A finger presses the row, or a link in it. */
+    :is(.choose td, td:has(a)) { height: var(--control); }
     .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: stretch; }
     .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }

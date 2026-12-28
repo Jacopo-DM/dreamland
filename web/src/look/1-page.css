@@ -104,6 +104,8 @@ main:has(iframe, .tree) { max-width: calc(1100px * var(--wider, 1)); }
 main:has(.row) { max-width: calc(1280px * var(--wider, 1)); }
 
 main > header {
+    /* A button here is as high as the title and as the menu's button. */
+    --control: calc(var(--opener) * var(--grow));
     --switch: calc(var(--opener) + var(--space-3));
     position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--gap);
     margin-bottom: var(--space-5); padding: 0 var(--switch) var(--space-3) 0;
@@ -137,6 +139,7 @@ main > header > form { flex: 9 1 120px; max-width: 260px; }
 }
 
 .sidebar header {
+    --control: calc(var(--opener) * var(--grow));
     display: flex; gap: var(--space-3); height: calc(12px + calc(40px * var(--grow))); margin: 0 0 var(--space-3);
     background: var(--fading-line);
 }

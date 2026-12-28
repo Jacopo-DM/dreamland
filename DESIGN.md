@@ -659,9 +659,9 @@ The user chooses the spacing in the menu at the top right. `web/src/look/1-page.
 | Between the parts of a card | 8px | 12px | 16px |
 | Between cards | 24px | 32px | 40px |
 | Between cards on a phone | 16px | 24px | 32px |
-| Row of a table with one line of text | 32px | 39px | 44px |
+| Row of a table with a status in it | 32px | 39px | 44px |
 
-The menu's own button is 40px high on the Mac and 44px on a phone with each spacing, so it has a CSS variable of its own, `--opener`. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. The spaces between cards on a phone are Claude's choice: each is 8px less than on the Mac, the same difference as before the app had a choice of spacing.
+The menu's own button is 40px high on the Mac and 44px on a phone with each spacing, so it has a CSS variable of its own, `--opener`. A button in the header of the page or of the sidebar is as high as that one, so that the lines under both headers meet. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. The spaces between cards on a phone are Claude's choice: each is 8px less than on the Mac, the same difference as before the app had a choice of spacing. The green of the light looks is also Claude's choice: it became slightly darker with this change, because a green status on the shorter page had a contrast of 4.47, and the limit is 4.5.
 
 ### Text That Is Too Long
 
@@ -675,7 +675,7 @@ These rules are of 2026-12-28 and come from a test of the parts with long names 
 
 ### The page grid
 
-Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the 32 pixels between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.
+Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the space between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.
 
 An app still lists its cards in Python, one after the other, and `web/src/columns.ts` picks how many columns each card covers, from the width of the cards' part of the page as the browser measures it. A tuple of cards, which is one row, shares the columns as equally as whole columns allow, and the columns left over go to the first cards. For example, three cards on 12 columns get 4 each, and five cards on 12 get 3, 3, 2, 2 and 2. A `wide=True` card counts as 1.6 cards, the share of the row that it had before G0T82. So a wide card and a plain one get 7 and 5 of 12 columns (12 × 1.6 / 2.6 is 7.4).
 

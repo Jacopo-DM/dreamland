@@ -18,10 +18,12 @@ from sample import Sample, run
 from dreamland import (
     Button,
     LineChart,
+    Link,
     LocalApp,
     Page,
     Part,
     Section,
+    Sidebar,
     Table,
     Text,
     TextBox,
@@ -341,6 +343,57 @@ def test_spacing_phone(browser: str, tmp_path: Path) -> None:
         assert whole == shown
 
     run(browser, tmp_path, build_spaced, check)
+
+
+@in_each_browser
+def test_spacing_headers(browser: str, tmp_path: Path) -> None:
+    """The top of the page and that of the sidebar stay in line."""
+
+    def pages(_: Sample) -> dict[str, Page]:
+        sidebar = Sidebar("Sample", Link("One", "one"))
+        top = (Button("New", lambda: None),)
+        return {"one": Page("One", top=top, sidebar=sidebar)}
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size({"width": 1280, "height": 700})
+        await tab.evaluate("location.hash = 'one'")
+        for spacing in ("Compact", "Normal", "Roomy"):
+            await space(tab, spacing)
+            line, name = [
+                await box(tab.locator(place))
+                for place in ("main > header", ".sidebar header")
+            ]
+            assert line["y"] + line["height"] == name["y"] + name["height"]
+            menu, fold, new = [
+                await box(place)
+                for place in (
+                    tab.locator(".look > button"),
+                    tab.locator(".sidebar header button"),
+                    tab.get_by_role("button", name="New"),
+                )
+            ]
+            assert menu["y"] == fold["y"] == new["y"], spacing
+            assert menu["height"] == fold["height"] == new["height"], spacing
+
+    run(browser, tmp_path, lambda _: [], check, pages)
+
+
+@in_each_browser
+def test_spacing_links_phone(browser: str, tmp_path: Path) -> None:
+    """On a phone, a finger does not press the link of the row above."""
+
+    def build_links(_: Sample) -> list[Part | tuple[Part, ...]]:
+        rows = [(Link("Milk", "one"),), (Link("Bread", "one"),)]
+        return [Table("Items", ["Item"], rows)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size({"width": 390, "height": 700})
+        first, second = [
+            await box(row) for row in await tab.locator("td").all()
+        ]
+        assert second["y"] - first["y"] >= PHONE_COMPACT.button
+
+    run(browser, tmp_path, build_links, check)
 
 
 @in_each_browser

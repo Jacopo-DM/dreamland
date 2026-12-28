@@ -944,9 +944,9 @@ look into the texts that the app and the page in the frame send each other:
     own choosing. `text` goes to `on_message` as above, and the answer
     is `{id, accepted}`, so the page need not match answers by order.
 
-dreamland also gives the page in the frame the colours, font and sizes of
-the look, as CSS variables such as `--dreamland-accent`. The font's file is
-not part of that, so the page shows Verdana.
+dreamland also gives the page in the frame the colours, fonts and corners
+of the look, as CSS variables such as `--dreamland-accent`. The font's
+file is not part of that, so the page shows Verdana.
 
 ```python
 Frame(
