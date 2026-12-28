@@ -48,6 +48,10 @@ from dreamland import (
 EXAMPLE = Path(__file__).parents[1] / "examples" / "look.py"
 TABLET: ViewportSize = {"width": 800, "height": 900}
 DESK: ViewportSize = {"width": 1400, "height": 1000}
+# How long a number box waits after the last press of an arrow, in ms.
+SETTLE = 300
+# Longer than the time after which an arrow that is held goes on, in ms.
+HOLD = 600
 MOST = 10
 # The limit of the sidebar's width.
 WIDEST = 300
@@ -221,6 +225,16 @@ def test_controls(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+async def stop_clock(tab: Tab) -> None:
+    """Stop the page's clock, so that only `run_for` moves it.
+
+    A number box waits 300 ms after a press before it gives the app its
+    number, and a busy computer can take longer than that between two presses.
+    """
+    await tab.clock.install(time=0)
+    await tab.clock.pause_at(60)
+
+
 @in_each_browser
 def test_number_box(browser: str, tmp_path: Path) -> None:
     """The app gets each number once, within the limits and on a step."""
@@ -245,6 +259,7 @@ def test_number_box(browser: str, tmp_path: Path) -> None:
         higher = tab.get_by_role("button", name="Raise Rate")
         lower = tab.get_by_role("button", name="Lower Rate")
         await expect(rate).to_have_value("2")
+        await stop_clock(tab)
         # Enter, and then leaving the box, says it once.
         await rate.fill("3.14")
         await rate.press("Enter")
@@ -256,10 +271,12 @@ def test_number_box(browser: str, tmp_path: Path) -> None:
             await higher.click()
         await lower.click()
         await expect(rate).to_have_value("3.3")
+        await tab.clock.run_for(SETTLE)
         await expect(tab.get_by_text("heard 2")).to_be_visible()
         await rate.press("ArrowDown")
         await rate.press("ArrowUp")
         await rate.press("ArrowUp")
+        await tab.clock.run_for(SETTLE)
         await expect(tab.get_by_text("heard 3")).to_be_visible()
         # An empty box and an unchanged number say nothing.
         await rate.fill("")
@@ -319,6 +336,7 @@ def test_number_box_order(browser: str, tmp_path: Path) -> None:
         two = tab.get_by_role("spinbutton", name="B")
         save = tab.get_by_role("button", name="Save")
         higher = tab.get_by_role("button", name="Raise A")
+        await stop_clock(tab)
         # The app is busy with the 10, so going back to the 7 is a change.
         await one.fill("10")
         await one.press("Enter")
@@ -345,6 +363,7 @@ def test_number_box_order(browser: str, tmp_path: Path) -> None:
         # It goes on while the user holds it, and the app gets the last number.
         await tab.get_by_role("button", name="Lower B").hover()
         await tab.mouse.down()
+        await tab.clock.run_for(HOLD)
         await expect(two).to_have_value("0")
         await tab.mouse.up()
         await save.click()
@@ -352,8 +371,10 @@ def test_number_box_order(browser: str, tmp_path: Path) -> None:
         await tab.get_by_role("button", name="Raise B").dispatch_event(
             "pointerdown", {"button": 0, "ctrlKey": True, "pointerId": 1}
         )
-        await tab.wait_for_timeout(600)
+        await tab.clock.run_for(HOLD)
         await expect(two).to_have_value("0")
+        # The page draws no answer during a press, whose end a timer tells it.
+        await tab.clock.resume()
         await expect(tab.get_by_text("heard 11")).to_be_visible()
         assert app.heard == [
             "A 10.0",
@@ -393,6 +414,7 @@ def test_number_box_on_a_phone(tmp_path: Path) -> None:
             await other.tap()
             await expect(other).to_be_focused()
             higher = page.get_by_role("button", name="Raise Rate")
+            await stop_clock(page)
             box = await higher.bounding_box()
             assert box
             assert min(box["width"], box["height"]) >= FINGER
@@ -402,6 +424,7 @@ def test_number_box_on_a_phone(tmp_path: Path) -> None:
             await expect(rate).not_to_be_focused()
             await higher.tap()
             await expect(rate).to_have_value("7")
+            await page.clock.run_for(SETTLE)
             await expect(tab.get_by_label("Rate").first).to_have_value("7")
         assert app.heard == ["7.0"]
 
