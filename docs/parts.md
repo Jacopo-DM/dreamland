@@ -52,7 +52,7 @@ and `self.save` one of its functions.
 - Texts: [Text](#text), [Heading](#heading), [Bullets](#bullets), [Code](#code), [Post](#post), [Status](#status), [Empty](#empty), [Loading](#loading)
 - Numbers: [Number](#number), [ProgressBar](#progressbar), [ProgressRing](#progressring), [AreaChart](#areachart), [LineChart](#linechart), [BarChart](#barchart), [Plot](#plot)
 - Rows: [List](#list), [Table](#table), [Outline](#outline), [Tree](#tree)
-- Files: [Picture](#picture), [CropBox](#cropbox), [PaintBox](#paintbox), [Frame](#frame)
+- Files: [Picture](#picture), [Pdf](#pdf), [CropBox](#cropbox), [PaintBox](#paintbox), [Frame](#frame)
 
 ## Pages
 
@@ -892,6 +892,35 @@ Picture("Two cats", "cats.png")
 ```
 
 <img src="gallery/Picture.png" alt="Picture" width="600">
+
+### Pdf
+
+A PDF, which the user scrolls through.
+
+*   `label` is not on the page. A screen reader says it, and the part's
+    own save button names the file after it.
+*   `file` is the path of a PDF in the app's own folder, as in `Frame`,
+    or the bytes of one, such as a PDF that the app made. The browser
+    gets the bytes again only when they change.
+*   A PDF elsewhere on the computer needs a name in `more_files`, and
+    `file` is then that name. `more_files` is a dict on the class of a
+    `LocalApp`, from names to paths, such as
+    `{"may.pdf": Path("/Users/anna/Downloads/may.pdf")}`. The app may
+    replace it while it runs. The page does not notice that a file has
+    changed, so a new version needs a new name.
+*   `page` is the page that is in view first, counted from 1. When the app
+    changes it, the PDF goes to that page.
+*   The browser shows the PDF with its own viewer, so the buttons around it
+    differ between browsers. An app installed on a Mac uses Safari's.
+*   An iPhone or iPad shows only the first page, whatever `page` is, and
+    some browsers show no PDF at all. The app's page then says so, and has
+    a button that saves the PDF.
+
+```python
+Pdf("Notes on Dune", "notes.pdf", page=2)
+```
+
+<img src="gallery/Pdf.png" alt="Pdf" width="600">
 
 ### CropBox
 

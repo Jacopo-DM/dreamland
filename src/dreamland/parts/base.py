@@ -213,6 +213,9 @@ type Key = Annotated[
     str, StringConstraints(pattern=r"^((Alt|Mod|Shift)\+)*([^+\s]+|\+)$")
 ]
 
+# The path of a file in the app's own folder.
+type OwnFile = Annotated[str, StringConstraints(pattern=r"^[^:]+$")]
+
 # The path of a file in the app's own folder, or a web address.
 type File = Annotated[str, StringConstraints(pattern=r"^(https://.+|[^:]+)$")]
 

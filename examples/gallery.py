@@ -45,6 +45,7 @@ from dreamland import (
     PaintBox,
     Panel,
     Part,
+    Pdf,
     Picture,
     Plot,
     PlotLine,
@@ -374,6 +375,7 @@ class Gallery(LocalApp):
     def _files(self) -> tuple[Part, ...]:
         return (
             Picture("Two cats", "cats.png"),
+            Pdf("Notes on Dune", "notes.pdf", page=2),
             CropBox(
                 "Two cats",
                 "cats.png",

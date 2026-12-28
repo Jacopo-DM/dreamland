@@ -698,6 +698,16 @@ Claude chose these rules for `DateBox` (G0T108) on 2026-12-28, and the user has 
 - When the user clears the box, it shows the app's date again, as a number box does. An app cannot let the user remove a date with this part alone.
 - The app may not give a `value` outside the limits, because the box would then show a date that it refuses. In a form with the first and last day of a trip, the app moves the last day when the first one passes it.
 
+### Showing a PDF
+
+Claude chose these rules for `Pdf` (G0T109) on 2026-12-28, and the user has not judged them.
+
+- The browser's own viewer shows the PDF, in an `<iframe>`. A library such as PDF.js would be a new dependency of several MB, and would only be better on an iPhone and in browsers without a viewer.
+- The page fetches the PDF first and gives the viewer a `blob:` address. Bytes that an app made have no address of their own, and Playwright's WebKit shows a PDF only from such an address. The fetch also tells the page that a file is missing or is no PDF, which the viewer would show as an empty box. A PDF of any size is in the page's memory while it is on screen.
+- The first page comes from `#page=2` in the address. When the app changes `page`, the page makes the viewer again, because nobody has tested whether a new `#page=` alone moves each viewer.
+- A new PDF replaces the old one only once it is there, so nothing flashes. When the new one cannot be shown, the page removes the old one too, because the old one would otherwise be under the label of the new one.
+- Safari on an iPhone (iOS 27.0, in the simulator) shows only the first page, as a picture, whatever `#page=` says. The page says so there and on an iPad, and has a button that saves the PDF. That button is also in a browser that says, with `navigator.pdfViewerEnabled`, that it shows no PDFs.
+
 ### The page grid
 
 Every card on a page covers whole columns of one grid, so that the left and right edges of cards line up from one row to the next (G0T82). The user chose this on 2026-12-17, after a page with a side panel showed the bottom of its last card about 55 pixels above the bottom of the panel. The page is cut into 12 columns of equal width that grow with the window, with the space between cards as the gap between columns. With a side panel, the panel covers the last 4 columns and the cards the first 8. Without one, the cards cover all 12. The user rejected rows of a fixed height: a card is as tall as its content needs.
@@ -962,3 +972,4 @@ The error boxes that the browser code draws itself, such as "The app has stopped
   sets one (seen in the simulator with iOS 27.0, 2026-12-28). No test sees this, because Playwright's WebKit lays the box out as Safari on a Mac does.
 - `dispatch_event("input")` of Playwright crashed the page in Playwright's Firefox each time on a date box whose value the test had set with the browser's own setter (2026-12-28). The same event sent
   with `evaluate` works, so `tests/test_dates.py` uses that.
+- Playwright's Firefox, and the headless Chromium that the tests use, have no PDF viewer. So `tests/test_pdf.py` sets `navigator.pdfViewerEnabled` itself, and of these tests, only the one for WebKit on the Mac sees a drawn page of a PDF.

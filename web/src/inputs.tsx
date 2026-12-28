@@ -390,7 +390,7 @@ export function CopyButtonView({ part: { text, copies } }: { part: CopyButton })
     );
 }
 
-function download(file: string, blob: Blob) {
+export function download(file: string, blob: Blob) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = file;

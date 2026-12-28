@@ -36,7 +36,7 @@ export interface Search {
 
 export type Part =
     | AreaChart | BarChart | Bullets | Button | Checkbox | Choice | Code | CopyButton | CropBox | DateBox | Dropdown | Empty | Field | Fold | Frame | Grid | Heading
-    | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | PaintBox | Panel | Picture | Plot | Post | ProgressBar | ProgressRing
+    | Line | LineChart | Link | List | Loading | Menu | Number_ | NumberBox | OpenButton | OpenPictureButton | Outline | PaintBox | Panel | Pdf | Picture | Plot | Post | ProgressBar | ProgressRing
     | SaveButton | Section | Slider | Status | Table | Text | TextBox | Tree;
 
 export interface Button {
@@ -373,6 +373,13 @@ export interface Picture {
     kind: "normal" | "small";
     /** The size of the file's picture in pixels, if Python could read it. */
     place: [width: number, height: number] | null;
+}
+
+export interface Pdf {
+    part: "pdf";
+    label: string;
+    file: string | Held;
+    page: number;
 }
 
 /** In pixels of the whole picture. */

@@ -825,7 +825,9 @@ td .status { white-space: nowrap; }
 
 /* With the page's dark colour scheme, a browser puts an opaque white box behind a
    frame whose own page has none. "normal" leaves the frame see-through. */
-iframe { color-scheme: normal; width: 100%; height: min(70vh, 640px); border: 0; border-radius: var(--corner); }
+iframe { color-scheme: normal; border: 0; border-radius: var(--corner); }
+
+iframe, .pdf { width: 100%; height: min(70vh, 640px); }
 
 /* A page whose frame fills the window. */
 main.window {
@@ -834,7 +836,7 @@ main.window {
 
 .window > div { flex: 1; display: flex; min-height: 0; }
 
-.window iframe { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
+.window iframe:not(.pdf) { flex: 1; min-width: 0; height: 100%; border-radius: 0; }
 
 .window aside { flex: 0 0 340px; padding: var(--space-4); overflow: auto; }
 

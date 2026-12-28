@@ -5,6 +5,7 @@ import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent,
 import { CropBoxView } from "./crop";
 import { DateBoxView } from "./date";
 import { PaintBoxView } from "./paint";
+import { PdfView } from "./pdf";
 import { PictureView } from "./picture";
 import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
@@ -101,6 +102,7 @@ export function nameOf(part: Part): string {
         case "number":
         case "number_box":
         case "paint_box":
+        case "pdf":
         case "slider":
         case "table":
             return `${part.part} ${part.label}`;
@@ -172,6 +174,8 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return <FrameView part={part} send={send} />;
         case "picture":
             return <PictureView part={part} />;
+        case "pdf":
+            return <PdfView part={part} />;
         case "crop_box":
             return <CropBoxView part={part} send={send} />;
         case "paint_box":
