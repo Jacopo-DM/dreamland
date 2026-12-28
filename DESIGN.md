@@ -695,6 +695,7 @@ Claude chose these rules for `DateBox` (G0T108) on 2026-12-28, and the user has 
 - A day picked in the calendar goes to the app at once. A typed one goes when the user presses Enter or leaves the box, because after the first digit of the year the browser already reports a whole date, such as 3 May 0002.
 - A year below 1000 counts as one that is not fully typed. Someone who types 26 gets the year 26, and the message asks for all four digits.
 - A date that is outside the limits, incomplete or not in the calendar stays in the box with a message below it, until the user corrects it or presses Dismiss, which brings the app's date back. Python checks the limits again, so not even a changed page can give the app a day outside them.
+- When the app moves the limits while a refused day is in a box, the box checks that day again. If it is now allowed, the app gets it.
 - When the user clears the box, it shows the app's date again, as a number box does. An app cannot let the user remove a date with this part alone.
 - The app may not give a `value` outside the limits, because the box would then show a date that it refuses. In a form with the first and last day of a trip, the app moves the last day when the first one passes it.
 
@@ -706,6 +707,8 @@ Claude chose these rules for `Pdf` (G0T109) on 2026-12-28, and the user has not 
 - The page fetches the PDF first and gives the viewer a `blob:` address. Bytes that an app made have no address of their own, and Playwright's WebKit shows a PDF only from such an address. The fetch also tells the page that a file is missing or is no PDF, which the viewer would show as an empty box. A PDF of any size is in the page's memory while it is on screen.
 - The first page comes from `#page=2` in the address. When the app changes `page`, the page makes the viewer again, because nobody has tested whether a new `#page=` alone moves each viewer.
 - A new PDF replaces the old one only once it is there, so nothing flashes. When the new one cannot be shown, the page removes the old one too, because the old one would otherwise be under the label of the new one.
+- On 2026-12-28, a Mac's own web view (`WKWebView`) showed the page of an installed `LocalApp` with a PDF from `more_files` and one from bytes. Scrolling worked. Nobody has pressed the viewer's own buttons in an installed app, and
+  `Shell.swift` refuses a download that starts in a frame, so the viewer's own save button may do nothing there. An app that wants the user to save the PDF adds a `SaveButton`.
 - Safari on an iPhone (iOS 27.0, in the simulator) shows only the first page, as a picture, whatever `#page=` says. The page says so there and on an iPad, and has a button that saves the PDF. That button is also in a browser that says, with `navigator.pdfViewerEnabled`, that it shows no PDFs.
 
 ### The page grid

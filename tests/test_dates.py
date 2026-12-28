@@ -173,6 +173,31 @@ def test_beyond_a_limit(browser: str, tmp_path: Path) -> None:
         shared.run(check())
 
 
+def test_moved_limit(tmp_path: Path) -> None:
+    """A refused day goes to the app once the app allows it."""
+    app = Trip(last=date(2026, 6, 12))
+
+    async def check() -> None:
+        async with open_tab("chromium", url) as tab:
+            first = tab.get_by_label("First day").locator("input")
+            last = tab.get_by_label("Last day").locator("input")
+            wrong = tab.get_by_role("alert")
+            await last.fill("2026-05-01")
+            await expect(wrong).to_contain_text("from 3 May 2026 to")
+            await first.fill("2026-05-02")
+            await expect(wrong).to_contain_text("from 2 May 2026 to")
+            assert app.last == date(2026, 6, 12)
+            await first.fill("2026-04-30")
+            await expect(wrong).to_have_count(0)
+            title = tab.get_by_role("heading", level=1)
+            await expect(title).to_have_text("Heard 3 changed 0")
+            await expect(last).to_have_value("2026-05-01")
+        assert app.heard[-1] == "last 2026-05-01"
+
+    with serve_app(app, tmp_path) as url:
+        shared.run(check())
+
+
 @in_each_browser
 def test_typed_day(browser: str, tmp_path: Path) -> None:
     """A typed day waits for Enter, and half a day never leaves the box."""

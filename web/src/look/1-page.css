@@ -99,7 +99,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 
 main:has(section, :where(td.wide)) { max-width: calc(860px * var(--wider, 1)); }
 
-main:has(iframe, .tree) { max-width: calc(1100px * var(--wider, 1)); }
+main:has(iframe, .pdf, .tree) { max-width: calc(1100px * var(--wider, 1)); }
 
 main:has(.row) { max-width: calc(1280px * var(--wider, 1)); }
 

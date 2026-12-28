@@ -69,6 +69,8 @@ class Pdf(Part):
         `{"may.pdf": Path("/Users/anna/Downloads/may.pdf")}`. The app may
         replace it while it runs. The page does not notice that a file has
         changed, so a new version needs a new name.
+    *   An app whose Python runs in the page shows a PDF from its folder or
+        from bytes in the same way. It has no `more_files`.
     *   `page` is the page that is in view first, counted from 1. When the app
         changes it, the PDF goes to that page.
     *   The browser shows the PDF with its own viewer, so the buttons around it

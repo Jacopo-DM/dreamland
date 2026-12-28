@@ -29,11 +29,12 @@ async function read(file: Pdf["file"]): Promise<Blob> {
 
 /** What this browser does not show of a PDF, or "". */
 function missing(): string {
-    // An iPad says that it is a Mac, but no Mac has a touch screen.
-    const { userAgent, maxTouchPoints } = navigator;
-    if (/iPhone|iPad/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1)) return "Only the first page is shown here.";
+    const { pdfViewerEnabled, userAgent, maxTouchPoints } = navigator;
     // Without a viewer, the browser would save the file by itself.
-    return navigator.pdfViewerEnabled ? "" : "This browser does not show PDFs.";
+    if (!pdfViewerEnabled) return "This browser does not show PDFs.";
+    // An iPad says that it is a Mac, but no Mac has a touch screen.
+    const isPhone = /iPhone|iPad/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1);
+    return isPhone ? "Only the first page is shown here." : "";
 }
 
 export function PdfView({ part: { label, file, page } }: { part: Pdf }) {

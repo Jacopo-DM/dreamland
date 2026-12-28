@@ -1,6 +1,6 @@
 // A box for one date, which the user types or picks in the browser's calendar.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Problem, useBoxText } from "./inputs";
 import { type DateBox, type Send } from "./types";
@@ -40,6 +40,11 @@ export function DateBoxView({ part, send }: { part: DateBox; send: Send }) {
     useLayoutEffect(() => {
         latest.current = { part, send };
     });
+
+    // The app may move the limits while the box has a day that they did not allow.
+    useEffect(() => {
+        if (problem !== "" && input.current !== null) finish(input.current);
+    }, [earliest, last]);
 
     async function give(day: string) {
         const { part, send } = latest.current;

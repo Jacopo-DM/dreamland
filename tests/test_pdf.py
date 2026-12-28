@@ -1,5 +1,6 @@
 """Tests of the part that shows a PDF."""
 
+import asyncio
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from io import BytesIO
@@ -9,7 +10,7 @@ from typing import ClassVar, override
 import pytest
 from browsers import blank_page, in_each_browser, serve_app, shared
 from PIL import Image
-from playwright.async_api import Locator, expect
+from playwright.async_api import Locator, Route, expect
 from playwright.async_api import Page as Tab
 from pydantic import ValidationError
 
@@ -166,10 +167,11 @@ def test_viewer(browser: str, tmp_path: Path) -> None:
 @in_each_browser
 @pytest.mark.usefixtures("statement")
 def test_no_viewer(browser: str, tmp_path: Path) -> None:
-    """A browser without a viewer offers to save the PDF."""
+    """A browser without a viewer offers to save the PDF, on a phone too."""
 
     async def check() -> None:
-        async with papers(browser, url, VIEWER.format("false")) as tab:
+        says = (VIEWER.format("false"), PHONE)
+        async with papers(browser, url, *says) as tab:
             await expect(
                 tab.get_by_text("This browser does not show PDFs.")
             ).to_have_count(2)
@@ -184,6 +186,32 @@ def test_no_viewer(browser: str, tmp_path: Path) -> None:
     with serve_app(Papers(), tmp_path) as url:
         shared.run(check())
     assert (tmp_path / "saved.pdf").read_bytes() == pdf(RED, GREEN, BLUE)
+
+
+@pytest.mark.usefixtures("statement")
+def test_slow_pdf(tmp_path: Path) -> None:
+    """The page has its width before the PDF is there."""
+
+    async def check() -> None:
+        async with papers("chromium", url, VIEWER.format("true")) as tab:
+            free = asyncio.Event()
+
+            async def wait(route: Route) -> None:
+                await free.wait()
+                await route.continue_()
+
+            await tab.route("**/files/**", wait)
+            await tab.route("**/held/**", wait)
+            await tab.reload()
+            await expect(tab.get_by_role("status")).to_have_count(2)
+            await expect(tab.locator("iframe")).to_have_count(0)
+            before = await tab.locator("main").bounding_box()
+            free.set()
+            await expect(tab.locator("iframe")).to_have_count(2)
+            assert await tab.locator("main").bounding_box() == before
+
+    with serve_app(Papers(), tmp_path) as url:
+        shared.run(check())
 
 
 @pytest.mark.parametrize("says", [PHONE, TABLET])
