@@ -1432,3 +1432,35 @@ def test_focus_of_a_part_that_goes(browser: str, tmp_path: Path) -> None:
             await expect(place).to_be_focused()
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_second_enter(browser: str, tmp_path: Path) -> None:
+    """It does not press a button that took the place of the first."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        names = [name for name in ("One", "Two") if name not in app.heard]
+        buttons = [Button(name, partial(app.hear, name)) for name in names]
+        again = Button("Again", partial(app.hear, "Again"))
+        return [Section("Goes", *buttons), Section("Stays", again)]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        two = tab.get_by_role("button", name="Two", exact=True)
+        again = tab.get_by_role("button", name="Again")
+        await tab.get_by_role("button", name="One", exact=True).focus()
+        await tab.keyboard.press("Enter")
+        await expect(two).to_be_focused()
+        await tab.keyboard.press("Enter")
+        # A press that is not quick counts.
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["One"]
+        await tab.keyboard.press("Enter")
+        await expect(two).to_have_count(0)
+        # So do two quick ones of a button that stays.
+        await again.focus()
+        await tab.keyboard.press("Enter")
+        await tab.keyboard.press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["One", "Two", "Again", "Again"]
+
+    run(browser, tmp_path, build, check)

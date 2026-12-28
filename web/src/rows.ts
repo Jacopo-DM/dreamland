@@ -29,9 +29,23 @@ addEventListener("mousedown", (event) => {
     if (slipped) event.preventDefault();
 }, true);
 
+// The last press of a button with Enter or Space that was not dropped.
+let entered: { button: HTMLButtonElement; name: string; time: number } | undefined;
+
+/** Whether a key pressed a button that quickly took the place of the one that it pressed before. */
+function slippedKey({ target, timeStamp: time, isTrusted }: MouseEvent): boolean {
+    // A shortcut also gives a click, which `isTrusted` tells apart. It names its button, so it presses the right one.
+    if (!isTrusted || !(target instanceof HTMLButtonElement)) return false;
+    const name = target.ariaLabel ?? target.textContent;
+    // React shows the next button in the element of the one that went, which keeps the focus.
+    if (entered?.button === target && entered.name !== name && time - entered.time < QUICK) return true;
+    entered = { button: target, name, time };
+    return false;
+}
+
 addEventListener("click", (event) => {
     // A key that presses a button gives a click too, whose detail is 0.
-    if (!slipped || event.detail === 0) return;
+    if (event.detail === 0 ? !slippedKey(event) : !slipped) return;
     event.preventDefault();
     event.stopImmediatePropagation();
 }, true);
