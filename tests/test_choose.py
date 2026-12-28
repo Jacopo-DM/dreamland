@@ -184,3 +184,64 @@ def test_bibliography(
         await expect(resolved).to_be_visible()
 
     run_example("bibliography", browser, tmp_path, monkeypatch, check)
+
+
+@in_each_browser
+def test_undo_approval(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Undo opens an approved entry again, also the last one."""
+
+    async def check(tab: Tab) -> None:
+        chosen = tab.get_by_role("row", selected=True)
+        left = tab.locator("header")
+        undo = tab.get_by_role("button", name="Undo")
+        press = tab.keyboard.press
+        first = await chosen.inner_text()
+        await press("a")
+        await expect(left).to_contain_text("3 of 4 left")
+        await undo.click()
+        await expect(left).to_contain_text("4 of 4 left")
+        await expect(chosen).to_have_text(first, use_inner_text=True)
+        await expect(undo).to_have_count(0)
+        for count in (3, 2, 1, 0):
+            await press("a")
+            await expect(left).to_contain_text(f"{count} of 4 left")
+        resolved = tab.get_by_text("Everything is resolved.")
+        await expect(resolved).to_be_visible()
+        await undo.click()
+        await expect(left).to_contain_text("1 of 4 left")
+        await expect(chosen).to_contain_text("notes2012")
+        await press("a")
+        await expect(undo).to_be_visible()
+        # A second approval changes nothing, so there is nothing to undo.
+        await press("a")
+        await expect(undo).to_have_count(0)
+        await expect(resolved).to_be_visible()
+
+    run_example("bibliography", browser, tmp_path, monkeypatch, check)
+
+
+@in_each_browser
+def test_undo_approval_keeps_edit(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Undo keeps a title that the user changed after the approval."""
+
+    async def check(tab: Tab) -> None:
+        chosen = tab.get_by_role("row", selected=True)
+        left = tab.locator("header")
+        first = tab.get_by_role("row").nth(1)
+        await tab.keyboard.press("a")
+        await expect(left).to_contain_text("3 of 4 left")
+        await first.click()
+        await tab.keyboard.press("t")
+        box = tab.get_by_role("textbox", name="title")
+        await box.fill("A new title")
+        await box.press("Enter")
+        await expect(chosen).to_contain_text("A new title")
+        await tab.get_by_role("button", name="Undo").click()
+        await expect(left).to_contain_text("4 of 4 left")
+        await expect(chosen).to_contain_text("A new title")
+
+    run_example("bibliography", browser, tmp_path, monkeypatch, check)

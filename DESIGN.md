@@ -244,6 +244,7 @@ A question or a search that an app opens shows in all browser tabs that have the
 `examples/quiz.py` is a quiz about code, and in `examples/bibliography.py` the user goes through doubtful references. Both use made-up data, and the second one waits half a second on purpose where a real app would use the internet. For them, `Code` can make each line a button and mark lines in green or red, and `Table` can let the user choose a row. `Page("Title", (a, b))` puts the sections `a` and `b` side by side.
 
 - In the bibliography example, arrow keys move through the entries only after a click on one. It keeps a typed text as it is.
+- After "Approve as it is", the message has an Undo button, which opens the entry again and shows it. A text that the user changed since the approval stays. "Use this record" and "Check again" have no Undo.
 - The quiz scrolls to the right line after each answer. If the user chose a wrong line far from it, the red mark on the wrong line is out of sight until the user scrolls.
 
 ### light-theme

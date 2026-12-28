@@ -249,14 +249,14 @@ class Bibliography(LocalApp):
         if self._records and index < len(self._records):
             self._record = index
 
-    def next_entry(self) -> None:
+    def next_entry(self, *buttons: Button) -> None:
         keys = list(ENTRIES)
         start = keys.index(self._key) + 1
         for key in keys[start:] + keys[:start]:
             if not self.is_resolved(key):
                 self.choose(key)
                 return
-        self.show("Everything is resolved.", kind="good")
+        self.show("Everything is resolved.", *buttons, kind="good")
 
     def use(self) -> None:
         if self._records:
@@ -270,7 +270,20 @@ class Bibliography(LocalApp):
 
     def approve(self) -> None:
         key = self._key
-        self.resolve(key, self.reference(key), f"{key}: approved by hand")
+
+        def reopen() -> None:
+            # The user may have edited the entry since, so its texts stay.
+            self.decisions[key] = Decision(
+                reference=self.reference(key), resolved=False
+            )
+            # Stay if the user is editing an entry.
+            if self._editing is None:
+                self.choose(key)
+
+        # An entry that was settled before has nothing to undo.
+        buttons = () if self.is_resolved(key) else (Button("Undo", reopen),)
+        text = f"{key}: approved by hand"
+        self.resolve(key, self.reference(key), text, *buttons)
 
     def check(self) -> None:
         self.in_background(partial(self.check_again, self._key))
@@ -285,12 +298,14 @@ class Bibliography(LocalApp):
             else:
                 self.show(f"{key}: {entry.detail}", kind="warning")
 
-    def resolve(self, key: str, reference: Reference, text: str) -> None:
+    def resolve(
+        self, key: str, reference: Reference, text: str, *buttons: Button
+    ) -> None:
         self.decisions[key] = Decision(reference=reference, resolved=True)
-        self.show(text, kind="good")
+        self.show(text, *buttons, kind="good")
         # Stay if the user has gone to another entry, or is editing this one.
         if key == self._key and self._editing is None:
-            self.next_entry()
+            self.next_entry(*buttons)
 
     def edit(self, field: Literal["doi", "title"] | None) -> None:
         self._editing = field
