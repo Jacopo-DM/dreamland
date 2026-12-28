@@ -207,6 +207,9 @@ def test_asked_for_wide(browser: str, tmp_path: Path) -> None:
         table = tab.get_by_role("group", name="Many")
         await expect(page).to_have_css("max-width", "1280px")
         assert await table.evaluate(hidden) == 0
+        # The page is never wider than the window.
+        await tab.set_viewport_size(NARROW)
+        await expect(page).to_have_css("width", f"{NARROW['width']}px")
         # The user's own page width still counts.
         await tab.get_by_role("button", name="Light or dark").click()
         await tab.get_by_label("Page width, %").fill("50")
