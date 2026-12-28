@@ -1,6 +1,6 @@
 // The component of each part, and the parts that hold other parts.
 
-import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CropBoxView } from "./crop";
 import { PaintBoxView } from "./paint";
@@ -10,7 +10,8 @@ import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRi
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FrameView } from "./frame";
 import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
-import { longestWord } from "./letters";
+import { letters, longestWord } from "./letters";
+import { counted } from "./numbers";
 import { useSides } from "./sides";
 import { address, type Button, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 import { useWork } from "./work";
@@ -23,6 +24,28 @@ export function LinkPicture({ icon, picture }: Pick<Link, "icon" | "picture">) {
 // Backticks mark the code in a text.
 export function coded(text: string): ReactNode[] {
     return text.split(/`([^`]+)`/).map((piece, index) => index % 2 === 1 ? <code key={index}>{piece}</code> : piece);
+}
+
+/** The characters of a text as a person sees them. An emoji or a flag can be several signs. */
+export const characters = (text: string) => [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment);
+
+/** What the square beside a post shows: a name that fits in it, or its first character. */
+function face(name: string): string {
+    const all = characters(name);
+    const [first] = all;
+    return first !== undefined && (all.length > 3 || letters(name) > 4) ? first : name;
+}
+
+/** The text in the circle of a tree. It may go on in the next line after a slash, as in 1,284/1,000,000. */
+function CircleText({ text }: { text: string }) {
+    const pieces = text.split(/(?<=\/)/);
+    // Only a number gets smaller letters, because most letters are narrower than a digit.
+    const longest = Math.max(1, ...pieces.filter((piece) => /\d/.test(piece)).map(longestWord));
+    return (
+        <b style={{ "--longest": longest } as CSSProperties}>
+            {pieces.map((piece, index) => <Fragment key={index}>{index > 0 && <wbr />}{piece}</Fragment>)}
+        </b>
+    );
 }
 
 // How many of the page's columns a card covers, in a row of cards (columns.ts).
@@ -192,7 +215,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "post":
             return (
                 <div className="post">
-                    <span className="face" aria-hidden="true">{part.name.length > 3 ? part.name.slice(0, 1) : part.name}</span>
+                    <span className="face" aria-hidden="true">{face(part.name)}</span>
                     <div>
                         <p>{part.name} <span>{part.time}</span></p>
                         <PartViews parts={part.parts} send={send} />
@@ -221,7 +244,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "number":
             return <NumberView part={part} send={send} look="" />;
         case "text":
-            return <p className={`text ${part.kind}`}>{part.kind === "code" ? part.text : coded(part.text)}</p>;
+            return <p className={`text ${part.kind}`}>{part.kind === "code" || part.as_typed ? part.text : coded(part.text)}</p>;
         case "heading":
             return <h3>{coded(part.text)}</h3>;
         case "progress_bar":
@@ -233,7 +256,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "fold":
             return (
                 <details>
-                    <summary>{coded(part.title)}{part.count !== null && ` (${part.count})`}</summary>
+                    <summary>{coded(part.title)}{part.count !== null && ` (${counted(part.count)})`}</summary>
                     <div className="inside"><PartViews parts={part.parts} send={send} /></div>
                 </details>
             );
@@ -400,7 +423,7 @@ function TreeView({ part, send }: { part: Tree; send: Send }) {
                 >
                     {part.done !== null && <Ring size={108} radius={51} share={shareOf(part.done, part.total)} />}
                     <span className="label">{part.title}</span>
-                    {part.text !== "" && <b>{part.text}</b>}
+                    {part.text !== "" && <CircleText text={part.text} />}
                     {part.note !== "" && <span className="label">{part.note}</span>}
                 </div>
                 <div className="tiles">
@@ -413,7 +436,7 @@ function TreeView({ part, send }: { part: Tree; send: Send }) {
                             onClick={() => choose(id)}
                         >
                             <span>{title}</span>
-                            <span className="count">{done}/{total}</span>
+                            <span className="count">{counted(done)}/{counted(total)}</span>
                             <i><b style={{ width: `${total === 0 ? 0 : 100 * done / total}%` }} /></i>
                         </button>
                     ))}

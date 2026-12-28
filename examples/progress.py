@@ -35,7 +35,7 @@ ALL = "all"
 
 
 def _chats(count: int) -> str:
-    return "1 chat" if count == 1 else f"{count} chats"
+    return "1 chat" if count == 1 else f"{count:,} chats"
 
 
 class Facts(BaseModel):
@@ -123,7 +123,7 @@ class Goal(Facts):
         yield Tree(
             self.id,
             {each.id: each.branch() for each in self.subgoals},
-            text=f"{self.done}/{self.total}",
+            text=f"{self.done:,}/{self.total:,}",
             note="tasks done",
             done=self.done,
             total=self.total,
@@ -187,7 +187,7 @@ class Quiet(Facts):
     verdict: str
 
     def row(self) -> Row:
-        counts = f"{self.done} done, {self.open} open"
+        counts = f"{self.done:,} done, {self.open:,} open"
         return (
             Text(self.name),
             Text(f"last chat {self.last}", kind="quiet"),
@@ -222,7 +222,7 @@ class Progress(LocalApp):
         return Sidebar(
             "Projects",
             Link("Progress"),
-            Link("All folders", ALL, note=str(len(facts.quiet))),
+            Link("All folders", ALL, note=f"{len(facts.quiet):,}"),
             LinkGroup(
                 "Last 24 hours",
                 *(Link(each.name, each.name) for each in facts.folders),
@@ -239,17 +239,17 @@ class Progress(LocalApp):
         return (
             Number(
                 "Tasks done",
-                f"{done} of {total}",
+                f"{done:,} of {total:,}",
                 ProgressBar("Tasks done", done=done, total=max(total, 1)),
                 icon="check",
             ),
-            Number("Started", str(started), icon="trend"),
+            Number("Started", f"{started:,}", icon="trend"),
             Number(
                 "Chats in 24 hours",
-                str(sum(folder.chats for folder in folders)),
+                f"{sum(folder.chats for folder in folders):,}",
                 icon="chat",
             ),
-            Number("Waiting on you", str(waiting), icon="clock"),
+            Number("Waiting on you", f"{waiting:,}", icon="clock"),
         )
 
     @override

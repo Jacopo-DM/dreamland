@@ -253,3 +253,27 @@ def test_example(
 
     with serve_app(app(), tmp_path) as url:
         shared.run(check())
+
+
+def test_large_numbers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The numbers of the example have commas."""
+    text = (EXAMPLE.with_suffix("") / "data.json").read_text("utf-8")
+    many = re.sub(r'"(total|chats|open)": \d+', r'"\1": 12840', text)
+    (tmp_path / "large").mkdir()
+    (tmp_path / "large" / "data.json").write_text(many, "utf-8")
+    (tmp_path / "large.py").write_text(EXAMPLE.read_text("utf-8"), "utf-8")
+    monkeypatch.syspath_prepend(tmp_path)
+    app = session.find("large")
+    assert issubclass(app, LocalApp)
+
+    async def check() -> None:
+        async with open_tab("chromium", url) as tab:
+            values = tab.locator(".number.card .value")
+            await expect(values.first).to_have_text(re.compile(r"of \d+,\d+$"))
+            await expect(values.nth(2)).to_have_text(re.compile(r"^\d+,\d+$"))
+            await expect(tab.get_by_text("12,840 chats").first).to_be_visible()
+            await tab.get_by_role("link", name="All folders").click()
+            await expect(tab.get_by_text("12,840 open").first).to_be_visible()
+
+    with serve_app(app(), tmp_path) as url:
+        shared.run(check())

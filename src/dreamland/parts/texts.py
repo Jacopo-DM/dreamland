@@ -15,15 +15,20 @@ class Text(Part):
 
     *   A word between backticks is shown as code, but not in a text of kind
         "code". The titles of parts, and bullets, show it too.
+    *   `as_typed` shows the backticks and no code, for a text that a person
+        wrote or that comes from outside, such as the title of a video.
     *   `quiet(text)` is short for `Text(text, kind="quiet")`.
     """
 
     part: Literal["text"] = "text"
     text: str
     kind: TextKind
+    as_typed: bool
 
-    def __init__(self, text: str, *, kind: TextKind = "normal") -> None:
-        super().__init__(text=text, kind=kind)
+    def __init__(
+        self, text: str, *, kind: TextKind = "normal", as_typed: bool = False
+    ) -> None:
+        super().__init__(text=text, kind=kind, as_typed=as_typed)
 
 
 type Mark = Literal["good", "error"]

@@ -26,14 +26,20 @@ td { padding: var(--row) var(--space-3) var(--row) 0; border-top: 1px solid var(
 
 :is(td, th).number { display: table-cell; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-td .text { width: max-content; max-width: calc(240px * var(--grow)); white-space: normal; }
+td :is(.text, a) { width: max-content; max-width: calc(240px * var(--grow)); white-space: normal; }
+
+/* It can be pressed a little above and below its text, and takes no room for that. */
+td a { display: inline-block; margin-block: calc(-1 * var(--space-1)); }
 
 td.wide { width: 100%; }
 
 /* Otherwise the wide column would squeeze the links and titles of the others. */
 tr:has(> .wide) > :not(.wide) { white-space: nowrap; }
 
-td.wide .text { width: auto; min-width: 160px; max-width: none; }
+/* These keep the line breaks that are in them. */
+tr:has(> .wide) > :not(.wide) :is(label span, .bullets > li) { white-space: pre; }
+
+td.wide :is(.text, a) { width: auto; min-width: 160px; max-width: none; }
 
 td.number .text { margin-left: auto; }
 
@@ -200,7 +206,8 @@ td .status { white-space: nowrap; }
 /* The ring takes the place of the edge. */
 .circle[role] { border: 0; }
 
-.circle b { font-size: var(--title); font-weight: normal; }
+/* A long number gets smaller letters. The circle has 72 pixels for a text, and a digit is at most .64 of its size wide. */
+.circle b { font-size: clamp(var(--small), 72px * var(--grow) / (var(--longest) * .64), var(--title)); font-weight: normal; }
 
 .tiles { display: grid; align-content: center; gap: var(--space-2); min-width: 0; }
 

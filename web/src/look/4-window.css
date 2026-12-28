@@ -38,6 +38,24 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 .over > .card { width: min(480px, 100%); max-height: 76vh; overflow: auto; background: var(--page); }
 
+/* A long text scrolls, so that the title and the buttons stay in sight. */
+.over > .card { grid-auto-rows: max-content; }
+
+.over > .card > .text { max-height: 40vh; overflow: auto; }
+
+/* The shadow at the lower edge says that the text goes on. The first layer scrolls with the text and covers the shadow at the end. Only a text that scrolls has a tabindex. */
+.over > .card > .text[tabindex] {
+    background:
+        linear-gradient(var(--page), var(--page)) bottom / 100% var(--space-4) no-repeat local,
+        linear-gradient(transparent, var(--shadow)) bottom / 100% var(--space-4) no-repeat scroll;
+}
+
+/* Anything else that is long scrolls with the card, below the title. The title covers the card's padding too. */
+.over > .card > h2 { position: sticky; top: calc(-1 * var(--padding)); z-index: 1; margin-top: calc(-1 * var(--padding)); padding-top: var(--padding); background-color: var(--page); }
+
+/* The outline stays on top of the title. */
+.over > .card::before { z-index: 2; }
+
 .over > .card > button { justify-self: end; }
 
 .over [role=listbox] { max-height: 50vh; overflow: auto; }

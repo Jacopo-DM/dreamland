@@ -7,7 +7,7 @@ import { MarkView } from "./code";
 import { type Area, gridSpan, type Need, rowSpans } from "./columns";
 import { FrameView } from "./frame";
 import { useKeys } from "./keys";
-import { coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
+import { characters, coded, counter, LinkPicture, nameOf, NumberView, PartView, PartViews, SectionView } from "./parts";
 import { readFolded, readSize, subscribeLook, writeFolded } from "./store";
 import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
@@ -29,6 +29,19 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
         box?.select();
         return () => (before as HTMLElement | null)?.focus();
     }, [overName]);
+
+    // The keyboard can scroll a long text of a question. Safari needs the tabindex.
+    useLayoutEffect(() => {
+        const measure = () => {
+            for (const text of overView.current?.querySelectorAll<HTMLElement>("[role=dialog] > .text") ?? []) {
+                if (text.scrollHeight > text.clientHeight) text.tabIndex = 0;
+                else text.removeAttribute("tabindex");
+            }
+        };
+        measure();
+        addEventListener("resize", measure);
+        return () => removeEventListener("resize", measure);
+    });
 
     const sideView = side !== null && (
         <aside><SectionView key={nameOf(side)} part={side} send={send} look="blue" /></aside>
@@ -138,10 +151,10 @@ function SidebarView({ sidebar: { title, links, groups, lit }, inert }: { sideba
 
     // What a folded link without a picture shows: its first letter. Links that start with the same one add the first letter in which they differ, or another one if a link before them shows the same two.
     const plain = [links, ...groups.map((group) => group.links)].flat().filter(({ icon, picture }) => icon === null && picture === null);
-    const letter = ({ text }: Link, at: number) => [...text][at]?.toLowerCase();
+    const letter = ({ text }: Link, at: number) => characters(text)[at]?.toLowerCase();
     const shorts = new Map<Link, string>();
     for (const link of plain) {
-        const [first = "", ...rest] = [...link.text];
+        const [first = "", ...rest] = characters(link.text);
         const alike = plain.filter((other) => other !== link && letter(other, 0) === letter(link, 0));
         const own = rest.find((each, at) => each.trim() !== "" && alike.every((other) => letter(other, at + 1) !== each.toLowerCase()));
         const pairs = [own, ...rest.filter((each) => each.trim() !== "")].flatMap((each) => each === undefined ? [] : [first + each]);
@@ -249,7 +262,8 @@ const NUMBER_JEWELS = ["blue", "emerald", "gold", "ruby", "purple"];
 const isBare = (part: Part): part is Choice => part.part === "choice" && part.kind === "boxes";
 
 // How wide the area of the cards is, and the gap between its columns, which is
-// the gap between two cards.
+// the gap between two cards. In a narrow window the gaps alone are wider than
+// the page, so it has two columns.
 function useArea(columns: number) {
     const box = useRef<HTMLDivElement>(null);
     const [area, setArea] = useState<Area>({ width: 0, columns, gap: 0 });
@@ -259,7 +273,8 @@ function useArea(columns: number) {
         const measure = () => {
             const width = cards.clientWidth;
             const gap = parseFloat(getComputedStyle(cards).rowGap);
-            setArea((last) => last.width === width && last.gap === gap && last.columns === columns ? last : { width, columns, gap });
+            const fitting = (columns - 1) * gap < width ? columns : 2;
+            setArea((last) => last.width === width && last.gap === gap && last.columns === fitting ? last : { width, columns: fitting, gap });
         };
         measure();
         // Draws the new columns before the browser paints the new width.
@@ -294,7 +309,7 @@ function CardViews({ parts, send, columns }: { parts: Part[]; send: Send; column
         } else if (Array.isArray(last)) last.push(part);
         else rows.push([part]);
     }
-    const across = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
+    const across = { gridTemplateColumns: `repeat(${area.columns}, minmax(0, 1fr))` };
     const nextKey = counter();
     let cards = 0;
     let numbers = 0;

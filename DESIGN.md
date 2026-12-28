@@ -672,6 +672,20 @@ These rules are of 2026-12-28 and come from a test of the parts with long names 
 - In the bar of tabs on a phone, the end of a tab's name is cut when the name is wider than 60% of the screen. Two lines would make the whole bar taller.
 - Each bar of a bar chart has room for the number above it and for a word of up to 10 letters below it. When the card is too narrow for all bars, they scroll sideways, and a shadow marks the side where more bars are out of sight, as in a table. The Tab key stops at a chart only if it scrolls.
 - `web/src/letters.ts` estimates the width of a text from its letters, because a measurement would be wrong until the font is loaded. It counts a Chinese letter as almost two Latin ones.
+- The text of a `Question` scrolls when it is taller than 40% of the window, so that the title and the buttons stay in sight. A shadow at its lower edge says that more text follows. If something else in the question is too long, such as a list, the whole question scrolls below its title.
+- In a table, a text or a link wraps when it is wider than 240px, except in a column of the kind "wide".
+- The page has a grid of 12 columns (see The page grid). In a window so narrow that the 11 gaps between them would not fit, the grid has 2 columns.
+
+### Values as People Type Them
+
+These rules were decided on 2026-12-28. `tests/test_odd_values.py` checks them.
+
+- A slider and a number box round a number to 14 significant digits before they show it, unless it is a whole number. Python and JavaScript both give 0.30000000000000004 for 0.1 + 0.2, and a person expects 0.3.
+- dreamland writes a count of 1,000 or more with commas in a `Choice`, a `Fold` and a `Tree`. An app writes the commas in its own texts, as in `f"{count:,}"`.
+- The square beside a `Post` shows the author's name if the whole name fits, such as "You", and otherwise the first letter of the name. An emoji made of several code points counts as one letter, here and in a folded sidebar.
+- An app passes `as_typed=True` to `Text` for a text that a user typed, or that comes from a file or another service. Without it, `Text` removes the backticks and shows the words between them as code.
+- A number in the circle of a `Tree` gets smaller letters when it is long, and may break only after a slash. A word keeps its size.
+- The labels of a checkbox and a choice, and the text of a bullet, show the line breaks that are in them.
 
 ### The page grid
 
@@ -720,6 +734,8 @@ The error boxes that the browser code draws itself, such as "The app has stopped
 
 ## Rejected approaches
 
+- Letting any text in the circle of a `Tree` break where the circle ends (2026-12-28). It broke "Complete" into "Complet" and "e", and a number cut in two reads as another number. So only the letters of a number get smaller.
+- Only a limit on the height of the text of a `Question`, without a title that stays in place (2026-12-28). A long list, or two long texts, then still pushed the title out of view when the question opened.
 - Parts that only get slightly lighter under the mouse, with quieter labels, as in the Mac app Linear. Also parts that rise a little, with more space in the cards, as in the to-do app Things 3. The user compared the three on 2026-12-27 and preferred the edge that lights up.
 - A time limit of 5 minutes for each test, with pytest's `faulthandler_timeout` and `faulthandler_exit_on_timeout`. It would end the whole run and show where a test hangs, but it could also cut
   off a slow test on a busy Mac. On GitHub, every run ends after 45 minutes at the latest (`timeout-minutes` in `ci.yml`).

@@ -109,7 +109,7 @@ svg.mark.good { stroke: var(--good); }
 svg.mark.error { stroke: var(--error); }
 .bullets.marked { padding-left: 0; list-style: none; }
 .bullets.marked > li svg.mark { margin-right: var(--space-2); }
-.bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+.bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 pre {
     margin: 0; padding: var(--space-4); overflow: auto; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk-deep);

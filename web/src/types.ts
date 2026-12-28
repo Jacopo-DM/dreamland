@@ -164,6 +164,7 @@ interface Text {
     part: "text";
     text: string;
     kind: "normal" | "quiet" | "code" | "quote" | "good" | "warning" | "error";
+    as_typed: boolean;
 }
 
 export type Mark = "good" | "error";

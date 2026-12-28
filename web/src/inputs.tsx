@@ -4,6 +4,7 @@ import { type CSSProperties, type FormEvent, type PointerEvent, type ReactNode, 
 
 import { content } from "./held";
 import { keyName } from "./keys";
+import { clean, counted } from "./numbers";
 import { kindOf } from "./picked";
 import {
     address, type Choice, type CopyButton, type Menu, type NumberBox, type OpenButton, type OpenPictureButton, type SaveButton, type Send, type Slider, type TextBox,
@@ -84,13 +85,16 @@ export function ChoiceView({ part: { label, options, chosen, on_choose, kind, co
     };
     return (
         <div className={`choice ${kind === "buttons" ? "strip" : kind}`} role="radiogroup" aria-label={label}>
-            {options.map(([option, text]) => (
-                <label key={option}>
-                    <input type="radio" name={name} checked={option === chosen} onChange={() => choose(option)} />
-                    <span>{text}</span>
-                    {Object.hasOwn(counts, option) && <span className="status">{counts[option]}</span>}
-                </label>
-            ))}
+            {options.map(([option, text]) => {
+                const count = Object.hasOwn(counts, option) ? counts[option] : undefined;
+                return (
+                    <label key={option}>
+                        <input type="radio" name={name} checked={option === chosen} onChange={() => choose(option)} />
+                        <span>{text}</span>
+                        {count !== undefined && <span className="status">{counted(count)}</span>}
+                    </label>
+                );
+            })}
         </div>
     );
 }
@@ -127,12 +131,10 @@ export function SliderView({ part, send }: { part: Slider; send: Send }) {
                 style={{ "--share": `${high === low ? 0 : 100 * (shown - low) / (high - low)}%` } as CSSProperties}
                 onChange={(event) => drag(event.target.valueAsNumber)}
             />
-            <output>{shown}</output>
+            <output>{clean(shown)}</output>
         </div>
     );
 }
-
-const clean = (number: number) => Number(number.toPrecision(14)); // Because 3 times 0.1 is 0.30000000000000004.
 
 /** The step nearest to a number, or the limit that it passes. */
 function fit({ low, high, step }: NumberBox, number: number): number {
@@ -178,7 +180,7 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     const [typed, type] = useState<string>();
     const now = typed === undefined || typed === "" ? value : Number(typed);
     const latest = useRef({ part, send, now });
-    const { input, keep } = useNumberText(typed ?? String(value));
+    const { input, keep } = useNumberText(typed ?? String(clean(value)));
     // What the arrows chose and the app does not have yet.
     const chosen = useRef<number>(undefined);
     // Gives the app what the arrows chose, a moment after the last press.

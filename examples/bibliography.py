@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, TypeAdapter
 from dreamland import (
     Button,
     Choice,
+    Empty,
     Heading,
     Loading,
     LocalApp,
@@ -92,10 +93,11 @@ def comparison(entry: Reference, record: Reference | None) -> Table:
         same = value.casefold() == other.casefold()
         rows.append((
             Text(name, kind="quiet"),
-            Text(value, kind="normal" if same else "error"),
+            Text(value, kind="normal" if same else "error", as_typed=True),
             Text(
                 "" if record is None else other,
                 kind="normal" if same else "warning",
+                as_typed=True,
             ),
         ))
     return Table("Comparison", ["Field", "Entry", "Record"], rows)
@@ -104,7 +106,8 @@ def comparison(entry: Reference, record: Reference | None) -> Table:
 class Bibliography(LocalApp):
     decisions: dict[str, Decision] = Field(default_factory=dict)
 
-    _key: str = PrivateAttr(default=next(iter(ENTRIES)))
+    # Empty when there are no entries.
+    _key: str = PrivateAttr(default_factory=lambda: next(iter(ENTRIES), ""))
     # None while they are looked up.
     _records: tuple[Found, ...] | None = PrivateAttr(default=None)
     _record: int = PrivateAttr(default=0)
@@ -113,10 +116,13 @@ class Bibliography(LocalApp):
 
     @override
     def model_post_init(self, context: object) -> None:
-        self.choose(self._key)
+        if ENTRIES:
+            self.choose(self._key)
 
     @override
     def page(self) -> Page:
+        if not ENTRIES:
+            return Page("Bibliography", Empty("No references to check"))
         left = len(ENTRIES) - sum(map(self.is_resolved, ENTRIES))
         after = (self._record + 1) % len(self._records or (None,))
         numbers = range(1, MOST_KEYS + 1)
@@ -132,7 +138,7 @@ class Bibliography(LocalApp):
                             key: (
                                 key,
                                 self.status(key),
-                                self.reference(key).title,
+                                Text(self.reference(key).title, as_typed=True),
                             )
                             for key in ENTRIES
                         },

@@ -64,6 +64,7 @@
     .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: stretch; }
     .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
+    td a { margin-block: calc(-1 * var(--space-3)); }
     .messages { padding-inline: var(--space-4); }
 }
 

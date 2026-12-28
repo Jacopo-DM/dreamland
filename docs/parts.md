@@ -493,6 +493,8 @@ A text to read.
 
 *   A word between backticks is shown as code, but not in a text of kind
     "code". The titles of parts, and bullets, show it too.
+*   `as_typed` shows the backticks and no code, for a text that a person
+    wrote or that comes from outside, such as the title of a video.
 *   `quiet(text)` is short for `Text(text, kind="quiet")`.
 
 ```python

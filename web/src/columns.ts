@@ -37,7 +37,7 @@ export function rowSpans(needs: Need[], area: Area): number[] {
     const fits = (sized: Sized[]) => sized.every(({ min, span }) => across(area, span) >= min);
     const spans = (sized: Sized[]) => sized.map(({ span }) => span);
     const one = share(needs, columns);
-    if (fits(one)) return spans(one);
+    if (needs.length <= columns && fits(one)) return spans(one);
     const half = needs.map(({ min }, index) => ({ min, span: index === needs.length - 1 && index % 2 === 0 ? columns : columns / 2 }));
     if (columns % 2 === 0 && fits(half)) return spans(half);
     return needs.map(() => columns);

@@ -342,6 +342,25 @@ def test_example_choices(
 
 
 @in_each_browser
+def test_example_phone(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On a phone, the open fold of the preset is as wide as its card."""
+
+    async def check(tab: Tab) -> None:
+        await tab.set_viewport_size(PHONE)
+        await tab.get_by_text("Change this preset").click()
+        fold = await tab.locator("details").first.bounding_box()
+        preset = await tab.get_by_label("Preset", exact=True).bounding_box()
+        assert fold is not None
+        assert preset is not None
+        assert fold["width"] > PHONE["width"] * 0.8
+        assert fold["y"] >= preset["y"] + preset["height"]
+
+    run_example(browser, tmp_path, example(monkeypatch), check)
+
+
+@in_each_browser
 def test_example_presets(
     browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

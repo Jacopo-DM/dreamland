@@ -329,7 +329,7 @@ svg.mark.good { stroke: var(--good); }
 svg.mark.error { stroke: var(--error); }
 .bullets.marked { padding-left: 0; list-style: none; }
 .bullets.marked > li svg.mark { margin-right: var(--space-2); }
-.bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+.bullets > li, .bullets > li:last-child { display: list-item; margin: 0; padding: 0; border: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 pre {
     margin: 0; padding: var(--space-4); overflow: auto; border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk-deep);
@@ -504,14 +504,20 @@ td { padding: var(--row) var(--space-3) var(--row) 0; border-top: 1px solid var(
 
 :is(td, th).number { display: table-cell; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-td .text { width: max-content; max-width: calc(240px * var(--grow)); white-space: normal; }
+td :is(.text, a) { width: max-content; max-width: calc(240px * var(--grow)); white-space: normal; }
+
+/* It can be pressed a little above and below its text, and takes no room for that. */
+td a { display: inline-block; margin-block: calc(-1 * var(--space-1)); }
 
 td.wide { width: 100%; }
 
 /* Otherwise the wide column would squeeze the links and titles of the others. */
 tr:has(> .wide) > :not(.wide) { white-space: nowrap; }
 
-td.wide .text { width: auto; min-width: 160px; max-width: none; }
+/* These keep the line breaks that are in them. */
+tr:has(> .wide) > :not(.wide) :is(label span, .bullets > li) { white-space: pre; }
+
+td.wide :is(.text, a) { width: auto; min-width: 160px; max-width: none; }
 
 td.number .text { margin-left: auto; }
 
@@ -678,7 +684,8 @@ td .status { white-space: nowrap; }
 /* The ring takes the place of the edge. */
 .circle[role] { border: 0; }
 
-.circle b { font-size: var(--title); font-weight: normal; }
+/* A long number gets smaller letters. The circle has 72 pixels for a text, and a digit is at most .64 of its size wide. */
+.circle b { font-size: clamp(var(--small), 72px * var(--grow) / (var(--longest) * .64), var(--title)); font-weight: normal; }
 
 .tiles { display: grid; align-content: center; gap: var(--space-2); min-width: 0; }
 
@@ -854,6 +861,24 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 .over > .behind { position: absolute; inset: 0; }
 
 .over > .card { width: min(480px, 100%); max-height: 76vh; overflow: auto; background: var(--page); }
+
+/* A long text scrolls, so that the title and the buttons stay in sight. */
+.over > .card { grid-auto-rows: max-content; }
+
+.over > .card > .text { max-height: 40vh; overflow: auto; }
+
+/* The shadow at the lower edge says that the text goes on. The first layer scrolls with the text and covers the shadow at the end. Only a text that scrolls has a tabindex. */
+.over > .card > .text[tabindex] {
+    background:
+        linear-gradient(var(--page), var(--page)) bottom / 100% var(--space-4) no-repeat local,
+        linear-gradient(transparent, var(--shadow)) bottom / 100% var(--space-4) no-repeat scroll;
+}
+
+/* Anything else that is long scrolls with the card, below the title. The title covers the card's padding too. */
+.over > .card > h2 { position: sticky; top: calc(-1 * var(--padding)); z-index: 1; margin-top: calc(-1 * var(--padding)); padding-top: var(--padding); background-color: var(--page); }
+
+/* The outline stays on top of the title. */
+.over > .card::before { z-index: 2; }
 
 .over > .card > button { justify-self: end; }
 
@@ -1108,7 +1133,7 @@ label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); mi
 /* Checkboxes below each other are as close as the lines of a round choice. */
 :is(.card, .inside) > label + label { margin-top: calc(-1 * var(--gap)); }
 
-label span { min-width: 0; overflow-wrap: anywhere; }
+label span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 .task :checked + span { color: var(--muted); text-decoration: line-through; }
 
@@ -1193,6 +1218,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .row:not(.grid) > .card.number:has(.icon) { flex-direction: column-reverse; justify-content: start; align-items: stretch; }
     .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
+    td a { margin-block: calc(-1 * var(--space-3)); }
     .messages { padding-inline: var(--space-4); }
 }
 

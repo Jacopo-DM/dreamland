@@ -235,7 +235,7 @@ label { display: flex; flex: 1 1 120px; align-items: center; gap: var(--gap); mi
 /* Checkboxes below each other are as close as the lines of a round choice. */
 :is(.card, .inside) > label + label { margin-top: calc(-1 * var(--gap)); }
 
-label span { min-width: 0; overflow-wrap: anywhere; }
+label span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 .task :checked + span { color: var(--muted); text-decoration: line-through; }
 

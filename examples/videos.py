@@ -176,15 +176,13 @@ class Videos(LocalApp):
             for name in self.presets
         }
         return [
-            (
-                Dropdown(
-                    "Preset",
-                    names,
-                    chosen=self.preset,
-                    on_choose=self.pick_preset,
-                ),
-                self._preset_fold(),
+            Dropdown(
+                "Preset",
+                names,
+                chosen=self.preset,
+                on_choose=self.pick_preset,
             ),
+            self._preset_fold(),
             (
                 Dropdown(
                     "Quality",
@@ -334,7 +332,7 @@ class Videos(LocalApp):
         state = download.state
         row: list[Part] = [
             _picture(download.video),
-            Text(download.video.title),
+            Text(download.video.title, as_typed=True),
         ]
         if state in {"waiting", "running", "paused"}:
             # Before it has started, its length is not known.
@@ -344,7 +342,7 @@ class Videos(LocalApp):
         row += starmap(Button, self._actions(download).items())
         if state == "finished":
             file = f"{self.choices.folder}/{download.video.title}.mp4"
-            row.append(Text(file, kind="quiet"))
+            row.append(Text(file, kind="quiet", as_typed=True))
         if state == "failed":
             row += (
                 Text("The website asks for a sign-in.", kind="error"),
