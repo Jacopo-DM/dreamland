@@ -45,6 +45,11 @@ LEAST = 200
 MOST_LINES = 4
 MOST_LETTER = 20
 FITS = "document.documentElement.scrollWidth <= innerWidth"
+# Whether the first two number cards stand next to each other.
+SIDE_BY_SIDE = """() => {
+    const [first, second] = document.querySelectorAll(".number");
+    return first.getBoundingClientRect().y === second.getBoundingClientRect().y;
+}"""
 # How many lines a text has.
 LINES = """text => {
     const range = document.createRange();
@@ -395,10 +400,8 @@ def test_narrow_window(browser: str, tmp_path: Path, spacing: str) -> None:
         for width in (253, 320, 390, 1280):
             await tab.set_viewport_size({"width": width, "height": 800})
             await tab.wait_for_function(FITS)
-        first, second = [
-            await box(each) for each in (await tab.locator(".number").all())[:2]
-        ]
-        assert first["y"] == second["y"]
+        # The page puts the cards side by side a moment after the window grows.
+        await tab.wait_for_function(SIDE_BY_SIDE)
 
     run(browser, tmp_path, build, check)
 
