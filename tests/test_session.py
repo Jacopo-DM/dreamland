@@ -104,6 +104,19 @@ def test_user_error() -> None:
     assert app.last == "nothing"
 
 
+def test_error_until_done() -> None:
+    """An error goes once the method that gave it does what is asked."""
+    app = Echo()
+    echo = session.Session(app)
+    echo.reply()
+    rude = session.Event(call=0, text="rude").model_dump_json()
+    assert '"kind":"error"' in echo.send(rude)
+    assert '"kind":"error"' in echo.send(rude)
+    event = session.Event(call=0, text="kind").model_dump_json()
+    assert '"kind":"error"' not in echo.send(event)
+    assert app.last == "kind"
+
+
 def test_show_error() -> None:
     """An app can show an error with buttons of its own."""
     app = Echo()

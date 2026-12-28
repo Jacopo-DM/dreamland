@@ -47,12 +47,16 @@ iPhone, the app code would have moved to TypeScript and much of that work been l
 `uv run dreamland run examples/todo.py` opens the to-do app in the Mac's browser.
 
 - Add: the user types a task and presses Add or Enter. A text that is empty or only
-  spaces shows an error with a Dismiss button.
+  spaces shows an error with a Dismiss button. The error also goes once a task is added.
 - Tick: the task is struck through and moves below the open ones. Unticking returns
-  it to its old place, because the saved order never changes.
+  it to its old place, because the saved order never changes. A double-click ticks one
+  task, although another task takes its place under the mouse after the first click.
 - Delete: the task is gone at once, and a message with Undo and Dismiss appears.
   Undo puts the task back in its old place. The message has no timer. It stays until
   one of its buttons is pressed, another task is deleted or the page is reloaded.
+  With the keyboard, the focus then goes to the row that took the task's place, and after
+  Undo to the row that came back. A row does nothing on Enter, so a second Enter deletes
+  nothing.
 - Saved data that is damaged: the app shows an error and leaves the data as it is.
 - Two tabs: a change in one also shows in the other. If a tab has missed a change when the user
   presses something there, that press only brings the tab up to date, and the user presses
@@ -170,7 +174,8 @@ How it is built:
   user account on the same computer can still send the app clicks. A code against this was dropped, because a Mac has one account.
 - A page that changes by itself breaks today's rule that a click sends the number of a call on the newest page (`Session._calls` in `session.py`). So the server numbers each page that it sends and
   keeps the calls of the last pages.
-- React finds the rows of a list by their place, so a text box in a row would lose its text to another row when rows move. So a `List` can get its rows as a dict, whose keys are the rows' ids.
+- React finds the rows of a list by their place, so a text box in a row would lose its text to another row when rows move. So a `List` can get its rows as a dict, whose keys are the rows' ids. Only rows with ids are safe from a double-click that hits two rows, and keep the keyboard's focus near a row that goes away (`web/src/rows.ts`). A press counts as the second one of a double-click if it comes within half a second, less than 8 pixels away, on another row.
+- An error that an app raises as `UserError` goes once the same function does what the user asks for. Any other press leaves it, because a frame can call the app by itself, and the user would never see the error. `Session` compares the functions, so a `lambda` or a `partial`, which are new on each page, keep their error until Dismiss. So does any function of a `Checkbox`, a `DateBox` or a `PaintBox`, because these parts wrap it in a new one on each page. An error in the background or in the app's code also stays until Dismiss.
 - The Mac app holds a copy of the app's code (every `.py` file in the folder of the app's file and below, and the app's own files) and a Python environment, which `uv sync` makes. So the app's file must be in a uv project with a `uv.lock`.
   `Shell.swift` starts `window.py` there, at any free port, and shows its page. An app that is opened from `/Applications` does not find Homebrew's programs, such as yt-dlp, so `window.py` adds Homebrew's folders to `PATH`.
   The app's data is `data.json` in `~/Library/Application Support/<the app's identifier>`. What Python prints is in `log.txt` next to it, until the next start.

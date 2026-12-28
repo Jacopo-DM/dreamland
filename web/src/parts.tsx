@@ -166,7 +166,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             return (
                 <ul>
                     {part.rows.map((row, index) => (
-                        <li key={part.ids?.[index] ?? index}><PartViews parts={row} send={send} /></li>
+                        <li key={part.ids?.[index] ?? index} data-row={part.ids?.[index]}><PartViews parts={row} send={send} /></li>
                     ))}
                 </ul>
             );

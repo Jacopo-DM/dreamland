@@ -1,0 +1,69 @@
+// What happens to the mouse and the keyboard when the rows of a list come, go or move.
+
+// parts.tsx gives this attribute to the rows that have an id, which stay the same row when they move.
+const ROW = "li[data-row]";
+// The longest time between the two clicks of a double-click, and how far the mouse may move between them.
+const QUICK = 500;
+const NEAR = 8;
+
+const rowOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
+
+// The last press that was not dropped, or the drops after it.
+let last: { row: HTMLElement | null; time: number; x: number; y: number } | undefined;
+// Whether the press that goes on is a double-click whose first click moved another row under the mouse.
+let slipped = false;
+
+addEventListener("pointerdown", ({ target, timeStamp: time, clientX: x, clientY: y }) => {
+    const row = rowOf(target);
+    slipped = last !== undefined && last.row !== null && row !== null && row !== last.row
+        && time - last.time < QUICK && Math.hypot(x - last.x, y - last.y) < NEAR;
+    last = { row: slipped && last !== undefined ? last.row : row, time, x, y };
+}, true);
+
+addEventListener("click", (event) => {
+    // A key that presses a button gives a click too, whose detail is 0.
+    if (!slipped || event.detail === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}, true);
+
+// The part outside the messages that had the focus last.
+let outside: HTMLElement | undefined;
+
+addEventListener("focusin", ({ target }) => {
+    if (target instanceof HTMLElement && target.closest(".messages") === null) outside = target;
+}, true);
+
+/**
+ * Calls `draw`, which draws the page. If the part with the keyboard's focus goes away, a place near it gets the focus:
+ *
+ * - After a part of a row, that row, or the one that took its place.
+ * - After a button of a message, a row that came back, as after Undo, or else what had the focus before the message.
+ * - The title of the page, if there is no such place.
+ *
+ * A row and a title do nothing when a key is pressed, so a second Enter does no harm.
+ */
+export function keepFocus(draw: () => void) {
+    const before = document.activeElement;
+    const main = document.querySelector("main");
+    const row = rowOf(before);
+    const inMessage = before !== null && before.closest(".messages") !== null;
+    // After a press of the mouse, nobody looks for the focus.
+    if (before === null || main === null || (row === null && !inMessage) || !before.matches(":focus-visible")) {
+        draw();
+        return;
+    }
+    const list = row?.parentElement;
+    const place = row === null || !list ? 0 : [...list.children].indexOf(row);
+    const old = new Set(document.querySelectorAll(ROW));
+    draw();
+    // Another page is a new start.
+    if (before.isConnected || !main.isConnected || document.activeElement !== document.body) return;
+    const next = inMessage
+        ? [...document.querySelectorAll<HTMLElement>(ROW)].find((each) => !old.has(each)) ?? outside
+        : row?.isConnected ? row : list?.children[Math.min(place, list.children.length - 1)] as HTMLElement | undefined;
+    const target = next?.isConnected ? next : main.querySelector("h1");
+    // The user cannot reach it with Tab.
+    if (target?.matches(`${ROW}, h1`)) target.tabIndex = -1;
+    target?.focus();
+}

@@ -7,6 +7,7 @@ import { connect } from "./held";
 import { ErrorView } from "./inputs";
 import { MessageView, PageView } from "./page";
 import { type Session, startPython } from "./python";
+import { keepFocus } from "./rows";
 import { openStore, type Store } from "./store";
 import { address, type Message, type Page, type Send } from "./types";
 import { release } from "./work";
@@ -85,7 +86,7 @@ function show(view: View, send: Send, notice?: ReactNode) {
     const page = pick(view);
     document.title = page.title;
     // At once, because the numbers of the calls on the old page no longer hold.
-    flushSync(() => root.render(
+    keepFocus(() => flushSync(() => root.render(
         <>
             <PageView key={location.hash} page={page} send={send} />
             <div className="messages">
@@ -93,7 +94,7 @@ function show(view: View, send: Send, notice?: ReactNode) {
                 {notice}
             </div>
         </>,
-    ));
+    )));
 }
 
 // Runs an app whose Python is in the page.

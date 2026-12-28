@@ -19,9 +19,22 @@ from pydantic import (
 from dreamland.model import Model
 from dreamland.shapes import Size, read_size
 
-# What a part calls when the user does something: a text, and the bytes of the
-# file that the user picked, which are empty for all but an OpenPictureButton.
-type Call = Callable[[str, bytes], None]
+
+class Call:
+    """What a part calls when the user does something.
+
+    It gets a text, and the bytes of the file that the user picked, which are
+    empty for all but an OpenPictureButton. `function` is the app's own.
+    """
+
+    def __init__(
+        self, function: object, run: Callable[[str, bytes], None]
+    ) -> None:
+        self.function = function
+        self._run = run
+
+    def __call__(self, text: str, content: bytes) -> None:
+        self._run(text, content)
 
 
 class Drawing:
@@ -118,31 +131,37 @@ class Held(Model):
 def _number(
     function: Callable[[str], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return info.context.number(lambda text, _: function(text))
+    return info.context.number(Call(function, lambda text, _: function(text)))
 
 
 def _number_press(
     function: Callable[[], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return _number(lambda _: function(), info)
+    return info.context.number(Call(function, lambda *_: function()))
 
 
 def _number_line(
     function: Callable[[int], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return _number(lambda text: function(int(text)), info)
+    return info.context.number(
+        Call(function, lambda text, _: function(int(text)))
+    )
 
 
 def _number_value(
     function: Callable[[float], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return _number(lambda text: function(float(text)), info)
+    return info.context.number(
+        Call(function, lambda text, _: function(float(text)))
+    )
 
 
 def _number_date(
     function: Callable[[date], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return _number(lambda text: function(date.fromisoformat(text)), info)
+    return info.context.number(
+        Call(function, lambda text, _: function(date.fromisoformat(text)))
+    )
 
 
 _EDGES = TypeAdapter(tuple[int, int, int, int])
@@ -152,19 +171,23 @@ def _number_edges(
     function: Callable[[int, int, int, int], None],
     info: SerializationInfo[Drawing],
 ) -> int:
-    return _number(lambda text: function(*_EDGES.validate_json(text)), info)
+    return info.context.number(
+        Call(function, lambda text, _: function(*_EDGES.validate_json(text)))
+    )
 
 
 def _number_file(
     function: Callable[[str, bytes], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return info.context.number(function)
+    return info.context.number(Call(function, function))
 
 
 def _number_bytes(
     function: Callable[[bytes], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return info.context.number(lambda _, content: function(content))
+    return info.context.number(
+        Call(function, lambda _, content: function(content))
+    )
 
 
 def _hold(content: bytes, info: SerializationInfo[Drawing]) -> Held:

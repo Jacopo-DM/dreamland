@@ -149,22 +149,122 @@ def test_tick(browser: str, url: str) -> None:
 @in_each_browser
 @pytest.mark.parametrize("text", ["", "   "])
 def test_empty_task(browser: str, text: str, url: str) -> None:
-    """An empty task gives an error, until Dismiss."""
+    """An empty task gives an error, which no other action takes away."""
 
     async def check() -> None:
         async with blank_page(browser) as page:
             await start(page, url)
             await page.clock.install()
+            await add(page, "Buy milk")
             await add(page, text)
             alert = page.get_by_role("alert")
             await expect(alert).to_contain_text("Type a task first.")
             await expect(page.get_by_role("textbox")).to_have_value(text)
-            await add(page, "Buy milk")
-            await expect(rows(page)).to_have_text(["Buy milk"])
+            await page.get_by_role("checkbox").click()
+            await expect(page.get_by_role("checkbox")).to_be_checked()
             await page.clock.fast_forward(60_000)
             await expect(alert).to_be_visible()
             await alert.get_by_role("button", name="Dismiss").click()
             await expect(alert).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_stale_message(browser: str, url: str) -> None:
+    """The error about an empty task goes once a task is added."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "")
+            alert = page.get_by_role("alert")
+            await expect(alert).to_contain_text("Type a task first.")
+            await add(page, "Buy milk")
+            await expect(rows(page)).to_have_text(["Buy milk"])
+            await expect(alert).to_have_count(0)
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_double_click(browser: str, url: str) -> None:
+    """A double-click ticks or deletes one task, not the next one too."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one", "two", "three", "four")
+            boxes = page.get_by_role("checkbox")
+            await rows(page).first.dblclick()
+            await expect(rows(page)).to_have_text([
+                "two",
+                "three",
+                "four",
+                "one",
+            ])
+            await expect(boxes.nth(0)).not_to_be_checked()
+            await expect(boxes.nth(3)).to_be_checked()
+            await page.get_by_role("button", name="Delete").first.dblclick()
+            await expect(rows(page)).to_have_text(["three", "four", "one"])
+            # Quick clicks in two places are no double-click, and neither are
+            # quick presses of a key.
+            await rows(page).nth(0).click()
+            await rows(page).nth(1).click()
+            await expect(rows(page)).to_have_text(["one", "four", "three"])
+            await expect(boxes.nth(1)).not_to_be_checked()
+            await boxes.nth(1).press("Space")
+            await boxes.nth(0).press("Space")
+            await expect(rows(page)).to_have_text(["one", "three", "four"])
+            for box in await boxes.all():
+                await expect(box).to_be_checked()
+
+    shared.run(check())
+
+
+@in_each_browser
+def test_focus_after_undo(browser: str, url: str) -> None:
+    """With the keyboard, the focus stays at the task's place in the list."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await start(page, url)
+            await add(page, "one", "two", "three")
+            delete = page.get_by_role("button", name="Delete")
+            items = page.get_by_role("listitem")
+            undo = page.get_by_role("button", name="Undo")
+            dismiss = page.get_by_role("button", name="Dismiss")
+
+            await delete.nth(1).press("Enter")
+            await expect(items.nth(1)).to_be_focused()
+            # Another Enter deletes nothing.
+            await page.keyboard.press("Enter")
+            await expect(rows(page)).to_have_text(["one", "three"])
+            await undo.press("Enter")
+            await expect(rows(page)).to_have_text(["one", "two", "three"])
+            await expect(items.nth(1)).to_be_focused()
+
+            # The last row has no row after it.
+            await delete.nth(2).press("Enter")
+            await expect(items.nth(1)).to_be_focused()
+            await dismiss.press("Enter")
+            await expect(items.nth(1)).to_be_focused()
+
+            await delete.nth(0).press("Enter")
+            await expect(rows(page)).to_have_count(1)
+            await delete.nth(0).press("Enter")
+            await expect(rows(page)).to_have_count(0)
+            heading = page.get_by_role("heading", name="To do")
+            await expect(heading).to_be_focused()
+            await undo.press("Enter")
+            await expect(items.nth(0)).to_be_focused()
+
+            # A ticked task moves, and keeps the focus.
+            await add(page, "four")
+            box = page.get_by_role("checkbox", name="two")
+            await box.press("Space")
+            await expect(rows(page)).to_have_text(["four", "two"])
+            await expect(box).to_be_focused()
 
     shared.run(check())
 

@@ -761,8 +761,10 @@ The example of [Plot](#plot) has one.
 
 Rows below each other. A tuple of parts shares one row.
 
-The rows may have ids, as in `List({task.id: Button(...)})`. Then a text
-that the user is typing in a row stays in it when the row moves.
+The rows may have ids, as in `List({task.id: Button(...)})`. Give them ids
+if rows can move or go away. Then a text that the user is typing in a row
+stays in it, a double-click changes one row and not also the one that takes
+its place, and the keyboard's focus stays near a row that goes away.
 
 ```python
 List((

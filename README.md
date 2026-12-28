@@ -76,8 +76,8 @@ class Todo(App):
         return Page(
             "To do",
             TextBox("New task", button="Add", on_enter=self.add),
-            List(
-                (
+            List({
+                task.id: (
                     Checkbox(
                         task.text,
                         checked=task.done,
@@ -86,7 +86,7 @@ class Todo(App):
                     Button("Delete", partial(self.delete, task), kind="remove"),
                 )
                 for task in tasks
-            ),
+            }),
         )
 
     def add(self, text: str) -> None:

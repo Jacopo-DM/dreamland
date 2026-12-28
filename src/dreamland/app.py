@@ -40,7 +40,12 @@ class Record(BaseModel):
 
 
 class UserError(Exception):
-    """The app cannot do what the user asked for. The user sees the text."""
+    """The app cannot do what the user asked for.
+
+    The user sees the text until they dismiss it, or until the same method
+    does what they ask for. After a `lambda` or a `partial`, which are new on
+    each page, it stays until they dismiss it.
+    """
 
 
 def describe(error: Exception) -> str:

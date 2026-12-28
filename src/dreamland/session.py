@@ -65,6 +65,9 @@ class Session:
         self._app = app
         self._drawing = Drawing()
         self._error: Message | None = None
+        # The app's function that gave the error by refusing what the user
+        # asked for, if one did.
+        self._refused: object = None
 
     def reply(self, *, accepted: bool = True) -> str:
         """Describe what the web page shows.
@@ -157,11 +160,16 @@ class Session:
         if event.call >= len(calls):
             message = f"The page has no call {event.call}"
             raise CallError(message)
+        call = calls[event.call]
         try:
-            calls[event.call](event.text, content)
+            call(event.text, content)
         except UserError as error:
             self._fail(str(error))
+            self._refused = call.function
             return False
+        # A method is another object each time, but equal to itself.
+        if self._refused is not None and self._refused == call.function:
+            self._error = self._refused = None
         return True
 
     def _messages(self) -> tuple[Message, ...]:
@@ -172,6 +180,7 @@ class Session:
         # Python can hold text that JSON cannot, as in some names of files.
         text = text.encode("utf-8", "backslashreplace").decode()
         dismiss = Button("Dismiss", self._dismiss)
+        self._refused = None
         self._error = Message(
             text, CopyButton("Copy", text), dismiss, kind="error"
         )
