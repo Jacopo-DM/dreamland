@@ -1,5 +1,6 @@
 """Tests of the page's 12 columns, which every card covers whole."""
 
+import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import override
@@ -138,6 +139,9 @@ def test_wider_page(browser: str, tmp_path: Path) -> None:
         await tab.get_by_label("Page width, %").fill("200")
         await tab.keyboard.press("Escape")
         await expect(tab.locator("main")).to_have_css("max-width", "2200px")
+        # The app draws the new columns one frame after the new width.
+        first = tab.locator(card("N0"))
+        await expect(first).to_have_attribute("style", re.compile(r"span 3"))
         assert await spans(tab, ["N0", "N1", "N2"], 8) == [3, 3, 2]
         assert await spans(tab, ["Short", "Tall"], 8) == [4, 4]
 
