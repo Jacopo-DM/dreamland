@@ -35,6 +35,7 @@ from dreamland import (
     Part,
     ProgressBar,
     Question,
+    Search,
     Section,
     Sidebar,
     Slider,
@@ -1502,5 +1503,61 @@ def test_second_enter_after_a_question(browser: str, tmp_path: Path) -> None:
         await tab.keyboard.press("Enter")
         await tab.wait_for_timeout(HOLD)
         assert app.heard == ["Delete", "Yes", "Export"]
+
+    run(browser, tmp_path, lambda _: [], check, pages)
+
+
+@in_each_browser
+def test_second_enter_opens_a_question(browser: str, tmp_path: Path) -> None:
+    """It neither answers the question nor sends the text box in it."""
+
+    def pages(app: Sample) -> dict[str, Page]:
+        yes = Question("Sure?", Button("Yes", partial(app.hear, "yes")))
+        box = TextBox("Name", text="old", on_enter=app.hear, button="Save")
+        find = Search(
+            "Find", {"found": "It"}, on_choose=app.hear, on_cancel=print
+        )
+        overs: dict[str, Question | Search] = {
+            "look": find,
+            "found": yes,
+            "name": Question("Name?", box),
+        }
+        over = overs.get(app.heard[-1]) if app.heard else None
+        buttons = [Button(name, partial(app.hear, name)) for name in overs]
+        return {"data": Page("Data", *buttons, over=over)}
+
+    async def check(tab: Tab, app: Sample) -> None:
+        press = tab.keyboard.press
+        await tab.evaluate("location.hash = 'data'")
+        await tab.get_by_role("button", name="look").focus()
+        await press("Enter")
+        await expect(tab.get_by_role("combobox")).to_be_focused()
+        await tab.wait_for_timeout(HOLD)
+        await press("Enter")
+        await tab.wait_for_function(
+            "document.activeElement.ariaLabel === 'Yes'"
+        )
+        await press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["look", "found"]
+        await press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard.pop() == "yes"
+        app.heard.clear()
+        await tab.reload()
+
+        await tab.get_by_role("button", name="name").focus()
+        await press("Enter")
+        await tab.wait_for_function(
+            "document.activeElement.ariaLabel === 'Name'"
+        )
+        await press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["name"]
+        # What the user typed is sent, however quick.
+        await tab.keyboard.type("new")
+        await press("Enter")
+        await tab.wait_for_timeout(HOLD)
+        assert app.heard == ["name", "new"]
 
     run(browser, tmp_path, lambda _: [], check, pages)

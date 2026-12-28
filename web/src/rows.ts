@@ -29,13 +29,17 @@ addEventListener("mousedown", (event) => {
     if (slipped) event.preventDefault();
 }, true);
 
-// The last press of a button with Enter or Space that was not dropped, if no other key came after it.
+// When Enter or Space was last pressed, and the last button that they pressed and that was not dropped. Neither is kept once
+// another key or a text comes, because the next Enter is then no second press of the same one. A shortcut stops in keys.ts.
+let struck: number | undefined;
 let entered: { button: HTMLButtonElement; name: string; time: number } | undefined;
 
-// After another key, Enter is no second press of the same one. This does not hear a shortcut, which stops in keys.ts.
-addEventListener("keydown", ({ key }) => {
-    if (key !== "Enter" && key !== " ") entered = undefined;
+const forget = () => struck = entered = undefined;
+addEventListener("keydown", ({ key, timeStamp }) => {
+    if (key === "Enter" || key === " ") struck = timeStamp;
+    else forget();
 }, true);
+addEventListener("input", forget, true);
 
 /** Whether a key pressed a button that quickly took the place of the one that it pressed before. */
 function slippedKey({ target, timeStamp: time, isTrusted }: MouseEvent): boolean {
@@ -48,10 +52,12 @@ function slippedKey({ target, timeStamp: time, isTrusted }: MouseEvent): boolean
     return false;
 }
 
-/** Gives the focus to `part`. If it is a button, a quick second press of the key that was just pressed does not press it. */
+/** Gives the focus to `part`. A quick second press of the key that was just pressed does not press it, if it is a button, or send it, if it is a text box. */
 export function handFocus(part: HTMLElement | null | undefined) {
+    // Enter in a text box presses the button of its form.
+    const button = part instanceof HTMLInputElement ? part.form?.querySelector("button") : part;
     // No button has an empty name, so for `slippedKey` it took the place of the one that was pressed.
-    if (entered !== undefined && part instanceof HTMLButtonElement) entered = { button: part, name: "", time: entered.time };
+    if (struck !== undefined && button instanceof HTMLButtonElement) entered = { button, name: "", time: struck };
     part?.focus();
 }
 
