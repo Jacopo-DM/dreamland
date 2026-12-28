@@ -508,6 +508,25 @@ def test_example_links(
 
 
 @in_each_browser
+def test_example_focus(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With the keyboard, the focus stays near a button that goes away."""
+
+    async def check(tab: Tab) -> None:
+        link = tab.get_by_role("textbox", name="Link")
+        await link.fill("private")
+        await link.press("Enter")
+        again = tab.get_by_role("button", name="Try again, signed in")
+        await again.press("Enter")
+        await expect(again).to_have_count(0)
+        card = tab.locator(".card").filter(has=link)
+        await expect(card).to_be_focused()
+
+    run_example(browser, tmp_path, example(monkeypatch), check)
+
+
+@in_each_browser
 def test_example_downloads(
     browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

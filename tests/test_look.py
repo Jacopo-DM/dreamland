@@ -1390,3 +1390,45 @@ def test_page_stays_under_messages(browser: str, tmp_path: Path) -> None:
         assert await tab.evaluate(STAYS, ".menu > button")
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_focus_of_a_part_that_goes(browser: str, tmp_path: Path) -> None:
+    """Its card has the focus next, or the one that took the card's place."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def button(name: str) -> Button | None:
+            if name in app.heard:
+                return None
+            return Button(name, partial(app.hear, name))
+
+        if "Last" in app.heard:
+            return []
+        left = [name for name in ("Three", "Last") if name not in app.heard]
+        return [
+            Section("Stays", Text("Text"), button("One")),
+            Section("Also stays", Text("Text"), button("Two")),
+            *(Section(f"Has {name}", button(name)) for name in left),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        cards = tab.locator(".card")
+        # After a press of the mouse, nobody looks for the focus.
+        two = tab.get_by_role("button", name="Two", exact=True)
+        await two.click()
+        await expect(two).to_have_count(0)
+        await expect(tab.locator(":is(.card, h1):focus")).to_have_count(0)
+        # Firefox shows the focus only once a key was pressed last.
+        await tab.keyboard.press("Tab")
+        for name, place in (
+            ("One", cards.filter(has_text="Stays").first),
+            ("Three", cards.filter(has_text="Has Last")),
+            # No card is left.
+            ("Last", tab.get_by_role("heading", name="Sample")),
+        ):
+            button = tab.get_by_role("button", name=name, exact=True)
+            await button.press("Enter")
+            await expect(button).to_have_count(0)
+            await expect(place).to_be_focused()
+
+    run(browser, tmp_path, build, check)

@@ -1,4 +1,4 @@
-// What happens to the mouse and the keyboard when the rows of a list come, go or move.
+// What happens to the mouse and the keyboard when the rows of a list come, go or move, and to the keyboard when another part goes.
 
 // parts.tsx gives this attribute to the rows that have an id, which stay the same row when they move.
 const ROW = "li[data-row]";
@@ -43,15 +43,22 @@ addEventListener("focusin", ({ target }) => {
     if (target instanceof HTMLElement && target.closest(".messages") === null) outside = target;
 }, true);
 
+/** Gives a function that finds `part` again after the page is drawn, or else what took its place among `parts`. */
+function follow(part: HTMLElement | null, parts: () => HTMLElement[]) {
+    const place = part === null ? -1 : parts().indexOf(part);
+    return () => part === null || part.isConnected ? part : parts()[Math.min(place, parts().length - 1)];
+}
+
 /**
  * Calls `draw`, which draws the page. If the part with the keyboard's focus goes away, a place near it gets the focus:
  *
  * - After a part of a row, that row, or the one that took its place.
  * - After a button of a message, a row that came back, as after Undo, or else the row or the field that had the focus before
  *   the message. On the way there, Tab passes the last button of the page, which Enter must not press.
+ * - After any other part of a card, that card, or the one that took its place.
  * - The title of the page, if there is no such place.
  *
- * A row, a field and a title have nothing that a second Enter could press by mistake.
+ * A row, a card, a field and a title have nothing that a second Enter could press by mistake.
  */
 export function keepFocus(draw: () => void) {
     const before = document.activeElement;
@@ -59,21 +66,22 @@ export function keepFocus(draw: () => void) {
     const row = rowOf(before);
     const inMessage = before !== null && before.closest(".messages") !== null;
     // After a press of the mouse, nobody looks for the focus.
-    if (before === null || main === null || (row === null && !inMessage) || !before.matches(":focus-visible")) {
+    if (before === null || main === null || (row === null && before.closest("main, .messages") === null) || !before.matches(":focus-visible")) {
         draw();
         return;
     }
     const list = row?.parentElement;
-    const place = row === null || !list ? 0 : [...list.children].indexOf(row);
+    const nextRow = follow(row, () => [...list?.children ?? []] as HTMLElement[]);
+    const nextCard = follow(before.closest<HTMLElement>(".card"), () => [...main.querySelectorAll<HTMLElement>(".card")]);
     const old = new Set(document.querySelectorAll(ROW));
     draw();
     // Another page is a new start.
     if (before.isConnected || !main.isConnected || document.activeElement !== document.body) return;
     const next = inMessage
         ? [...document.querySelectorAll<HTMLElement>(ROW)].find((each) => !old.has(each)) ?? rowOf(outside ?? null) ?? (outside?.matches("input, textarea, select") ? outside : undefined)
-        : row?.isConnected ? row : list?.children[Math.min(place, list.children.length - 1)] as HTMLElement | undefined;
+        : row === null ? nextCard() : nextRow();
     const target = next?.isConnected ? next : main.querySelector("h1");
     // The user cannot reach it with Tab.
-    if (target?.matches(`${ROW}, h1`)) target.tabIndex = -1;
+    if (target?.matches(`${ROW}, .card, h1`)) target.tabIndex = -1;
     target?.focus();
 }
