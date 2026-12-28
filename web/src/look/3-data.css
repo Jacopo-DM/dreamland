@@ -18,9 +18,9 @@
 
 table { width: 100%; border-collapse: collapse; }
 
-th { padding: var(--space-2) var(--space-3) var(--space-2) 0; color: var(--muted); font-size: var(--small); font-weight: normal; text-align: left; }
+th { padding: var(--row) var(--space-3) var(--row) 0; color: var(--muted); font-size: var(--small); font-weight: normal; text-align: left; }
 
-td { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-top: 1px solid var(--edge); }
+td { padding: var(--row) var(--space-3) var(--row) 0; border-top: 1px solid var(--edge); }
 
 :is(td, th):last-child { padding-right: 0; }
 

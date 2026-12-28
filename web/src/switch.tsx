@@ -1,9 +1,12 @@
-// The menu with the dark look, the light ones, the size of the text and the width of the page.
+// The menu with the dark look, the light ones, the spacing, the size of the text and the width of the page.
 
 import { useId, useState, useSyncExternalStore } from "react";
 
 import { PopupView, useNumberText } from "./inputs";
-import { largest, narrowest, readLook, readSize, readWidth, smallest, subscribeLook, widest, writeLook, writeSize, writeWidth } from "./store";
+import {
+    largest, narrowest, readLook, readSize, readSpacing, readWidth, smallest, type Spacing, spacings, subscribeLook, widest, writeLook, writeSize,
+    writeSpacing, writeWidth,
+} from "./store";
 
 const sun = "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5";
 const looks: [look: string, text: string, icon: string][] = [
@@ -16,6 +19,32 @@ const looks: [look: string, text: string, icon: string][] = [
 function choose(look: string) {
     writeLook(look);
     dispatchEvent(new Event("look"));
+}
+
+const spacingNames: Record<Spacing, string> = { compact: "Compact", normal: "Normal", roomy: "Roomy" };
+
+// The menu stays open, so that the user can compare the three on the page.
+function SpacingView() {
+    const id = useId();
+    const chosen = useSyncExternalStore(subscribeLook, readSpacing);
+    return (
+        <div className="size" role="group" aria-labelledby={id}>
+            <span id={id}>Spacing</span>
+            <div className="strip">
+                {spacings.map((spacing) => (
+                    <button
+                        key={spacing} type="button" aria-pressed={spacing === chosen}
+                        onClick={() => {
+                            writeSpacing(spacing);
+                            dispatchEvent(new Event("look"));
+                        }}
+                    >
+                        {spacingNames[spacing]}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
 }
 
 /** A number in the menu, which the user sets with − and + or types. */
@@ -104,7 +133,7 @@ export function LookSwitch() {
                         {text}
                         {look === chosen && <span aria-hidden="true">✓</span>}
                     </button>
-                )), <StepView key="size" step={textSize} />, <StepView key="width" step={pageWidth} />]}
+                )), <SpacingView key="spacing" />, <StepView key="size" step={textSize} />, <StepView key="width" step={pageWidth} />]}
             />
         </div>
     );

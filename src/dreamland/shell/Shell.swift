@@ -142,16 +142,18 @@ struct PageView: Representable {
     #endif
 }
 
-/// What the user chose with the switch, the size of the text, the width of the page, and whether they folded the sidebar: `Look` in store.ts. The page's own storage may be erased,
+/// What the user chose with the switch, the spacing, the size of the text, the width of the page, and whether they folded the sidebar: `Look` in store.ts. The page's own storage may be erased,
 /// and that of an app with Python on the computer is new at each start.
 struct Look: Codable {
     /// Of the messages from the page, and of the variable that the page reads.
     static let name = "dreamlandLook"
 
     enum Choice: String, Codable { case device, silver, ivory, dark }
+    enum Spacing: String, Codable { case compact, normal, roomy }
     let look: Choice?
     /// The light look that the user chose last.
     let light: Choice?
+    let spacing: Spacing?
     let folded: Bool?
     /// Of the text.
     let size: Int?
@@ -162,7 +164,8 @@ struct Look: Codable {
         let find = { (key: String) in UserDefaults.standard.string(forKey: key).flatMap(Choice.init) }
         let kept = UserDefaults.standard
         return Look(
-            look: find("look"), light: find("light"), folded: kept.object(forKey: "folded") as? Bool, size: kept.object(forKey: "size") as? Int,
+            look: find("look"), light: find("light"), spacing: kept.string(forKey: "spacing").flatMap(Spacing.init),
+            folded: kept.object(forKey: "folded") as? Bool, size: kept.object(forKey: "size") as? Int,
             width: kept.object(forKey: "width") as? Int
         )
     }
@@ -170,6 +173,7 @@ struct Look: Codable {
     func keep() {
         UserDefaults.standard.set(look?.rawValue, forKey: "look")
         UserDefaults.standard.set(light?.rawValue, forKey: "light")
+        UserDefaults.standard.set(spacing?.rawValue, forKey: "spacing")
         UserDefaults.standard.set(folded, forKey: "folded")
         UserDefaults.standard.set(size, forKey: "size")
         UserDefaults.standard.set(width, forKey: "width")

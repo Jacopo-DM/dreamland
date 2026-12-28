@@ -125,13 +125,16 @@ def test_installed_look(browser: str, tmp_path: Path) -> None:
             await expect_chosen(page, "Same as the device")
             await page.get_by_role("button", name="Light or dark").click()
             await page.get_by_role("button", name="Larger text").click()
+            await page.get_by_role("button", name="Roomy").click()
             await page.reload()
             await expect(page.locator("body")).to_have_css("font-size", "15px")
+            await expect(root).to_have_attribute("data-spacing", "roomy")
             kept = await page.evaluate("sessionStorage.shell")
             assert json.loads(kept) == {
                 "look": "device",
                 "light": "ivory",
                 "size": 15,
+                "spacing": "roomy",
             }
             assert await page.evaluate("localStorage.length") == 0
 

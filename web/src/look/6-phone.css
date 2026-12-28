@@ -27,8 +27,12 @@
 /* On a phone, anything to tap is at least 44px high and wide, and a text box has
    letters of 16px, because Safari zooms in on smaller ones. */
 @media (max-width: 700px) {
-    :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-5); --end: 200px; }
-    .look { --control: 44px; --control-text: 16px; }
+    :root { --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-4); --end: 200px; }
+    /* A finger needs the same height with each spacing. */
+    :root, :root[data-spacing] { --opener: 44px; --control: calc(44px * var(--grow)); }
+    :root[data-spacing=normal] { --between: var(--space-5); }
+    :root[data-spacing=roomy] { --between: var(--space-6); }
+    .look { --control-text: 16px; }
     html { background-attachment: scroll; }
     /* A phone has no room to spare, so the page width that the user chose does not apply. */
     main { --wider: 1; padding: var(--space-4) var(--space-4) var(--end); }
@@ -39,7 +43,7 @@
     main > header { margin-bottom: var(--space-5); }
     /* Only the title makes space for the switch. */
     main:not(.window) > header { padding-right: 0; }
-    main:not(.window) > header > h1 { flex-basis: 100%; --space: calc((var(--control) - var(--title-line)) / 2); padding: var(--space) var(--switch) var(--space) 0; }
+    main:not(.window) > header > h1 { flex-basis: 100%; --space: calc((var(--opener) - var(--title-line)) / 2); padding: var(--space) var(--switch) var(--space) 0; }
     /* Only the title has the line. */
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
@@ -60,6 +64,12 @@
     .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
     .messages { padding-inline: var(--space-4); }
+}
+
+/* The narrowest phone still shows the three spacings beside their name. */
+@media (max-width: 360px) {
+    .size > .strip > button { padding: 0 var(--space-1); }
+    .size > .strip > [aria-pressed=true]::after { inset-inline: var(--space-1); }
 }
 
 @media (max-width: 480px) {

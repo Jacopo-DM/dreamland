@@ -246,7 +246,9 @@ At Same as the device, a device that is set to light shows the light look that t
 
 If the switch is at Same as the device and the Mac changes from dark to light while the app is open, the app changes too. All text is readable in all three looks, and the colours of the dark look do not change. A page in a `Frame` changes its colours without loading again.
 
-The same menu has the size of the text, from 5 to 40 points with a step of 1, and 14 at first. A point is a CSS pixel, as on the Mac. The app remembers the size as it does the look. At 14, the text of a page has 14 pixels, or 15 on a phone, and everything else that is written grows or shrinks in proportion. What holds text grows with large letters, but does not shrink with small ones. The user wanted every size of text to follow this one (2026-12-09). Three things do not: the menu itself, so that its buttons stay under the pointer and stay readable, the page in a `Frame`, which has its own styles, and on a phone the text of buttons and fields, which never goes below 16 pixels.
+The same menu has the spacing, which is compact, normal or roomy, and compact at first. It sets the height of a button, the padding of a card, the space between its parts, the space between cards and the height of a table's rows ("Look" has the sizes). The menu stays open after a choice, so that the user can compare the three on the page. The app remembers the spacing as it does the look, and the menu itself does not change with it. On a phone, up to 700 pixels wide, a button, a text box and a row with a checkbox are at least 44 pixels high, whichever spacing is chosen. The user chose this on 2026-12-28 over buttons that shrink too, which are easier to miss, and over leaving the choice of spacing out of the menu on a phone.
+
+Below the spacing, the menu has the size of the text, from 5 to 40 points with a step of 1, and 14 at first. A point is a CSS pixel, as on the Mac. The app remembers the size as it does the look. At 14, the text of a page has 14 pixels, or 15 on a phone, and everything else that is written grows or shrinks in proportion. What holds text grows with large letters, but does not shrink with small ones. The user wanted every size of text to follow this one (2026-12-09). Three things do not: the menu itself, so that its buttons stay under the pointer and stay readable, the page in a `Frame`, which has its own styles, and on a phone the text of buttons and fields, which never goes below 16 pixels.
 
 Below the text size, the menu has the width of the page, from 50% to 200% with a step of 10, and 100% at first. A typed value goes to the nearest step, so that the minus and plus buttons stay on the steps. The app remembers it as it does the size. It multiplies the largest width that dreamland gives a page, which depends on what the page holds: 640 pixels for text and buttons, 860 with a `Section` or a table with a wide column, 1100 with a `Frame`, a `Tree` or a side panel, and 1280 with cards side by side in a row. A line chart, at most 640 pixels wide, grows by the same factor. So at 130% a page of text may grow to 832 pixels and a page with a side panel to 1430. The user chose a percent over one width in pixels for every page (2026-12-17), so that a page of text stays narrower than a page of cards with plots. A page never gets wider than the window. A phone, up to 700 pixels wide, ignores the setting, so that a page there never gets narrower than the screen.
 
@@ -518,8 +520,9 @@ Every app that is built with dreamland should follow these rules, which the user
 - Add a chart only if it helps the user to decide something.
 
 Sizes follow one scale, because uneven borders and gaps are easy to notice. A line is 1px, a
-large card's outline 2px, and a stripe or marker 3px. A card has 20px of padding and 12px between
-its parts. Cards are 32px apart on the Mac and 24px apart on the iPhone.
+large card's outline 2px, and a stripe or marker 3px. With compact spacing, which every app has at
+first, a card has 16px of padding and 8px between its parts. Cards are 24px apart on the Mac and
+16px apart on the iPhone.
 
 These rules hold too: no green tint, not too dark, not one
 colour only, no colour spots in the background, strong contrast, and some 3D effects
@@ -642,11 +645,23 @@ A button whose function still runs after 0.3 seconds has a line that moves along
 
 The CSS takes its sizes from these values, each a CSS variable in `web/src/look/1-page.css` (`--space-1` to `--space-6`, and `--small`, `--text-size`, `--large`, `--title` and `--page-title`):
 
-- Space: 4px inside a group, 8px between small parts, such as two badges, 12px between the parts of a card, 16px at the sides of a button's text, 24px at the edge of the page and between cards on the iPhone, and 32px between cards on the Mac. The padding of a card stays 20px, because the theme in `theme.py` sets it.
+- Space: 4px inside a group, 8px between small parts, such as two badges, 12px at the sides of a field's text, 16px at the sides of a button's text and at the edge of the page on the iPhone, and 24px at the edge of the page on the Mac.
 - Font sizes, when the user has the text size at 14: 12px for labels, the headings of a table and the letters in a chart, 14px for text, buttons and the small headings inside a card, 16px for the letters in the folded sidebar, 18px for the title of a card, and 28px for the title of a page and the number in a number card.
 - Corners: 4px for buttons and fields (`--corner`) and 9px for cards (`--card-corner`), both from `theme.py`.
 
-These are the sizes with normal spacing. The menu at the top right gets a choice of compact, normal and roomy spacing (G0T95), with rows of a table 32, 39 or 44px high. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. With compact, the padding of a card is 16px, the space between its parts 8px, the space between cards 24px and a button 34px high. With roomy, they are 26, 16, 40 and 44px.
+The user chooses the spacing in the menu at the top right. `web/src/look/1-page.css` has the sizes for each spacing, and `6-phone.css` those that differ on a phone:
+
+| Size | Compact | Normal | Roomy |
+| --- | --- | --- | --- |
+| Button and text box | 34px | 40px | 44px |
+| Button and text box on a phone | 44px | 44px | 44px |
+| Padding of a card | 16px | 20px | 26px |
+| Between the parts of a card | 8px | 12px | 16px |
+| Between cards | 24px | 32px | 40px |
+| Between cards on a phone | 16px | 24px | 32px |
+| Row of a table with one line of text | 32px | 39px | 44px |
+
+The menu's own button is 40px high on the Mac and 44px on a phone with each spacing, so it has a CSS variable of its own, `--opener`. Compact is the default, because the user tried all three on 2026-12-27 and preferred it, and does not want to choose it in each app. The spaces between cards on a phone are Claude's choice: each is 8px less than on the Mac, the same difference as before the app had a choice of spacing.
 
 ### Text That Is Too Long
 
@@ -899,6 +914,9 @@ The error boxes that the browser code draws itself, such as "The app has stopped
   Linux. The next mouse call of the test then waited forever, and no log named the test. So `CropBoxView` in
   `web/src/crop.tsx` cancels `dragstart`. To find such a test, run pytest with `-v` and look for a test that has no
   `PASSED` line.
+- `to_have_js_property`, the check of a JavaScript property in Playwright, crashed the page in Playwright's Firefox each
+  time that a test used it on the row of three spacing buttons in the menu (2026-12-28). The same check works on `<img>` elements in other
+  tests, and the cause is unknown. `evaluate` reads the same property without a crash, so `test_spacing_phone` uses that.
 - For a card that seems to grow out of the page, fill it with the colour of the page and move each shadow almost as far as it is
   blurred, so that the shadow is strongest at the card's edge. In the example
   picture (`docs/picture.html`), the light at the top left is about 15 of 255 steps brighter than the page, the dark at the

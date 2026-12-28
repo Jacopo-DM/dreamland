@@ -1,4 +1,4 @@
-"""The colours, font and sizes of the built-in looks."""
+"""The colours, fonts and corners of the built-in looks."""
 
 from dreamland.model import Model
 
@@ -40,8 +40,6 @@ class Theme(Model):
     badge_font: str = "Monaco, ui-monospace, monospace"
     card_corner: str = "9px"
     corner: str = "4px"
-    padding: str = "20px"
-    gap: str = "12px"
 
     def css(self, root: str = ":root") -> str:
         """Write the theme as CSS.
@@ -106,7 +104,7 @@ class Silver(Theme):
     ruby: str = "#c73a71"
     error: str = "#9c1a31"
     error_fill: str = "#fbe4e7"
-    good: str = "#075c36"
+    good: str = "#065934"
     warning: str = "#704400"
 
 

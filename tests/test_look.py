@@ -473,7 +473,7 @@ def test_rows_of_choices(browser: str, tmp_path: Path) -> None:
             labels = tab.locator(".card", has_text=name).locator("label")
             boxes = [await each.bounding_box() for each in await labels.all()]
             tops = [box["y"] for box in boxes if box]
-            assert [b - a for a, b in pairwise(tops)] == [40, 40]
+            assert [b - a for a, b in pairwise(tops)] == [34, 34]
 
     run(browser, tmp_path, build, check)
 
@@ -1110,7 +1110,8 @@ def test_marks(browser: str, tmp_path: Path) -> None:
 
 
 UNDER = {
-    "normal button": "button:text-is('Normal')",
+    # The menu at the top right has a hidden button of the same name.
+    "normal button": "button:text-is('Normal'):visible",
     "main button": "button:text-is('Main')",
     "quiet button": "button:text-is('Quiet')",
     "delete button": "button:text-is('Delete')",

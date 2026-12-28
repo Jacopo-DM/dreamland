@@ -1,4 +1,4 @@
-// Where an app's data is kept, and the look and the size of the text that the user chose.
+// Where an app's data is kept, and the look, the spacing and the size of the text that the user chose.
 
 export interface Store {
     read(): string | undefined;
@@ -13,10 +13,11 @@ type Request =
     | { op: "save"; data: string }
     | { op: "started"; milliseconds: number };
 
-/** What the user chose with the switch, the light look that they chose last, the size of the text, the width of the page, and whether they folded the sidebar: `Look` in Shell.swift. */
+/** What the user chose with the switch, the light look that they chose last, the spacing, the size of the text, the width of the page, and whether they folded the sidebar: `Look` in Shell.swift. */
 interface Look {
     look?: string;
     light?: string;
+    spacing?: string;
     size?: number;
     width?: number;
     folded?: boolean;
@@ -37,7 +38,7 @@ declare global {
 
 // Every app has the same address, so each keeps its look under its own name.
 // The script in index.html reads the look too, and draws it.
-const lookKey = (name: "look" | "light" | "size" | "width") => `dreamland-${name}:${document.documentElement.dataset.app}`;
+const lookKey = (name: "look" | "light" | "spacing" | "size" | "width") => `dreamland-${name}:${document.documentElement.dataset.app}`;
 
 export function readLook(): string {
     const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
@@ -53,6 +54,20 @@ export function writeLook(look: string) {
     } else {
         tellShell(chosen);
     }
+}
+
+export const spacings = ["compact", "normal", "roomy"] as const;
+export type Spacing = (typeof spacings)[number];
+
+export function readSpacing(): Spacing {
+    const kept = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("spacing")) : window.dreamlandLook.spacing;
+    // Without a spacing that the menu can give, the default in 1-page.css, as in index.html.
+    return spacings.find((spacing) => spacing === kept) ?? "compact";
+}
+
+export function writeSpacing(spacing: Spacing) {
+    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("spacing"), spacing);
+    else tellShell({ spacing });
 }
 
 export const smallest = 5;
@@ -84,7 +99,7 @@ export function writeWidth(width: number) {
     else tellShell({ width });
 }
 
-/** Calls the listener when the look, the size of the text or the width of the page may have changed, in this tab or in another one. */
+/** Calls the listener when the look, the spacing, the size of the text or the width of the page may have changed, in this tab or in another one. */
 export function subscribeLook(listener: () => void) {
     addEventListener("look", listener);
     addEventListener("storage", listener);

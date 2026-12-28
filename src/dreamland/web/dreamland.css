@@ -1,4 +1,4 @@
-/* The built-in look, when it is dark. Its colours, font and sizes are variables, from theme.py. */
+/* The built-in look, when it is dark. Its colours, fonts and corners are variables, from theme.py. */
 
 :root {
     color-scheme: dark;
@@ -27,7 +27,6 @@
     --scale: calc(var(--letters) / 14);
     /* For what holds text: it grows with large letters, but does not shrink with small ones. */
     --grow: max(1, var(--scale));
-    --control: calc(40px * var(--grow));
     /* The sizes of the letters, from small to large. Most text has --text-size. */
     --small: calc(12px * var(--scale));
     --text-size: calc(14px * var(--scale));
@@ -35,17 +34,26 @@
     --title: calc(18px * var(--scale));
     --page-title: calc(28px * var(--scale));
     --control-text: var(--text-size);
-    /* The spaces: inside a group, between small parts, between the parts of a
-       card, at the sides of a button's text, at the edge of the page, and
-       between cards. */
+    /* The spaces: inside a group, between small parts, inside a small part, at
+       the sides of a button's text, at the edge of the page, and between cards
+       with normal spacing. */
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
     --space-4: 16px;
     --space-5: 24px;
     --space-6: 32px;
-    /* Between two cards. */
-    --between: var(--space-6);
+    /* The button of the menu at the top right, which no spacing changes. */
+    --opener: 40px;
+    /* What the spacing sets. The first is compact, and the script in
+       index.html sets the two others: the height of a button, the padding of a
+       card, the space between its parts and between two cards, and the space
+       above and below the text of a table. */
+    --control: calc(34px * var(--grow));
+    --padding: 16px;
+    --gap: 8px;
+    --between: var(--space-5);
+    --row: 4.5px;
     /* Below the last card, which lets it scroll clear of the messages. */
     --end: 160px;
     /* At the side of a dropdown, for its arrow. */
@@ -53,6 +61,10 @@
     /* The height of a line of the page's title. */
     --title-line: calc(32px * var(--grow));
 }
+
+:root[data-spacing=normal] { --control: calc(40px * var(--grow)); --padding: 20px; --gap: 12px; --between: var(--space-6); --row: 8px; }
+
+:root[data-spacing=roomy] { --control: calc(44px * var(--grow)); --padding: 26px; --gap: 16px; --between: 40px; --row: 10.5px; }
 
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("AtkinsonHyperlegibleNext.ttf"); font-weight: 200 800; font-display: block; }
 
@@ -92,7 +104,7 @@ main:has(iframe, .tree) { max-width: calc(1100px * var(--wider, 1)); }
 main:has(.row) { max-width: calc(1280px * var(--wider, 1)); }
 
 main > header {
-    --switch: calc(var(--control) + var(--gap));
+    --switch: calc(var(--opener) + var(--space-3));
     position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--gap);
     margin-bottom: var(--space-5); padding: 0 var(--switch) var(--space-3) 0;
     background: var(--fading-line);
@@ -108,7 +120,7 @@ main > header > form { flex: 9 1 120px; max-width: 260px; }
 .look { position: absolute; top: 0; right: 0; }
 
 /* The menu keeps its size, so that its buttons do not move while the user changes that of the text. */
-.look { --control: 40px; --control-text: 14px; font-size: 14px; }
+.look { --control: var(--opener); --control-text: 14px; font-size: 14px; }
 
 .look > button { display: grid; place-items: center; padding: 0; }
 
@@ -481,9 +493,9 @@ details > summary { padding: var(--space-1) 0; cursor: pointer; overflow-wrap: a
 
 table { width: 100%; border-collapse: collapse; }
 
-th { padding: var(--space-2) var(--space-3) var(--space-2) 0; color: var(--muted); font-size: var(--small); font-weight: normal; text-align: left; }
+th { padding: var(--row) var(--space-3) var(--row) 0; color: var(--muted); font-size: var(--small); font-weight: normal; text-align: left; }
 
-td { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-top: 1px solid var(--edge); }
+td { padding: var(--row) var(--space-3) var(--row) 0; border-top: 1px solid var(--edge); }
 
 :is(td, th):last-child { padding-right: 0; }
 
@@ -849,7 +861,7 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 .over [aria-selected=true] { background: var(--hollow); box-shadow: var(--sunk); color: var(--jewel-bright); }
 
 .window > header {
-    flex: none; min-height: calc(var(--control) + 16px); max-height: 50%; margin: 0; padding: var(--space-2) calc(var(--space-4) + var(--switch)) var(--space-2) var(--space-4); overflow: auto;
+    flex: none; min-height: calc(var(--opener) + 16px); max-height: 50%; margin: 0; padding: var(--space-2) calc(var(--space-4) + var(--switch)) var(--space-2) var(--space-4); overflow: auto;
 }
 
 .window > header > .look { top: 8px; right: 16px; }
@@ -920,10 +932,12 @@ select, button.opener {
 
 .menu > button:is(:hover, :focus-visible):not(:disabled) { background: var(--jewel); outline: 0; color: var(--text); }
 
-/* The size of the text, in the menu of the looks. */
+/* The spacing, the size of the text and the width of the page, in the menu of the looks. */
 .size { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) 0 0 var(--space-3); border-top: 1px solid var(--edge); }
 
 .size > label { flex: 1; min-height: var(--control); padding: 0 var(--space-3) 0 0; white-space: nowrap; }
+
+.size > span { flex: 1; padding-right: var(--space-3); }
 
 .size > button { padding: 0; font-size: 18px; }
 
@@ -1042,6 +1056,9 @@ input:not([type=checkbox], [type=radio], [type=range]), textarea {
 
 form > :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) { flex-basis: calc(100px * var(--grow)); }
 
+/* So that a text box is no higher than the button beside it, also with compact spacing. */
+input:not([type=checkbox], [type=radio], [type=range]) { padding-block: var(--space-1); }
+
 textarea { resize: vertical; }
 
 main:not(.window) > header > form > input {
@@ -1136,8 +1153,12 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 /* On a phone, anything to tap is at least 44px high and wide, and a text box has
    letters of 16px, because Safari zooms in on smaller ones. */
 @media (max-width: 700px) {
-    :root { --control: calc(44px * var(--grow)); --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-5); --end: 200px; }
-    .look { --control: 44px; --control-text: 16px; }
+    :root { --text-size: calc(15px * var(--scale)); --control-text: max(16px, 16px * var(--scale)); --between: var(--space-4); --end: 200px; }
+    /* A finger needs the same height with each spacing. */
+    :root, :root[data-spacing] { --opener: 44px; --control: calc(44px * var(--grow)); }
+    :root[data-spacing=normal] { --between: var(--space-5); }
+    :root[data-spacing=roomy] { --between: var(--space-6); }
+    .look { --control-text: 16px; }
     html { background-attachment: scroll; }
     /* A phone has no room to spare, so the page width that the user chose does not apply. */
     main { --wider: 1; padding: var(--space-4) var(--space-4) var(--end); }
@@ -1148,7 +1169,7 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     main > header { margin-bottom: var(--space-5); }
     /* Only the title makes space for the switch. */
     main:not(.window) > header { padding-right: 0; }
-    main:not(.window) > header > h1 { flex-basis: 100%; --space: calc((var(--control) - var(--title-line)) / 2); padding: var(--space) var(--switch) var(--space) 0; }
+    main:not(.window) > header > h1 { flex-basis: 100%; --space: calc((var(--opener) - var(--title-line)) / 2); padding: var(--space) var(--switch) var(--space) 0; }
     /* Only the title has the line. */
     main:not(.window) > header:has(> :not(h1, .look)) { padding: 0; background: none; }
     main:not(.window) > header:has(> :not(h1, .look)) > h1 {
@@ -1169,6 +1190,12 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     .row:not(.grid) > .card.number > .icon { align-self: start; }
     a { padding: var(--space-3) 0; }
     .messages { padding-inline: var(--space-4); }
+}
+
+/* The narrowest phone still shows the three spacings beside their name. */
+@media (max-width: 360px) {
+    .size > .strip > button { padding: 0 var(--space-1); }
+    .size > .strip > [aria-pressed=true]::after { inset-inline: var(--space-1); }
 }
 
 @media (max-width: 480px) {

@@ -47,7 +47,7 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 .over [aria-selected=true] { background: var(--hollow); box-shadow: var(--sunk); color: var(--jewel-bright); }
 
 .window > header {
-    flex: none; min-height: calc(var(--control) + 16px); max-height: 50%; margin: 0; padding: var(--space-2) calc(var(--space-4) + var(--switch)) var(--space-2) var(--space-4); overflow: auto;
+    flex: none; min-height: calc(var(--opener) + 16px); max-height: 50%; margin: 0; padding: var(--space-2) calc(var(--space-4) + var(--switch)) var(--space-2) var(--space-4); overflow: auto;
 }
 
 .window > header > .look { top: 8px; right: 16px; }

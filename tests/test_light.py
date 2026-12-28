@@ -15,7 +15,19 @@ from playwright.async_api import FloatRect, Locator, Route, ViewportSize, expect
 from playwright.async_api import Page as Tab
 from sample import Sample, run
 
-from dreamland import Button, LineChart, LocalApp, Page, Part, Text, session
+from dreamland import (
+    Button,
+    LineChart,
+    LocalApp,
+    Page,
+    Part,
+    Section,
+    Table,
+    Text,
+    TextBox,
+    session,
+)
+from dreamland.model import Model
 from dreamland.theme import Ivory, Silver, Theme
 
 DARK = "#21242b"
@@ -44,6 +56,10 @@ DAMAGE_SIZE = """size => {
 DAMAGE_WIDTH = """width => {
     const { app } = document.documentElement.dataset;
     localStorage.setItem(`dreamland-width:${app}`, width);
+}"""
+DAMAGE_SPACING = """spacing => {
+    const { app } = document.documentElement.dataset;
+    localStorage.setItem(`dreamland-spacing:${app}`, spacing);
 }"""
 
 
@@ -101,11 +117,12 @@ async def expect_chosen(tab: Tab, look: str) -> None:
     opener = tab.get_by_role("button", name="Light or dark")
     await opener.click()
     menu = tab.get_by_role("group", name="Light or dark")
-    await expect(menu.get_by_role("button", pressed=True)).to_have_text(
-        f"{look}✓"
-    )
-    # Four looks, two for the size of the text and two for the width.
-    await expect(menu.get_by_role("button")).to_have_count(8)
+    # The second one is the spacing.
+    pressed = menu.get_by_role("button", pressed=True)
+    await expect(pressed).to_have_text([f"{look}✓", "Compact"])
+    # Four looks, three spacings, two for the size of the text and two for
+    # the width.
+    await expect(menu.get_by_role("button")).to_have_count(11)
     await opener.click()
     await expect(menu).to_be_hidden()
 
@@ -204,6 +221,139 @@ def test_text_size(browser: str, tmp_path: Path) -> None:
             await expect(size).to_have_value("14")
 
     run(browser, tmp_path, build, check)
+
+
+def build_spaced(sample: Sample) -> list[Part | tuple[Part, ...]]:
+    return [
+        Section(
+            "Prices",
+            Button("Buy", lambda: None),
+            TextBox("Item to buy", on_enter=sample.hear),
+            Table("Prices", ["Item", "Price"], [("Milk", "22")]),
+        ),
+        Section("Notes", Text("Some text")),
+    ]
+
+
+class Spaces(Model):
+    """The sizes that a spacing sets, in pixels."""
+
+    button: int
+    padding: int
+    gap: int
+    between: int
+    row: float
+
+
+COMPACT = Spaces(button=34, padding=16, gap=8, between=24, row=4.5)
+NORMAL = Spaces(button=40, padding=20, gap=12, between=32, row=8)
+ROOMY = Spaces(button=44, padding=26, gap=16, between=40, row=10.5)
+# On a phone, a button keeps the height that a finger needs.
+PHONE_COMPACT = Spaces(button=44, padding=16, gap=8, between=16, row=4.5)
+PHONE_NORMAL = Spaces(button=44, padding=20, gap=12, between=24, row=8)
+PHONE_ROOMY = Spaces(button=44, padding=26, gap=16, between=32, row=10.5)
+
+
+async def expect_spaces(tab: Tab, spaces: Spaces) -> None:
+    """Expect the sizes of the page that `build_spaced` makes."""
+    card = tab.locator(".card").first
+    await expect(card).to_have_css("padding-top", f"{spaces.padding}px")
+    await expect(card).to_have_css("row-gap", f"{spaces.gap}px")
+    await expect(tab.locator(".cards")).to_have_css(
+        "row-gap", f"{spaces.between}px"
+    )
+    # A text box is as high as the button that may stand beside it.
+    for place in (
+        tab.get_by_role("button", name="Buy"),
+        tab.get_by_role("textbox"),
+    ):
+        await expect(place).to_have_css("height", f"{spaces.button}px")
+    for cell in ("th", "td"):
+        await expect(tab.locator(cell).first).to_have_css(
+            "padding-top", f"{spaces.row:g}px"
+        )
+
+
+async def space(tab: Tab, spacing: str) -> None:
+    """Choose a spacing, and leave the menu closed."""
+    opener = tab.get_by_role("button", name="Light or dark")
+    await opener.click()
+    chosen = tab.get_by_role("group", name="Spacing").get_by_role(
+        "button", name=spacing
+    )
+    await chosen.click()
+    await expect(chosen).to_have_attribute("aria-pressed", "true")
+    await opener.click()
+    await expect(chosen).to_be_hidden()
+
+
+@in_each_browser
+def test_spacing(browser: str, tmp_path: Path) -> None:
+    """An app starts compact, and remembers the spacing that the user chose."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect_spaces(tab, COMPACT)
+        opener = tab.get_by_role("button", name="Light or dark")
+        place = await box(opener)
+        # The menu's button is 40 pixels wide with each spacing, and the header
+        # keeps 12 more free beside it.
+        header = tab.locator("main > header")
+        await expect(header).to_have_css("padding-right", "52px")
+        await space(tab, "Normal")
+        await expect_spaces(tab, NORMAL)
+        await tab.reload()
+        await expect_spaces(tab, NORMAL)
+        await space(tab, "Roomy")
+        await expect_spaces(tab, ROOMY)
+        # The button of the menu stays in its place.
+        assert await box(opener) == place
+        await space(tab, "Compact")
+        await expect_spaces(tab, COMPACT)
+        # The menu cannot have saved these.
+        for damaged in ("abc", "", "constructor"):
+            await tab.evaluate(DAMAGE_SPACING, damaged)
+            await tab.reload()
+            await expect_spaces(tab, COMPACT)
+            await expect_chosen(tab, "Same as the device")
+
+    run(browser, tmp_path, build_spaced, check)
+
+
+@in_each_browser
+def test_spacing_phone(browser: str, tmp_path: Path) -> None:
+    """On a phone, a button keeps the height that a finger needs."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size({"width": 390, "height": 700})
+        await expect_spaces(tab, PHONE_COMPACT)
+        await space(tab, "Normal")
+        await expect_spaces(tab, PHONE_NORMAL)
+        await space(tab, "Roomy")
+        await expect_spaces(tab, PHONE_ROOMY)
+        # The narrowest phone shows the three spacings whole.
+        await tab.set_viewport_size({"width": 320, "height": 700})
+        await tab.get_by_role("button", name="Light or dark").click()
+        spacings = tab.get_by_role("group", name="Spacing").locator("div")
+        # Playwright's to_have_js_property crashes Firefox here.
+        whole, shown = await spacings.evaluate(
+            "strip => [strip.scrollWidth, strip.clientWidth]"
+        )
+        assert whole == shown
+
+    run(browser, tmp_path, build_spaced, check)
+
+
+@in_each_browser
+def test_spacing_other_tab(browser: str, tmp_path: Path) -> None:
+    """A second tab of the app changes its spacing at once."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        other = await tab.context.new_page()
+        await other.goto(tab.url)
+        await space(tab, "Roomy")
+        await expect_spaces(other, ROOMY)
+
+    run(browser, tmp_path, build_spaced, check)
 
 
 @in_each_browser

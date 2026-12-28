@@ -19,7 +19,7 @@ NARROW: ViewportSize = {"width": 900, "height": 900}
 PHONE: ViewportSize = {"width": 390, "height": 800}
 LONG = "A line that wraps more than once in a narrow card. " * 8
 # The space between two cards on a computer, in 1-page.css.
-BETWEEN = 32
+BETWEEN = 24
 EXAMPLES = Path(__file__).parents[1] / "examples"
 
 

@@ -62,10 +62,12 @@ select, button.opener {
 
 .menu > button:is(:hover, :focus-visible):not(:disabled) { background: var(--jewel); outline: 0; color: var(--text); }
 
-/* The size of the text, in the menu of the looks. */
+/* The spacing, the size of the text and the width of the page, in the menu of the looks. */
 .size { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2) 0 0 var(--space-3); border-top: 1px solid var(--edge); }
 
 .size > label { flex: 1; min-height: var(--control); padding: 0 var(--space-3) 0 0; white-space: nowrap; }
+
+.size > span { flex: 1; padding-right: var(--space-3); }
 
 .size > button { padding: 0; font-size: 18px; }
 
@@ -183,6 +185,9 @@ input:not([type=checkbox], [type=radio], [type=range]), textarea {
 }
 
 form > :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) { flex-basis: calc(100px * var(--grow)); }
+
+/* So that a text box is no higher than the button beside it, also with compact spacing. */
+input:not([type=checkbox], [type=radio], [type=range]) { padding-block: var(--space-1); }
 
 textarea { resize: vertical; }
 
