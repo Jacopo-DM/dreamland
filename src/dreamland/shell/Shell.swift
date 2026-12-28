@@ -253,7 +253,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
     // iOS may stop the page while the app is in the background.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
-    // The page saves a file: `save` in inputs.tsx. A page in a frame may not, because it may show another website.
+    // The page saves a file: `save` in inputs.tsx. A page in a frame may not, because it may show another website. The PDF viewer's save button does not come here.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard action.shouldPerformDownload else { return .allow }
         return action.sourceFrame.isMainFrame && action.request.url?.scheme == "blob" ? .download : .cancel
@@ -287,9 +287,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
         guard let file = downloads.removeValue(forKey: download), let view = download.webView else { return }
         #if os(macOS)
         defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = file.lastPathComponent
-        guard panel.runModal() == .OK, let place = panel.url else { return }
+        guard let place = ask(file.lastPathComponent) else { return }
         do {
             try Data(contentsOf: file).write(to: place, options: .atomic)
         } catch {
@@ -311,6 +309,26 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
     }
 
     #if os(macOS)
+    // Where the user wants a file, or nil if they do not want it.
+    private func ask(_ name: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    // The save button of WebKit's own PDF viewer, which does nothing without this. Apple does not document this method.
+    @objc(_webView:saveDataToFile:suggestedFilename:mimeType:originatingURL:)
+    func webView(_ webView: WKWebView, save data: Data, suggestedFilename: String, mimeType: String, from url: URL?) {
+        // A `Pdf` has a blob: address, for which WebKit suggests the name "Unknown".
+        let name = url?.scheme == "blob" ? "\(webView.title ?? "").pdf" : suggestedFilename
+        guard let place = ask(name) else { return }
+        do {
+            try data.write(to: place, options: .atomic)
+        } catch {
+            tell(webView, error)
+        }
+    }
+
     // The page opens a file. The iPhone does this by itself.
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
         let panel = NSOpenPanel()

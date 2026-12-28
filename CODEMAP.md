@@ -30,7 +30,7 @@ computer, and the page sends it what the user does.
 | `cli.py` | `main()`, the `dreamland` command, which reads the command line | `install`, `model`, `pyodide`, `start`, `theme` | 71 |
 
 `web/AtkinsonHyperlegibleNext.ttf` is the page's font. `web/index.html` is the web page, and the build makes its look, `web/dreamland.css`, and its code, `web/dreamland.js`, from
-`web/src/` below. `shell/Shell.swift` (380 lines) is the Mac and iPhone program that shows the page of an installed app, keeps its data in a file and its look in the system's settings of the app, and lets the user save and open other files. For a `LocalApp` it starts `window.py`, which keeps the data instead.
+`web/src/` below. `shell/Shell.swift` (413 lines) is the Mac and iPhone program that shows the page of an installed app, keeps its data in a file and its look in the system's settings of the app, and lets the user save and open other files. For a `LocalApp` it starts `window.py`, which keeps the data instead.
 `app`, `model`, `parts`, `session` and `shapes` run in the browser, or on the computer for a `LocalApp`. The other modules run on the computer.
 `install` and `local` also use `session` there, to look at the app.
 
