@@ -326,10 +326,11 @@ SLOW = """() => {
     const read = Blob.prototype.arrayBuffer;
     let go;
     Blob.prototype.arrayBuffer = async function () {
-        const content = await read.call(this);
         const slow = this.name.startsWith("slow");
-        if (slow) await new Promise((next) => { go = next; });
-        else setTimeout(go, 300);
+        const wait = slow && new Promise((next) => { go = next; });
+        const content = await read.call(this);
+        if (!slow) setTimeout(go, 300);
+        await wait;
         return content;
     };
 }"""

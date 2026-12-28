@@ -454,8 +454,8 @@ function Picker<T>({ text, accept, read, give }: { text: string; accept?: string
     async function open(file: File, before: Promise<void>) {
         setProblem("");
         const reading = read(file);
-        // A small file may be read before a large one that was picked first. A failure there must not stop this one.
-        await Promise.allSettled([before]);
+        // A small file may be read before a large one that was picked first.
+        await before;
         const result = await reading;
         if ("problem" in result) setProblem(result.problem);
         else take.current?.(result.got);
