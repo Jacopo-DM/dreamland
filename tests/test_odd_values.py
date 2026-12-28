@@ -400,6 +400,8 @@ def test_narrow_window(browser: str, tmp_path: Path, spacing: str) -> None:
         for width in (253, 320, 390, 1280):
             await tab.set_viewport_size({"width": width, "height": 800})
             await tab.wait_for_function(FITS)
+        for card in (await tab.locator(".number").all())[:2]:
+            await expect(card).to_be_visible()
         # The page puts the cards side by side a moment after the window grows.
         await tab.wait_for_function(SIDE_BY_SIDE)
 
