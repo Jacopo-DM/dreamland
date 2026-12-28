@@ -465,6 +465,35 @@ def test_example_presets(
         await button(name="Delete it").click()
         await expect(preset.locator("option")).to_have_text(["Ours (default)"])
         await expect(languages).to_have_value("it")
+        # Undo brings back the deleted preset and keeps the newer one.
+        await name.fill("New")
+        await button(name="Save as a new preset").click()
+        await expect(preset).to_have_value("New")
+        await button(name="Undo").click()
+        await expect(preset).to_have_value("Standard")
+        await expect(languages).to_have_value("fr")
+        await expect(preset.locator("option")).to_have_text([
+            "Ours (default)",
+            "New",
+            "Standard",
+        ])
+
+    run_example(browser, tmp_path, example(monkeypatch), check)
+
+
+@in_each_browser
+def test_example_links(
+    browser: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer for a link does not count once there is another link."""
+
+    async def check(tab: Tab) -> None:
+        link = tab.get_by_role("textbox", name="Link")
+        for text in ("private", "cats"):
+            await link.fill(text)
+            await link.press("Enter")
+        await expect(tab.get_by_role("img")).to_have_count(3)
+        await expect(link).to_have_accessible_description("")
 
     run_example(browser, tmp_path, example(monkeypatch), check)
 

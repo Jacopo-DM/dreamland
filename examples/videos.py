@@ -426,6 +426,7 @@ class Videos(LocalApp):
         self.link = link.strip()
         self.problem = "" if self.link else "Paste a link first."
         if self.problem:
+            self.looking_up = False
             return
         self.refused = self.found = None
         self.looking_up = True
@@ -438,6 +439,9 @@ class Videos(LocalApp):
     def _find(self, link: str) -> None:
         time.sleep(0.5)  # stands in for the real work
         with self.change():
+            # The user has asked for another link since.
+            if link != self.link:
+                return
             self.looking_up = False
             # Such a link stands for one that asks for a sign-in.
             if "private" in link and not self._signed_in:
@@ -538,30 +542,37 @@ class Videos(LocalApp):
         options = {k: v for k, v in self.choices.options.items() if k != flag}
         self.choices.options = options | ({flag: value} if value else {})
 
-    def _undo(self) -> Button:
-        presets = {k: v.model_copy(deep=True) for k, v in self.presets.items()}
-        preset, default = self.preset, self.default
-        choices = self.choices.model_copy(deep=True)
-
-        def undo() -> None:
-            self.presets, self.choices = presets, choices
-            self.preset, self.default = preset, default
-
-        return Button("Undo", undo)
-
     def pick_preset(self, name: str) -> None:
         if not self.choices.is_like(self.presets[self.preset]):
             message = f"Your changes to {self.preset} are not in the preset."
-            self.show(message, self._undo())
+            undo = partial(self._go_back, self.preset, self.choices)
+            self.show(message, Button("Undo", undo))
         self._use_preset(name)
 
     def _use_preset(self, name: str) -> None:
         self.preset = name
         self.choices = self.presets[name].model_copy(deep=True)
 
+    def _go_back(self, name: str, choices: Choices) -> None:
+        self._check_preset(name)
+        self.pick_preset(name)
+        self.choices = choices
+
+    def _check_preset(self, name: str) -> None:
+        # The user can rename it before they press Undo.
+        if name not in self.presets:
+            message = f"No preset is called {name} any more."
+            raise UserError(message)
+
     def save_preset(self) -> None:
-        self.show(f"Saved: {self.preset}", self._undo())
-        self.presets[self.preset] = self.choices.without_password()
+        name, before = self.preset, self.presets[self.preset]
+
+        def undo() -> None:
+            self._check_preset(name)
+            self.presets[name] = before
+
+        self.show(f"Saved: {name}", Button("Undo", undo))
+        self.presets[name] = self.choices.without_password()
 
     def make_default(self) -> None:
         self.default = self.preset
@@ -570,9 +581,21 @@ class Videos(LocalApp):
         if len(self.presets) == 1:
             message = "This is the only preset."
             raise UserError(message)
-        self.show(f"Deleted: {self.preset}", self._undo())
-        del self.presets[self.preset]
-        if self.default not in self.presets:
+        name, choices = self.preset, self.choices
+        was_default = self.default == name
+        preset = self.presets.pop(name)
+
+        def undo() -> None:
+            if name in self.presets:
+                message = f"Another preset is called {name} now."
+                raise UserError(message)
+            self.presets[name] = preset
+            if was_default:
+                self.default = name
+            self._go_back(name, choices)
+
+        self.show(f"Deleted: {name}", Button("Undo", undo))
+        if was_default:
             self.default = next(iter(self.presets))
         self._use_preset(self.default)
 
