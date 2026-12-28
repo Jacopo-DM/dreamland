@@ -3,6 +3,7 @@
 import signal
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -71,6 +72,20 @@ def test_command(project: Path) -> None:
     assert colours.startswith(":root {\n    --dreamland-page-light: #")
 
 
+@pytest.fixture
+def heeds_control_c() -> Iterator[None]:
+    """Let a program that the test starts end at Control+C.
+
+    A shell script makes a job that it starts with `&` ignore Control+C, and
+    each program that the job starts then ignores it too. A signal that has a
+    handler here goes back to its default in a new program.
+    """
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
+@pytest.mark.usefixtures("heeds_control_c")
 def test_app(project: Path, tmp_path: Path) -> None:
     """An app starts from the installed copy, and serves its page."""
     (project / "pytest_hello.py").write_text(APP)
@@ -93,6 +108,11 @@ def test_app(project: Path, tmp_path: Path) -> None:
                 assert script.read()
         finally:
             app.send_signal(signal.SIGINT)
-            # While its output is still open, because the app ends with a line.
-            app.wait()
+            try:
+                # While its output is still open, because the app ends with a
+                # line.
+                app.wait(timeout=60)
+            finally:
+                # An app that did not end would keep the test waiting for ever.
+                app.kill()
     assert app.returncode == 0
