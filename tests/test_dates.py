@@ -82,13 +82,11 @@ class Trip(LocalApp):
         self.last = day
 
 
-async def type_day(tab: Tab, *, enter: bool = True) -> None:
+async def type_day(tab: Tab) -> None:
     """Type 1 January 2027, which reads the same with the month first."""
     for digits in ("1", "1", "2027"):
         await tab.keyboard.type(digits)
         await tab.keyboard.press("ArrowRight")
-    if enter:
-        await tab.keyboard.press("Enter")
 
 
 @in_each_browser
@@ -227,7 +225,7 @@ def test_typed_day(browser: str, tmp_path: Path) -> None:
         await expect(wrong).to_have_count(0)
         assert not await day.evaluate("(box) => box.validity.badInput")
         await day.focus()
-        await type_day(tab, enter=False)
+        await type_day(tab)
         await expect(day).to_have_value("2027-01-01")
         assert app.heard == []
         # Enter, and then leaving the box, says it once.
@@ -248,6 +246,7 @@ def test_one_limit(tmp_path: Path) -> None:
             app.hear(str(day))
 
         return [
+            Text(f"heard {len(app.heard)}"),
             DateBox("From", None, earliest=MAY, on_change=hear),
             DateBox("Until", None, latest=MAY, on_change=hear),
         ]
@@ -262,6 +261,11 @@ def test_one_limit(tmp_path: Path) -> None:
             "Choose 3 May 2026 or an earlier day."
         )
         assert app.heard == []
+        # The limit itself is allowed.
+        await tab.get_by_label("Until").fill("2026-05-03")
+        await expect(tab.get_by_text("heard 1")).to_be_visible()
+        await expect(wrong).to_have_count(0)
+        assert app.heard == ["2026-05-03"]
 
     run("chromium", tmp_path, build, check)
 

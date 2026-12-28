@@ -1,6 +1,7 @@
 """Tests of the part that shows a PDF."""
 
 import asyncio
+import re
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from io import BytesIO
@@ -278,17 +279,17 @@ def test_pixels(tmp_path: Path) -> None:
         async with papers("webkit", url) as tab:
             statement = tab.locator("iframe[title=Statement]")
             for strong in (1, 2):
-                await expect(statement).to_be_visible()
-                for _ in range(100):
-                    colour = await middle(statement)
-                    if (
-                        colour.index(max(colour)) == strong
-                        and min(colour) < DARK
+                # Each page has a frame of its own, and the old one goes away.
+                here = re.compile(f"#page={strong + 1}&")
+                await expect(statement).to_have_attribute("src", here)
+                colour: tuple[int, ...] = (0, 0, 0)
+                async with asyncio.timeout(20):
+                    while (
+                        colour.index(max(colour)) != strong
+                        or min(colour) >= DARK
                     ):
-                        break
-                    await tab.wait_for_timeout(100)
-                assert colour.index(max(colour)) == strong
-                assert min(colour) < DARK
+                        await tab.wait_for_timeout(100)
+                        colour = await middle(statement)
                 await tab.get_by_role("button", name="Next").click()
 
     with serve_app(Papers(), tmp_path) as url:
