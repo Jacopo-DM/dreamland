@@ -384,6 +384,23 @@ def test_beside_a_wide_column(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+@pytest.mark.parametrize("kind", ["text", "number", "wide"])
+def test_line_break_in_a_cell(browser: str, tmp_path: Path, kind: str) -> None:
+    """A text in a table keeps its line breaks, as it does elsewhere."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        rows = [("Milk\nEggs\nBread", "Bring a bag. " * 20)]
+        return [Table("List", {"Buy": kind, "Notes": "wide"}, rows)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        text = tab.locator("td .text").first
+        await expect(text).to_be_visible()
+        assert await text.evaluate(LINES) == len(("Milk", "Eggs", "Bread"))
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 @pytest.mark.parametrize("spacing", ["compact", "roomy"])
 def test_narrow_window(browser: str, tmp_path: Path, spacing: str) -> None:
     """Number cards do not make a narrow window scroll sideways."""
@@ -460,4 +477,24 @@ def test_no_references(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             await expect(tab.get_by_text("No references")).to_be_visible()
 
     with serve_app(app(), tmp_path, EXAMPLES / "bibliography.py") as url:
+        shared.run(check())
+
+
+def test_no_picture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Videos shows a video that it has no picture of."""
+    monkeypatch.syspath_prepend(EXAMPLES)
+    app = session.find("videos")
+    assert issubclass(app, LocalApp)
+    videos = [{"title": name, "length": "1:05"} for name in ("Cats", "Birds")]
+    downloads = [{"video": videos[1], "state": "finished"}]
+    data = {"found": "link", "videos": videos, "downloads": downloads}
+
+    async def check() -> None:
+        async with open_tab("chromium", url) as tab:
+            await expect(tab.get_by_label("Birds")).to_be_visible()
+            await expect(tab.get_by_text("Birds", exact=True)).to_have_count(2)
+            await expect(tab.locator("main img")).to_have_count(1)
+
+    file = EXAMPLES / "videos.py"
+    with serve_app(app.model_validate(data), tmp_path, file) as url:
         shared.run(check())

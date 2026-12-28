@@ -118,7 +118,9 @@ class Video(Record):
     private: bool = False
 
 
-def _picture(video: Video) -> Picture:
+def _picture(video: Video) -> Picture | None:
+    if video.title not in PICTURES:
+        return None
     return Picture(video.title, PICTURES[video.title], kind="small")
 
 
@@ -384,7 +386,7 @@ class Videos(LocalApp):
 
     def _download_row(self, download: Download) -> Row:
         state = download.state
-        row: list[Part] = [
+        row: list[Part | None] = [
             _picture(download.video),
             Text(download.video.title, as_typed=True),
         ]

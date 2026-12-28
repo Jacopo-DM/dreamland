@@ -705,7 +705,7 @@ These rules were decided on 2026-12-28. `tests/test_odd_values.py` checks them.
 - The square beside a `Post` shows the author's name if the whole name fits, such as "You", and otherwise the first letter of the name. An emoji made of several code points counts as one letter, here and in a folded sidebar.
 - An app passes `as_typed=True` to `Text` for a text that a user typed, or that comes from a file or another service. Without it, `Text` removes the backticks and shows the words between them as code.
 - A number in the circle of a `Tree` gets smaller letters when it is long, and may break only after a slash. A word keeps its size.
-- The labels of a checkbox and a choice, and the text of a bullet, show the line breaks that are in them.
+- The labels of a checkbox and a choice, the text of a bullet, and a text in a table show the line breaks that are in them.
 
 ### A Box for One Date
 

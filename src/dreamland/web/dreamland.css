@@ -510,10 +510,10 @@ td { padding: var(--row) var(--space-3) var(--row) 0; border-top: 1px solid var(
 
 :is(td, th).number { display: table-cell; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-td :is(.text, a) { width: max-content; max-width: calc(240px * var(--grow)); white-space: normal; }
+td :is(.text, a) { width: max-content; max-width: calc(240px * var(--grow)); }
 
 /* It can be pressed a little above and below its text, and takes no room for that. */
-td a { display: inline-block; margin-block: calc(-1 * var(--space-1)); }
+td a { display: inline-block; margin-block: calc(-1 * var(--space-1)); white-space: normal; }
 
 td.wide { width: 100%; }
 
