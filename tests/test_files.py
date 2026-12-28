@@ -279,7 +279,11 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
                 message = "Not this one."
                 raise UserError(message)
 
-        return [Text(app.text), OpenPictureButton("Open a picture", take)]
+        return [
+            Text(app.text),
+            Text(f"got {len(got)}"),
+            OpenPictureButton("Open a picture", take),
+        ]
 
     async def check(tab: Tab, _: Sample) -> None:
         problem = tab.get_by_role("alert")
@@ -306,6 +310,10 @@ def test_open_picture(browser: str, tmp_path: Path) -> None:
         await expect(problem).to_have_count(0)
         # The same file again.
         await pick(tab, "\u00e9.jpg", jpeg)
+        # The page reads each file in the background, so of two files picked at
+        # once, the second can reach the app first.
+        count = tab.get_by_text(f"got {len(picked) + 1}", exact=True)
+        await expect(count).to_be_visible()
         await pick(tab, "no.png", png)
         await expect(problem).to_contain_text("Not this one.")
         assert got == [
