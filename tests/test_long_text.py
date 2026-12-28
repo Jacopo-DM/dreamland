@@ -88,10 +88,21 @@ LARGE = """() => {
     const { app } = document.documentElement.dataset;
     localStorage.setItem(`dreamland-size:${app}`, 28);
 }"""
+# The page counts its columns after the callbacks of the first frame, so the
+# second frame has the new ones. WebKit on Linux can take 250 ms to draw one.
+DRAWN = """() => new Promise(drawn => {
+    requestAnimationFrame(() => requestAnimationFrame(drawn));
+})"""
 
 
 def size(width: int) -> ViewportSize:
     return {"width": width, "height": 844}
+
+
+async def resize(tab: Tab, width: int) -> None:
+    """Resize the window, and wait until the page shows its new columns."""
+    await tab.set_viewport_size(size(width))
+    await tab.evaluate(DRAWN)
 
 
 async def box(found: Locator) -> FloatRect:
@@ -108,7 +119,7 @@ def expect_inside(browser: str, folder: Path, part: Part, around: str) -> None:
 
     async def check(tab: Tab, _: Sample) -> None:
         for width in WIDTHS:
-            await tab.set_viewport_size(size(width))
+            await resize(tab, width)
             found = tab.locator(around)
             await expect(found).to_be_visible()
             assert await found.evaluate(SPILL) <= 1
@@ -164,7 +175,7 @@ def test_outline(browser: str, tmp_path: Path) -> None:
 
     async def check(tab: Tab, _: Sample) -> None:
         for width in WIDTHS:
-            await tab.set_viewport_size(size(width))
+            await resize(tab, width)
             assert await tab.locator(".card").evaluate(SPILL) <= 1
             assert await tab.evaluate(FITS)
             __, long, short = await tab.locator(".twig").all()
@@ -195,7 +206,7 @@ def test_count_in_the_folded_sidebar(browser: str, tmp_path: Path) -> None:
         return {"counts": Page("Counts", sidebar=Sidebar("Sample", *links))}
 
     async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         await tab.get_by_role("link", name="Open").click()
         await expect(tab.locator("nav a")).to_have_count(3)
         few, many, most = await tab.locator("nav a").all()
@@ -223,7 +234,7 @@ def test_legend(browser: str, tmp_path: Path) -> None:
 
     async def check(tab: Tab, _: Sample) -> None:
         for width in WIDTHS:
-            await tab.set_viewport_size(size(width))
+            await resize(tab, width)
             names = tab.locator(".lines figcaption span")
             await expect(names).to_have_count(2)
             for name in await names.all():
@@ -246,7 +257,7 @@ def test_line_of_code(browser: str, tmp_path: Path) -> None:
         return [Code(MAIL * 3, on_line=choose)]
 
     async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         assert await tab.locator("button.line").evaluate(SPILL) <= 1
 
     run(browser, tmp_path, build, check)
@@ -271,20 +282,20 @@ def test_number(browser: str, tmp_path: Path) -> None:
 
     async def check(tab: Tab, _: Sample) -> None:
         for width in (*WIDTHS, 320, 430, 720):
-            await tab.set_viewport_size(size(width))
+            await resize(tab, width)
             for number in await tab.locator(".number").all():
                 value = number.locator(".value")
                 assert await value.evaluate(LINES) == 1
                 assert await number.evaluate(SPILL) <= 0
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         short = tab.locator(".value", has_text="100,000").first
         await expect(short).to_have_css("font-size", "28px")
         # With room, a long number keeps its size too.
-        await tab.set_viewport_size(size(720))
+        await resize(tab, 720)
         long = tab.locator(".value", has_text=texts[-1]).first
         await expect(long).to_have_css("font-size", "28px")
         # Large text, as the user can choose it.
-        await tab.set_viewport_size(size(320))
+        await resize(tab, 320)
         await tab.evaluate(LARGE)
         await tab.reload()
         await expect(tab.locator(".number")).to_have_count(10)
@@ -310,7 +321,7 @@ def test_new_bar(browser: str, tmp_path: Path) -> None:
         ]
 
     async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         chart = tab.get_by_role("img", name="Days")
         # The keyboard can scroll it, and does not stop at one that fits.
         await expect(chart).to_have_attribute("tabindex", "0")
@@ -335,7 +346,7 @@ def test_button_of_a_text_box(browser: str, tmp_path: Path) -> None:
         ]
 
     async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         text = await box(tab.get_by_label("Long"))
         button = await box(tab.get_by_role("button", name=WORD))
         assert button["y"] >= text["y"] + text["height"]
@@ -390,7 +401,7 @@ def test_bars(browser: str, tmp_path: Path) -> None:
         ]
 
     async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size(size(390))
+        await resize(tab, 390)
         chart = tab.get_by_role("img", name="Many")
         await expect(chart).to_have_attribute("data-after", "")
         assert await tab.evaluate(FITS)
@@ -420,7 +431,7 @@ def test_wide_marks(browser: str, tmp_path: Path) -> None:
 
     async def check(tab: Tab, _: Sample) -> None:
         for width in (320, 390, 720):
-            await tab.set_viewport_size(size(width))
+            await resize(tab, width)
             assert await tab.locator(".lines svg").evaluate(APART)
 
     run(browser, tmp_path, build, check)
