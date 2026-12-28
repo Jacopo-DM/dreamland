@@ -90,7 +90,7 @@ function show(view: View, send: Send, notice?: ReactNode) {
         <>
             <PageView key={location.hash} page={page} send={send} />
             <div className="messages">
-                {messages.map((message, index) => <MessageView key={index} message={message} send={send} />)}
+                {messages.map((message) => <MessageView key={`${message.kind} ${message.text}`} message={message} send={send} />)}
                 {notice}
             </div>
         </>,

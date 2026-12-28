@@ -1174,6 +1174,11 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
     background: var(--button); box-shadow: var(--raised); pointer-events: auto;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    .message { transition: opacity .2s cubic-bezier(.23, 1, .32, 1), transform .2s cubic-bezier(.23, 1, .32, 1); }
+    @starting-style { .message { opacity: 0; transform: translateY(8px); } }
+}
+
 .message.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--button)); }
 
 .message.warning { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--button)); }
