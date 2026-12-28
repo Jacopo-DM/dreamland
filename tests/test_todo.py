@@ -280,6 +280,16 @@ def test_focus_after_undo(browser: str, url: str) -> None:
             await dismiss.press("Enter")
             await expect(items.nth(1)).to_be_focused()
 
+            # On its way to a message, Tab passes the last Delete button.
+            await add(page, "")
+            await delete.nth(1).focus()
+            await dismiss.press("Enter")
+            await expect(dismiss).to_have_count(0)
+            await expect(items.nth(1)).to_be_focused()
+            await add(page, "")
+            await dismiss.press("Enter")
+            await expect(page.get_by_role("textbox")).to_be_focused()
+
             await delete.nth(0).press("Enter")
             await expect(rows(page)).to_have_count(1)
             await delete.nth(0).press("Enter")

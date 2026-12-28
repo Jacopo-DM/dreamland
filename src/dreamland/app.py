@@ -42,9 +42,9 @@ class Record(BaseModel):
 class UserError(Exception):
     """The app cannot do what the user asked for.
 
-    The user sees the text until they dismiss it, or until the same method
-    does what they ask for. After a `lambda` or a `partial`, which are new on
-    each page, it stays until they dismiss it.
+    The user sees the text until they dismiss it, or until the method that the
+    part calls, such as its `on_enter`, does what they ask for. If the part
+    calls a `lambda` or a `partial`, the text stays until they dismiss it.
     """
 
 

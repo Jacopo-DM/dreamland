@@ -2,9 +2,10 @@
 
 // parts.tsx gives this attribute to the rows that have an id, which stay the same row when they move.
 const ROW = "li[data-row]";
-// The longest time between the two clicks of a double-click, and how far the mouse may move between them.
+// The longest time between the two clicks of a double-click, and how far apart they may be. Two taps of a finger are
+// less close than two clicks, and the middles of two rows are at least 32 pixels apart.
 const QUICK = 500;
-const NEAR = 8;
+const NEAR = 20;
 
 const rowOf = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
 
@@ -39,10 +40,11 @@ addEventListener("focusin", ({ target }) => {
  * Calls `draw`, which draws the page. If the part with the keyboard's focus goes away, a place near it gets the focus:
  *
  * - After a part of a row, that row, or the one that took its place.
- * - After a button of a message, a row that came back, as after Undo, or else what had the focus before the message.
+ * - After a button of a message, a row that came back, as after Undo, or else the row or the field that had the focus before
+ *   the message. On the way there, Tab passes the last button of the page, which Enter must not press.
  * - The title of the page, if there is no such place.
  *
- * A row and a title do nothing when a key is pressed, so a second Enter does no harm.
+ * A row, a field and a title have nothing that a second Enter could press by mistake.
  */
 export function keepFocus(draw: () => void) {
     const before = document.activeElement;
@@ -61,7 +63,7 @@ export function keepFocus(draw: () => void) {
     // Another page is a new start.
     if (before.isConnected || !main.isConnected || document.activeElement !== document.body) return;
     const next = inMessage
-        ? [...document.querySelectorAll<HTMLElement>(ROW)].find((each) => !old.has(each)) ?? outside
+        ? [...document.querySelectorAll<HTMLElement>(ROW)].find((each) => !old.has(each)) ?? rowOf(outside ?? null) ?? (outside?.matches("input, textarea, select") ? outside : undefined)
         : row?.isConnected ? row : list?.children[Math.min(place, list.children.length - 1)] as HTMLElement | undefined;
     const target = next?.isConnected ? next : main.querySelector("h1");
     // The user cannot reach it with Tab.
