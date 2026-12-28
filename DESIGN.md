@@ -902,6 +902,7 @@ The error boxes that the browser code draws itself, such as "The app has stopped
   frame waits for an answer, and if the app refuses one of several messages. A text that came earlier would undo, in the frame, what its other messages ask for.
 - While the user holds the mouse button down, for at most a second, a tab of a `LocalApp` draws no new page (`press` in `web/src/main.tsx`). A press on a button also leaves the text box that the user typed in.
   That sends the text to the app, whose answer could move the button before the user let go, and the browser then saw no click. This happened in an app that downloads videos. An app whose Python is in the page still draws at once, because its calls hold only for the newest page.
+- A browser may draw a menu that has just opened before it calls `onToggle`. Firefox did so, and the menu of looks showed for a moment at the wrong place. So `PopupView` in `web/src/inputs.tsx` places a menu in `onBeforeToggle`, when the menu is still closed and has no size, and therefore displays it for as long as it measures it.
 - On the iPhone, the keyboard covers the bottom of the page, where the messages are, so an error and its Dismiss button were out of sight. The fix in
   `src/dreamland/shell/Shell.swift` is `ignoresSafeArea(.container)` instead of `ignoresSafeArea()`: the page then ends above the keyboard.
 - An installed app's name is the title of its first page, and its identifier comes from the name of its Python file

@@ -33,7 +33,11 @@ export function PopupView({ label, face, className, lines, onToggle, centred = f
     function place() {
         if (opener.current === null || box.current === null) return;
         const { left, top, bottom } = opener.current.getBoundingClientRect();
+        // A closed box has no size. At the left edge it has room for its whole width.
+        box.current.style.left = "0";
+        box.current.style.display = "block";
         const { offsetWidth, offsetHeight } = box.current;
+        box.current.style.display = "";
         const below = bottom + 4;
         const y = below + offsetHeight > innerHeight && top > innerHeight - bottom ? top - 4 - offsetHeight : below;
         // clientWidth leaves out the scrollbar, which innerWidth counts.
@@ -47,10 +51,11 @@ export function PopupView({ label, face, className, lines, onToggle, centred = f
             <button type="button" className={className} ref={opener} popoverTarget={id} aria-label={label}>{face}</button>
             <div
                 className={centred ? "menu centred" : "menu"} id={id} popover="auto" ref={box} role="group" aria-label={label}
-                onToggle={(event) => {
+                // The browser may draw the open box before it calls onToggle.
+                onBeforeToggle={(event) => {
                     if (event.newState === "open" && !centred) place();
-                    onToggle?.(event.newState === "open");
                 }}
+                onToggle={(event) => onToggle?.(event.newState === "open")}
             >
                 {lines(() => box.current?.hidePopover())}
             </div>

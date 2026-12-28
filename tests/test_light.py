@@ -154,6 +154,37 @@ def test_switch(browser: str, tmp_path: Path) -> None:
     run(browser, tmp_path, build, check)
 
 
+# Opens the menu, and says how far it then is from its place below the button.
+# The browser may draw the page before it tells the page that the menu is open,
+# so the menu must be there at once.
+OPENS = """button => {
+    button.click();
+    const { left, top, width } = document.querySelector(":popover-open")
+        .getBoundingClientRect();
+    const place = button.getBoundingClientRect();
+    const last = document.documentElement.clientWidth - 8 - width;
+    return [left - Math.min(place.left, last), top - place.bottom - 4];
+}"""
+
+
+@in_each_browser
+@pytest.mark.parametrize("size", SIZES, ids=["wide", "phone"])
+def test_switch_opens_in_place(
+    browser: str, size: ViewportSize, tmp_path: Path
+) -> None:
+    """The menu does not flash elsewhere, also when the window has changed."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(size)
+        button = tab.get_by_role("button", name="Light or dark")
+        assert await button.evaluate(OPENS) == pytest.approx([0, 0], abs=0.1)
+        await tab.keyboard.press("Escape")
+        await tab.set_viewport_size({"width": 600, "height": 800})
+        assert await button.evaluate(OPENS) == pytest.approx([0, 0], abs=0.1)
+
+    run(browser, tmp_path, build, check)
+
+
 @in_each_browser
 def test_switch_light(browser: str, tmp_path: Path) -> None:
     """A light device shows the light look that the user chose last."""
