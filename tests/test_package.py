@@ -5,10 +5,13 @@ import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Timer
 
 import pytest
 
 ROOT = Path(__file__).parents[1]
+# How many seconds the app of a test may run.
+LIMIT = 120
 APP = """
 from dreamland import LocalApp, Page
 
@@ -77,8 +80,8 @@ def heeds_control_c() -> Iterator[None]:
     """Let a program that the test starts end at Control+C.
 
     A shell script makes a job that it starts with `&` ignore Control+C, and
-    each program that the job starts then ignores it too. A signal that has a
-    handler here goes back to its default in a new program.
+    each program that the job starts then ignores it too. If this process has a
+    handler for the signal, a program that it starts does not ignore it.
     """
     before = signal.signal(signal.SIGINT, signal.default_int_handler)
     yield
@@ -98,6 +101,10 @@ def test_app(project: Path, tmp_path: Path) -> None:
         stdout=subprocess.PIPE,
         text=True,
     ) as app:
+        # Without it, an app that hangs would keep the test waiting for ever.
+        limit = Timer(LIMIT, app.kill)
+        limit.daemon = True
+        limit.start()
         assert app.stdout is not None
         url, note = app.stdout.readline().split(maxsplit=1)
         try:
@@ -108,11 +115,7 @@ def test_app(project: Path, tmp_path: Path) -> None:
                 assert script.read()
         finally:
             app.send_signal(signal.SIGINT)
-            try:
-                # While its output is still open, because the app ends with a
-                # line.
-                app.wait(timeout=60)
-            finally:
-                # An app that did not end would keep the test waiting for ever.
-                app.kill()
+            # While its output is still open, as the app writes a last line.
+            app.wait()
+    limit.cancel()
     assert app.returncode == 0
