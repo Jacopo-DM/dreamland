@@ -190,11 +190,20 @@ def test_no_viewer(browser: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("statement")
-def test_slow_pdf(tmp_path: Path) -> None:
-    """The page has its width before the PDF is there."""
+@pytest.mark.parametrize(
+    ("says", "frames"),
+    [
+        ((VIEWER.format("true"),), 2),
+        ((VIEWER.format("true"), PHONE), 2),
+        ((VIEWER.format("false"),), 0),
+    ],
+    ids=["viewer", "phone", "none"],
+)
+def test_slow_pdf(says: tuple[str, ...], frames: int, tmp_path: Path) -> None:
+    """Nothing on the page moves when a PDF arrives."""
 
     async def check() -> None:
-        async with papers("chromium", url, VIEWER.format("true")) as tab:
+        async with papers("chromium", url, *says) as tab:
             free = asyncio.Event()
 
             async def wait(route: Route) -> None:
@@ -204,11 +213,14 @@ def test_slow_pdf(tmp_path: Path) -> None:
             await tab.route("**/files/**", wait)
             await tab.route("**/held/**", wait)
             await tab.reload()
-            await expect(tab.get_by_role("status")).to_have_count(2)
+            await expect(tab.get_by_text("Refund")).to_be_visible()
+            await expect(tab.get_by_role("status")).to_have_count(frames)
             await expect(tab.locator("iframe")).to_have_count(0)
             before = await tab.locator("main").bounding_box()
             free.set()
-            await expect(tab.locator("iframe")).to_have_count(2)
+            await expect(tab.get_by_role("status")).to_have_count(0)
+            await expect(tab.locator("iframe")).to_have_count(frames)
+            await expect(tab.locator("button:disabled")).to_have_count(0)
             assert await tab.locator("main").bounding_box() == before
 
     with serve_app(Papers(), tmp_path) as url:

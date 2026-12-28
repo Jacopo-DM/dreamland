@@ -71,17 +71,18 @@ export function PdfView({ part: { label, file, page } }: { part: Pdf }) {
     }, [shown]);
 
     if (failed) return !dismissed && <Problem text={`${label} cannot be shown.`} onDismiss={() => dismiss(true)} />;
-    // Its place has its size already, so that nothing jumps when it arrives.
-    if (shown === undefined) return <div className="pdf" role="status" aria-label={`Loading ${label}`} />;
+    // All of it has its place already, so that nothing jumps when the PDF arrives.
     const less = missing();
-    const address = `${shown.url}#page=${page}&navpanes=0`;
+    const address = shown && `${shown.url}#page=${page}&navpanes=0`;
     return (
         <>
-            {navigator.pdfViewerEnabled && <iframe key={address} className="pdf" title={label} src={address} />}
+            {navigator.pdfViewerEnabled && (address === undefined
+                ? <div className="pdf" role="status" aria-label={`Loading ${label}`} />
+                : <iframe key={address} className="pdf" title={label} src={address} />)}
             {less !== "" && (
                 <div className="line">
                     <p className="text quiet">{less}</p>
-                    <button type="button" onClick={() => download(`${label.replace(/\.pdf$/i, "")}.pdf`, shown.blob)}>Save the PDF</button>
+                    <button type="button" disabled={shown === undefined} onClick={() => shown && download(`${label.replace(/\.pdf$/i, "")}.pdf`, shown.blob)}>Save the PDF</button>
                 </div>
             )}
         </>

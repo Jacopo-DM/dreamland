@@ -661,7 +661,9 @@ def test_colours(look: Theme) -> None:
 
 # What WCAG asks of text that is not large.
 READABLE = 4.5
-LOADED = "() => [...document.images].every((each) => each.complete)"
+LOADED = """() => [...document.images].every((each) => each.complete)
+    && ![...document.querySelectorAll("button:disabled")]
+        .some((each) => each.textContent === "Save the PDF")"""
 # High enough to show a whole page, without scrolling.
 TALL = 2600
 
@@ -701,7 +703,8 @@ def test_contrast_gallery(
                 await tab.goto(f"{url}#{name}")
                 title = tab.get_by_role("heading", level=1)
                 await expect(title).to_have_text(name)
-                # A picture moves what is below it when it arrives.
+                # A picture moves what is below it when it arrives, and the
+                # button of a PDF is faint until the PDF is there.
                 await tab.wait_for_function(LOADED)
                 await expect_readable(tab, "body", name)
             await tab.goto(f"{url}#Buttons")
