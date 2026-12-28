@@ -48,8 +48,10 @@ from dreamland import (
 EXAMPLE = Path(__file__).parents[1] / "examples" / "look.py"
 TABLET: ViewportSize = {"width": 800, "height": 900}
 DESK: ViewportSize = {"width": 1400, "height": 1000}
-# How long a number box waits after the last press of an arrow, in ms.
+# How long a number box waits after an arrow was last let go, in ms.
 SETTLE = 300
+# Shorter than that, so it passes between presses that count as one row.
+MOMENT = 200
 # Longer than the time after which an arrow that is held goes on, in ms.
 HOLD = 600
 MOST = 10
@@ -228,8 +230,8 @@ def test_controls(browser: str, tmp_path: Path) -> None:
 async def stop_clock(tab: Tab) -> None:
     """Stop the page's clock, so that only `run_for` moves it.
 
-    A number box waits 300 ms after a press before it gives the app its
-    number, and a busy computer can take longer than that between two presses.
+    A number box waits 300 ms after an arrow was let go before it gives the app
+    its number. A busy computer can take longer than that between two presses.
     """
     await tab.clock.install(time=0)
     await tab.clock.pause_at(60)
@@ -267,15 +269,15 @@ def test_number_box(browser: str, tmp_path: Path) -> None:
         await expect(rate).to_have_value("3.1")
         await rate.blur()
         # A row of presses gives only the last number.
-        for _ in range(3):
-            await higher.click()
-        await lower.click()
+        for arrow in (higher, higher, higher, lower):
+            await arrow.click()
+            await tab.clock.run_for(MOMENT)
         await expect(rate).to_have_value("3.3")
         await tab.clock.run_for(SETTLE)
         await expect(tab.get_by_text("heard 2")).to_be_visible()
-        await rate.press("ArrowDown")
-        await rate.press("ArrowUp")
-        await rate.press("ArrowUp")
+        for key in ("ArrowDown", "ArrowUp", "ArrowUp"):
+            await rate.press(key)
+            await tab.clock.run_for(MOMENT)
         await tab.clock.run_for(SETTLE)
         await expect(tab.get_by_text("heard 3")).to_be_visible()
         # An empty box and an unchanged number say nothing.
@@ -422,6 +424,7 @@ def test_number_box_on_a_phone(tmp_path: Path) -> None:
             await expect(other).not_to_be_focused()
             rate = page.get_by_role("spinbutton", name="Rate")
             await expect(rate).not_to_be_focused()
+            await page.clock.run_for(MOMENT)
             await higher.tap()
             await expect(rate).to_have_value("7")
             await page.clock.run_for(SETTLE)
