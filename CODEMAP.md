@@ -61,9 +61,10 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `page.tsx` (353 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (140 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the spacing, drawn by the file's own `SpacingView`, and the size of the text and the width of the page, each drawn by its `StepView`. It uses `inputs.tsx` and `store.ts`.
-- `parts.tsx` (462 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `date.tsx`, `frame.tsx`, `inputs.tsx`, `letters.ts`, `numbers.ts`, `paint.tsx`, `pdf.tsx`, `picture.tsx`, `plot.tsx`, `sides.ts`, `types.ts` and `work.ts`.
-- `inputs.tsx` (605 lines) has the components that the user types into, chooses from, or copies, saves and opens with, and `ErrorView`, an error with a Copy button. It uses `held.ts`, `keys.ts`, `numbers.ts`, `picked.ts`, `types.ts` and `work.ts`.
+- `parts.tsx` (473 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `date.tsx`, `field.ts`, `frame.tsx`, `inputs.tsx`, `letters.ts`, `numbers.ts`, `paint.tsx`, `pdf.tsx`, `picture.tsx`, `plot.tsx`, `sides.ts`, `types.ts` and `work.ts`.
+- `inputs.tsx` (607 lines) has the components that the user types into, chooses from, or copies, saves and opens with, and `ErrorView`, an error with a Copy button. It uses `field.ts`, `held.ts`, `keys.ts`, `numbers.ts`, `picked.ts`, `types.ts` and `work.ts`.
 - `charts.tsx` (214 lines) has the charts, the progress bar and the progress ring. It uses `letters.ts`, `sides.ts`, `store.ts` and `types.ts`.
+- `field.ts` (14 lines) has `FieldError`, the id of the text that says what is wrong in a `Field`, and `useFieldError`, with which a box in the field points to that text. It uses nothing else.
 - `letters.ts` (19 lines) has `letters`, which estimates the width of a text, and `longestWord`. It uses nothing else.
 - `numbers.ts` (9 lines) has `clean`, which takes the rounding fault out of a number, and `counted`, which writes a count with commas. It uses nothing else.
 - `sides.ts` (25 lines) has `useSides`, which marks the sides of a table or a bar chart where more of it waits, and says whether it scrolls. It uses nothing else.
@@ -75,7 +76,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `held.ts` (56 lines) gets the bytes that a page holds only the key of, from whichever Python runs the app, and keeps their `blob:` addresses while something shows them. It uses nothing else.
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
 - `picture.tsx` (75 lines) has `PictureView`, a `Picture` from a file or from bytes, whose place the page keeps until it is here. It uses `held.ts`, `inputs.tsx` and `types.ts`.
-- `date.tsx` (111 lines) has `DateBoxView`, the box for a date, and the messages for a wrong one. It uses `inputs.tsx` and `types.ts`.
+- `date.tsx` (112 lines) has `DateBoxView`, the box for a date, and the messages for a wrong one. It uses `field.ts`, `inputs.tsx` and `types.ts`.
 - `pdf.tsx` (90 lines) has `PdfView`, a PDF in the browser's own viewer, and what the page says where there is none. It uses `held.ts`, `inputs.tsx` and `types.ts`.
 - `crop.tsx` (169 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
 - `paint.tsx` (186 lines) has `PaintBoxView`, a picture that the user paints on. It keeps the paint as a byte for each pixel and draws it on a canvas over the picture. It uses `held.ts`, `inputs.tsx`, `picture.tsx` and `types.ts`.

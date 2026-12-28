@@ -164,7 +164,7 @@ export interface DateBox {
     on_change: number;
 }
 
-interface Field {
+export interface Field {
     part: "field";
     title: string;
     inside: Part;

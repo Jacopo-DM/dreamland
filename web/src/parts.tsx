@@ -1,6 +1,6 @@
 // The component of each part, and the parts that hold other parts.
 
-import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { CropBoxView } from "./crop";
 import { DateBoxView } from "./date";
@@ -10,13 +10,26 @@ import { PictureView } from "./picture";
 import { PlotView } from "./plot";
 import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRingView, Ring, shareOf } from "./charts";
 import { CodeView, MarkView, scrollTo } from "./code";
+import { FieldError, wrong } from "./field";
 import { FrameView } from "./frame";
 import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
 import { letters, longestWord } from "./letters";
 import { counted } from "./numbers";
 import { useSides } from "./sides";
-import { address, type Button, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
+import { address, type Button, type Field, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 import { useWork } from "./work";
+
+function FieldView({ part, send }: { part: Field; send: Send }) {
+    const id = useId();
+    const error = part.error === "" ? undefined : id;
+    return (
+        <div className={error === undefined ? "field" : "field wrong"} role="group" aria-label={part.title}>
+            <p>{part.title}</p>
+            <FieldError value={error}><PartViews parts={[part.inside]} send={send} /></FieldError>
+            {error !== undefined && <p className="text error" id={error} role="alert">{part.error}</p>}
+        </div>
+    );
+}
 
 export function LinkPicture({ icon, picture }: Pick<Link, "icon" | "picture">) {
     if (picture !== null) return <img src={source(picture)} alt="" />;
@@ -192,13 +205,17 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
             );
         case "dropdown":
             return (
-                <select
-                    aria-label={part.label}
-                    value={part.chosen}
-                    onChange={(event) => send(part.on_choose, event.target.value)}
-                >
-                    {part.options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
-                </select>
+                <FieldError.Consumer>
+                    {(error) => (
+                        <select
+                            aria-label={part.label} {...wrong(error)}
+                            value={part.chosen}
+                            onChange={(event) => send(part.on_choose, event.target.value)}
+                        >
+                            {part.options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
+                        </select>
+                    )}
+                </FieldError.Consumer>
             );
         case "choice":
             return <ChoiceView part={part} send={send} />;
@@ -209,13 +226,7 @@ export function PartView({ part, send }: { part: Part; send: Send }) {
         case "date_box":
             return <DateBoxView part={part} send={send} />;
         case "field":
-            return (
-                <div className={part.error === "" ? "field" : "field wrong"} role="group" aria-label={part.title}>
-                    <p>{part.title}</p>
-                    <PartViews parts={[part.inside]} send={send} />
-                    {part.error !== "" && <p className="text error">{part.error}</p>}
-                </div>
-            );
+            return <FieldView part={part} send={send} />;
         case "bullets":
             return <ul className={part.mark === null ? "bullets" : "bullets marked"}>{part.texts.map((text, index) => <li key={index}>{part.mark !== null && <MarkView mark={part.mark} />}{coded(text)}</li>)}</ul>;
         case "code":

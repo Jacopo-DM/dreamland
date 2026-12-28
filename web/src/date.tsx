@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { useFieldError } from "./field";
 import { Problem, useBoxText } from "./inputs";
 import { type DateBox, type Send } from "./types";
 
@@ -89,7 +90,7 @@ export function DateBoxView({ part, send }: { part: DateBox; send: Send }) {
             <input
                 // Without a last day, a browser gives the year six digits.
                 ref={input} type="date" aria-label={label} min={earliest ?? undefined} max={last ?? "9999-12-31"}
-                aria-invalid={problem !== "" || undefined}
+                {...useFieldError()} {...(problem !== "" && { "aria-invalid": true })}
                 onPointerDown={() => {
                     typing.current = false;
                 }}

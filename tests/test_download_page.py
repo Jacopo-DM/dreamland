@@ -16,11 +16,14 @@ from sample import Sample, run
 from dreamland import (
     Button,
     Checkbox,
+    DateBox,
     Dropdown,
+    Field,
     Fold,
     Heading,
     List,
     LocalApp,
+    NumberBox,
     Part,
     ProgressBar,
     Section,
@@ -198,6 +201,38 @@ def test_field(browser: str, tmp_path: Path) -> None:
         await box.blur()
         # It gets another try.
         await heard(tab, app, " mine ", "left", "bad", "bad")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_field_error(browser: str, tmp_path: Path) -> None:
+    """A screen reader reads what is wrong in a field with its box."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        boxes = (
+            TextBox("Name", on_enter=app.take),
+            NumberBox("Count", 1, on_change=lambda _: None),
+            DateBox("Day", None, on_change=lambda _: None),
+            Dropdown("Kind", {"a": "A"}, chosen="a", on_choose=app.take),
+        )
+        return [Field("Title", box, error=app.text) for box in boxes]
+
+    async def check(tab: Tab, app: Sample) -> None:
+        boxes = [
+            tab.get_by_label(label, exact=True)
+            for label in ("Name", "Count", "Day", "Kind")
+        ]
+        await expect(tab.get_by_role("alert")).to_have_text(["old"] * 4)
+        for box in boxes:
+            await expect(box).to_have_accessible_description("old")
+            await expect(box).to_have_attribute("aria-invalid", "true")
+        with app.change():
+            app.text = ""
+        await expect(tab.get_by_role("alert")).to_have_count(0)
+        for box in boxes:
+            await expect(box).to_have_accessible_description("")
+            await expect(box).not_to_have_attribute("aria-invalid", "true")
 
     run(browser, tmp_path, build, check)
 

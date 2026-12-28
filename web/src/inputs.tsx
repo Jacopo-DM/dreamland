@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type FormEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { useFieldError } from "./field";
 import { content } from "./held";
 import { keyName } from "./keys";
 import { clean, counted } from "./numbers";
@@ -275,6 +276,7 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
         }, 60);
     }
 
+    const error = useFieldError();
     const arrow = (way: 1 | -1, name: string, off: boolean, path: string) => (
         <button
             type="button" tabIndex={-1} aria-label={`${name} ${label}`} aria-disabled={off}
@@ -295,7 +297,7 @@ export function NumberBoxView({ part, send }: { part: NumberBox; send: Send }) {
     return (
         <div className="number-box">
             <input
-                ref={input} type="number" aria-label={label} min={low} max={high} step={step}
+                ref={input} type="number" aria-label={label} {...error} min={low} max={high} step={step}
                 onChange={({ target }) => {
                     keep(target.value);
                     drop();
@@ -590,7 +592,7 @@ export function TextBoxView({ part, send }: { part: TextBox; send: Send }) {
     }
 
     const fields = {
-        ref: input, "aria-label": part.label, placeholder: part.hint ?? part.label, autoComplete: "off", onInput: type,
+        ref: input, "aria-label": part.label, ...useFieldError(), placeholder: part.hint ?? part.label, autoComplete: "off", onInput: type,
         "data-key": part.key ?? undefined,
         onFocus: come, onBlur: leave,
     };
