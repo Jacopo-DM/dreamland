@@ -13,7 +13,7 @@ import { LookSwitch } from "./switch";
 import { address, type Choice, type Link, type Message, type Number_, type Page, type Part, type Search, type Section, type Send, type Sidebar } from "./types";
 
 export function PageView({ page, send }: { page: Page; send: Send }) {
-    const { title, parts, top, sidebar, fill, side, over } = page;
+    const { title, parts, top, sidebar, fill, side, over, wide } = page;
     const overView = useRef<HTMLDivElement>(null);
     const overName = over === null ? null : over.part === "search" ? `search ${over.label}` : `question ${over.title}`;
 
@@ -46,12 +46,13 @@ export function PageView({ page, send }: { page: Page; send: Send }) {
     const sideView = side !== null && (
         <aside><SectionView key={nameOf(side)} part={side} send={send} look="blue" /></aside>
     );
+    const kinds = [side === null ? "" : "beside", wide ? "wide" : ""].filter(Boolean).join(" ");
     return (
         <div className={sidebar === null ? undefined : "app"}>
             {sidebar !== null && <SidebarView sidebar={sidebar} inert={over !== null} />}
             {fill === null
                 ? (
-                    <main className={side === null ? undefined : "beside"} inert={over !== null}>
+                    <main className={kinds === "" ? undefined : kinds} inert={over !== null}>
                         <header>
                             <h1>{title}</h1>
                             <PartViews parts={top} send={send} />

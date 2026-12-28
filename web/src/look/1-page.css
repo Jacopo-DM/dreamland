@@ -103,6 +103,9 @@ main:has(iframe, .pdf, .tree) { max-width: calc(1100px * var(--wider, 1)); }
 
 main:has(.row) { max-width: calc(1280px * var(--wider, 1)); }
 
+/* The app asked for a wide page. The second class wins over main.beside. */
+main.wide.wide { max-width: calc(1280px * var(--wider, 1)); }
+
 main > header {
     /* A button here is as high as the title and as the menu's button. */
     --control: calc(var(--opener) * var(--grow));

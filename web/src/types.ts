@@ -10,6 +10,7 @@ export interface Page {
     side: Section | null;
     keys: [key: string, on_press: number][];
     over: Question | Search | null;
+    wide: boolean;
 }
 
 export interface Sidebar {

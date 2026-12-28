@@ -47,7 +47,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | `frame.py` | `Picture`, `Pdf`, `CropBox`, `PaintBox` and `Frame` | `base` | 260 |
 | `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Grid`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 280 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
-| `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 210 |
+| `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 215 |
 
 ## The parts on screen, `web/src/` (TypeScript)
 
@@ -58,7 +58,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `python.ts` (74 lines) has `startPython(app, saved)`, which loads Pyodide, pydantic and the app, and
   returns the Python `Session`.
 - `computer.ts` (74 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, `fetchHeld(key)`, which gets the bytes of a page from it, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
-- `page.tsx` (352 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
+- `page.tsx` (353 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessageView`. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `store.ts`, `switch.tsx` and `types.ts`.
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
 - `switch.tsx` (140 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the spacing, drawn by the file's own `SpacingView`, and the size of the text and the width of the page, each drawn by its `StepView`. It uses `inputs.tsx` and `store.ts`.
 - `parts.tsx` (462 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `date.tsx`, `frame.tsx`, `inputs.tsx`, `letters.ts`, `numbers.ts`, `paint.tsx`, `pdf.tsx`, `picture.tsx`, `plot.tsx`, `sides.ts`, `types.ts` and `work.ts`.
@@ -82,8 +82,8 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `keys.ts` (90 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts` and `work.ts`.
 - `work.ts` (50 lines) has `useWork(name, act)`, which says whether the function of the button with that name still runs, and `release()`, which starts a press that waits until its button is drawn. It uses nothing.
 - `rows.ts` (72 lines) drops the second click of a double-click if the first one moved another row under the mouse, and has `keepFocus(draw)`, which gives the keyboard's focus a place when the part that had it goes away. It uses nothing.
-- `types.ts` (464 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
-- `look/` is the look, in eight files with 1419 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone), `7-light.css` (what differs in the light looks) and `8-react.css` (how a part reacts to the mouse, to a press and to being turned off).
+- `types.ts` (465 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
+- `look/` is the look, in eight files with 1422 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone), `7-light.css` (what differs in the light looks) and `8-react.css` (how a part reacts to the mouse, to a press and to being turned off).
 - `main.tsx` uses `computer.ts`, `held.ts`, `inputs.tsx`, `page.tsx`, `python.ts`, `rows.ts`, `store.ts`, `types.ts` and `work.ts`.
 
 ## Where languages and programs meet

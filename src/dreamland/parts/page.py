@@ -167,6 +167,8 @@ class Page(Part):
         the space bar is "Space". They also work in a frame, and not while the
         user types in a text box.
     *   `over` is a question or a search box over the page.
+    *   A `wide` page may be up to 1280 pixels wide, so that a table with many
+        columns fits. It has no effect with `fill`, which has the whole window.
     """
 
     title: str
@@ -177,6 +179,7 @@ class Page(Part):
     side: Section | None
     keys: tuple[tuple[Key, OnPress], ...]
     over: Question | Search | None
+    wide: bool
 
     def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
@@ -188,6 +191,7 @@ class Page(Part):
         side: Section | None = None,
         keys: Mapping[str, Callable[[], None]] | None = None,
         over: Question | Search | None = None,
+        wide: bool = False,
     ) -> None:
         super().__init__(
             title=title,
@@ -198,6 +202,7 @@ class Page(Part):
             side=side,
             keys=tuple((keys or {}).items()),
             over=over,
+            wide=wide,
         )
         # While `over` is there, the keys of the rest do nothing.
         used = [key for key, _ in self.keys]

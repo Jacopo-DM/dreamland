@@ -75,6 +75,8 @@ One screen of an app.
     the space bar is "Space". They also work in a frame, and not while the
     user types in a text box.
 *   `over` is a question or a search box over the page.
+*   A `wide` page may be up to 1280 pixels wide, so that a table with many
+    columns fits. It has no effect with `fill`, which has the whole window.
 
 ```python
 Page(

@@ -7,10 +7,21 @@ from typing import override
 
 import pytest
 from browsers import in_each_browser, open_tab, serve_app, shared
+from framed import serve_framed
 from playwright.async_api import Page as Tab
 from playwright.async_api import ViewportSize, expect
 
-from dreamland import LocalApp, Number, Page, Part, Section, Text, session
+from dreamland import (
+    Frame,
+    LocalApp,
+    Number,
+    Page,
+    Part,
+    Section,
+    Table,
+    Text,
+    session,
+)
 
 # The widest that a page with a side panel gets, and more.
 DESK: ViewportSize = {"width": 1400, "height": 900}
@@ -45,10 +56,32 @@ class Gridded(LocalApp):
         return [Section("Alone", Text("one")), numbers, pair, five]
 
 
+class Tabled(LocalApp):
+    asked: bool = True
+    side: bool = False
+
+    @override
+    def page(self) -> Page:
+        cells = tuple(f"A long text {index}" for index in range(9))
+        return Page(
+            "Tabled",
+            Table("Many", cells, [cells]),
+            side=Section("Panel", Text("one")) if self.side else None,
+            wide=self.asked,
+        )
+
+
+class Filled(LocalApp):
+    @override
+    def page(self) -> Page:
+        frame = Frame("Inner", "index.html", text="", on_message=print)
+        return Page("Filled", fill=frame, wide=True)
+
+
 def run(
     browser: str,
     folder: Path,
-    app: Gridded,
+    app: LocalApp,
     size: ViewportSize,
     check: Callable[[Tab], Awaitable[None]],
 ) -> None:
@@ -162,6 +195,54 @@ def test_wide(browser: str, tmp_path: Path) -> None:
 
     run(browser, tmp_path, Gridded(side=False, wide=True), DESK, check)
     run(browser, tmp_path, Gridded(wide=True), DESK, beside)
+
+
+@in_each_browser
+def test_asked_for_wide(browser: str, tmp_path: Path) -> None:
+    """A page with `wide` has room for a table that else scrolls sideways."""
+    hidden = "box => box.scrollWidth - box.clientWidth"
+
+    async def check(tab: Tab) -> None:
+        page = tab.locator("main")
+        table = tab.get_by_role("group", name="Many")
+        await expect(page).to_have_css("max-width", "1280px")
+        assert await table.evaluate(hidden) == 0
+        # The user's own page width still counts.
+        await tab.get_by_role("button", name="Light or dark").click()
+        await tab.get_by_label("Page width, %").fill("50")
+        await expect(page).to_have_css("max-width", "640px")
+        # A phone's page is as wide as the phone, and the table scrolls.
+        await tab.set_viewport_size(PHONE)
+        await expect(page).to_have_css("width", f"{PHONE['width']}px")
+        assert await table.evaluate(hidden) > 0
+        width = await tab.evaluate("document.documentElement.scrollWidth")
+        assert width == PHONE["width"]
+
+    async def beside(tab: Tab) -> None:
+        await expect(tab.locator("main")).to_have_css("max-width", "1280px")
+
+    async def not_asked(tab: Tab) -> None:
+        await expect(tab.locator("main")).to_have_css("max-width", "640px")
+        table = tab.get_by_role("group", name="Many")
+        assert await table.evaluate(hidden) > 0
+
+    run(browser, tmp_path, Tabled(), DESK, check)
+    run(browser, tmp_path, Tabled(side=True), DESK, beside)
+    run(browser, tmp_path, Tabled(asked=False), DESK, not_asked)
+
+
+@in_each_browser
+def test_asked_for_wide_and_filled(browser: str, tmp_path: Path) -> None:
+    """A page whose frame fills the window does so with `wide` too."""
+
+    async def check() -> None:
+        async with open_tab(browser, url) as tab:
+            size: ViewportSize = {"width": 1600, "height": 900}
+            await tab.set_viewport_size(size)
+            await expect(tab.locator("main")).to_have_css("width", "1600px")
+
+    with serve_framed(Filled(), tmp_path) as url:
+        shared.run(check())
 
 
 @in_each_browser
