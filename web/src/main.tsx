@@ -6,6 +6,7 @@ import { ask, fetchHeld, listen, Stopped } from "./computer";
 import { connect } from "./held";
 import { ErrorView } from "./inputs";
 import { MessageView, PageView } from "./page";
+import { counter } from "./parts";
 import { type Session, startPython } from "./python";
 import { keepFocus } from "./rows";
 import { openStore, type Store } from "./store";
@@ -83,6 +84,7 @@ addEventListener("hashchange", () => {
 function show(view: View, send: Send, notice?: ReactNode) {
     redraw = () => show(view, send, notice);
     const { messages } = view;
+    const nextKey = counter();
     const page = pick(view);
     document.title = page.title;
     // At once, because the numbers of the calls on the old page no longer hold.
@@ -90,7 +92,7 @@ function show(view: View, send: Send, notice?: ReactNode) {
         <>
             <PageView key={location.hash} page={page} send={send} />
             <div className="messages">
-                {messages.map((message) => <MessageView key={`${message.kind} ${message.text}`} message={message} send={send} />)}
+                {messages.map((message) => <MessageView key={nextKey(`${message.kind} ${message.text}`)} message={message} send={send} />)}
                 {notice}
             </div>
         </>,

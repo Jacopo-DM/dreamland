@@ -238,6 +238,28 @@ def test_field_error(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_equal_messages(browser: str, tmp_path: Path) -> None:
+    """The user can dismiss two messages that say the same."""
+
+    def build(app: Sample) -> list[Part | tuple[Part, ...]]:
+        def fail() -> None:
+            app.show("Not this one.", kind="error")
+            app.take("bad")
+
+        return [Button("Fail", fail)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        messages = tab.get_by_role("alert")
+        await tab.get_by_role("button", name="Fail").click()
+        for count in (2, 1):
+            await expect(messages).to_have_count(count)
+            await tab.get_by_role("button", name="Dismiss").first.click()
+        await expect(messages).to_have_count(0)
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_new(browser: str, tmp_path: Path) -> None:
     """A box for something new, without a button, is sent on leaving it."""
 
