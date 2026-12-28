@@ -719,8 +719,9 @@ def note(tmp_path: Path) -> tuple[Path, int]:
     file.write_text(NOTE)
     (tmp_path / "page").mkdir()
     bundle.build(file, None, tmp_path / "page")
-    with socket.create_server(("127.0.0.1", 0)) as free:
-        return tmp_path, free.getsockname()[1]
+    # Free at ::1 too, where an app also listens.
+    with server.for_files(tmp_path, 0) as free:
+        return tmp_path, free.server_port
 
 
 @in_each_browser
