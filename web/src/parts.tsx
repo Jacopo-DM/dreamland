@@ -66,10 +66,10 @@ function CircleText({ text }: { text: string }) {
 // How many of the page's columns a card covers, in a row of cards (columns.ts).
 const covering = (span: number | undefined) => span === undefined ? undefined : { gridColumn: `span ${span}` };
 
-export function SectionView({ part: { title, parts, kind }, send, look, span }: { part: Section; send: Send; look: string; span?: number }) {
+export function SectionView({ part: { title, parts, kind, as_typed }, send, look, span }: { part: Section; send: Send; look: string; span?: number }) {
     return (
         <section className={`card ${kind} ${look}`} style={covering(span)}>
-            <h2>{coded(title)}</h2>
+            <h2>{as_typed ? title : coded(title)}</h2>
             <PartViews parts={parts} send={send} />
         </section>
     );

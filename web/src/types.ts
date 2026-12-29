@@ -316,6 +316,7 @@ export interface Section {
     parts: Part[];
     kind: "use" | "read";
     wide: boolean;
+    as_typed: boolean;
 }
 
 // Not "Number", which is JavaScript's own.

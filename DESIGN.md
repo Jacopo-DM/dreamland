@@ -712,7 +712,7 @@ These rules were decided on 2026-12-28. `tests/test_odd_values.py` checks them.
 - A slider and a number box round a number to 14 significant digits before they show it, unless it is a whole number. Python and JavaScript both give 0.30000000000000004 for 0.1 + 0.2, and a person expects 0.3.
 - dreamland writes a count of 1,000 or more with commas in a `Choice`, a `Fold` and a `Tree`. An app writes the commas in its own texts, as in `f"{count:,}"`.
 - The square beside a `Post` shows the author's name if the whole name fits, such as "You", and otherwise the first letter of the name. An emoji made of several code points counts as one letter, here and in a folded sidebar.
-- An app passes `as_typed=True` to `Text` for a text that a user typed, or that comes from a file or another service. Without it, `Text` removes the backticks and shows the words between them as code.
+- An app passes `as_typed=True` to `Text` for a text that a user typed, or that comes from a file or another service, and to `Section` for such a title. Without it, both remove the backticks and show the words between them as code.
 - A number in the circle of a `Tree` gets smaller letters when it is long, and may break only after a slash. A word keeps its size.
 - The labels of a checkbox and a choice, the text of a bullet, and a text in a table show the line breaks that are in them.
 

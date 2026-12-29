@@ -286,6 +286,23 @@ def test_as_typed(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
+def test_title_as_typed(browser: str, tmp_path: Path) -> None:
+    """A section title of the user keeps its backticks too."""
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [Section(CODE, as_typed=True), Section(CODE)]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await expect(tab.locator("h2")).to_have_count(2)
+        typed, coded = await tab.locator("h2").all()
+        await expect(typed).to_have_text(CODE)
+        await expect(coded).to_have_text(CODE.replace("`", ""))
+        await expect(coded.locator("code")).to_have_text("code")
+
+    run(browser, tmp_path, build, check)
+
+
+@in_each_browser
 def test_line_breaks(browser: str, tmp_path: Path) -> None:
     """A checkbox and a bullet keep the line breaks of their text."""
 

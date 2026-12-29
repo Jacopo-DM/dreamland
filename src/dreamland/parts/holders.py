@@ -199,6 +199,8 @@ class Section(Part):
     *   With `empty`, a section without parts shows that text, quietly. A table
         with no rows can be left out with `None`, as in
         `Table(...) if rows else None`, so that `empty` shows in its place.
+    *   `as_typed` shows the backticks in the title and no code, for a title
+        that a person wrote or that comes from outside.
     """
 
     part: Literal["section"] = "section"
@@ -206,6 +208,7 @@ class Section(Part):
     parts: tuple[SerializeAsAny[Part], ...]
     kind: Literal["use", "read"]
     wide: bool
+    as_typed: bool
 
     def __init__(
         self,
@@ -214,9 +217,15 @@ class Section(Part):
         kind: Literal["use", "read"] = "use",
         wide: bool = False,
         empty: str | None = None,
+        as_typed: bool = False,
     ) -> None:
-        parts = or_empty(lines(rows), empty)
-        super().__init__(title=title, parts=parts, kind=kind, wide=wide)
+        super().__init__(
+            title=title,
+            parts=or_empty(lines(rows), empty),
+            kind=kind,
+            wide=wide,
+            as_typed=as_typed,
+        )
 
 
 class Grid(Part):

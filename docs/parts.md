@@ -130,6 +130,8 @@ A card of its own on the page, with a title.
 *   With `empty`, a section without parts shows that text, quietly. A table
     with no rows can be left out with `None`, as in
     `Table(...) if rows else None`, so that `empty` shows in its place.
+*   `as_typed` shows the backticks in the title and no code, for a title
+    that a person wrote or that comes from outside.
 
 ```python
 Section(

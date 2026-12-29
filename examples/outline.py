@@ -106,6 +106,7 @@ class Outline(LocalApp):
                     key="e",
                     kind="lines",
                 ),
+                as_typed=True,
             ),
             keys={
                 "ArrowDown": partial(self.step, 1),
