@@ -1,5 +1,6 @@
 """Tests of the parts that look 237 is made of."""
 
+import asyncio
 import re
 from functools import partial
 from itertools import pairwise
@@ -57,8 +58,10 @@ MOMENT = 200
 # Longer than the time after which an arrow that is held goes on, in ms.
 HOLD = 600
 MOST = 10
-# On a busy Mac, two quick presses of a key can come far apart. This gives them
-# the same time, until the test calls `later`. The listeners come before those
+# Shorter than the time in which the app drops a second press, in ms.
+SOON = 400
+# On a busy Mac, two quick presses of a key can come far apart. With this, their
+# time only passes when the test calls `later`. The listeners come before those
 # of the page.
 TIMES = """
     let now = 1000;
@@ -1451,9 +1454,20 @@ async def set_times(tab: Tab) -> None:
     await tab.reload()
 
 
-async def hold(tab: Tab) -> None:
-    """Wait so long that the next press is not quick."""
+async def press_again(tab: Tab) -> None:
+    """Press Enter so soon after the press before it that it is quick."""
+    await tab.evaluate("time => later(time)", SOON)
+    await tab.keyboard.press("Enter")
+
+
+async def hold(tab: Tab, app: Sample, *heard: str) -> None:
+    """Let the next press not be quick, and check what the app heard."""
+    # A press that should do nothing gets the time to do something.
     await tab.wait_for_timeout(HOLD)
+    async with asyncio.timeout(20):
+        while len(app.heard) < len(heard):
+            await tab.wait_for_timeout(MOMENT)
+    assert app.heard == [*heard]
     await tab.evaluate("time => later(time)", HOLD)
 
 
@@ -1474,18 +1488,16 @@ def test_second_enter(browser: str, tmp_path: Path) -> None:
         await tab.get_by_role("button", name="One", exact=True).focus()
         await tab.keyboard.press("Enter")
         await expect(two).to_be_focused()
-        await tab.keyboard.press("Enter")
+        await press_again(tab)
         # A press that is not quick counts.
-        await hold(tab)
-        assert app.heard == ["One"]
+        await hold(tab, app, "One")
         await tab.keyboard.press("Enter")
         await expect(two).to_have_count(0)
         # So do two quick ones of a button that stays.
         await again.focus()
         await tab.keyboard.press("Enter")
-        await tab.keyboard.press("Enter")
-        await hold(tab)
-        assert app.heard == ["One", "Two", "Again", "Again"]
+        await press_again(tab)
+        await hold(tab, app, "One", "Two", "Again", "Again")
 
     run(browser, tmp_path, build, check)
 
@@ -1514,13 +1526,11 @@ def test_second_enter_after_a_question(browser: str, tmp_path: Path) -> None:
             await tab.keyboard.press("Enter")
             button = tab.get_by_role("button", name=name)
             await expect(button).to_be_focused()
-            await tab.keyboard.press("Enter")
+            await press_again(tab)
             # A press that is not quick counts.
-            await hold(tab)
-            assert app.heard == done
+            await hold(tab, app, *done)
         await tab.keyboard.press("Enter")
-        await hold(tab)
-        assert app.heard == ["Delete", "Yes", "Export"]
+        await hold(tab, app, "Delete", "Yes", "Export")
 
     run(browser, tmp_path, lambda _: [], check, pages)
 
@@ -1551,28 +1561,24 @@ def test_second_enter_opens_a_question(browser: str, tmp_path: Path) -> None:
         await tab.get_by_role("button", name="look").focus()
         await press("Enter")
         await expect(tab.get_by_role("combobox")).to_be_focused()
-        await hold(tab)
+        await hold(tab, app, "look")
         await press("Enter")
         await expect(tab.get_by_role("button", name="Yes")).to_be_focused()
+        await press_again(tab)
+        await hold(tab, app, "look", "found")
         await press("Enter")
-        await hold(tab)
-        assert app.heard == ["look", "found"]
-        await press("Enter")
-        await hold(tab)
-        assert app.heard.pop() == "yes"
+        await hold(tab, app, "look", "found", "yes")
         app.heard.clear()
         await tab.reload()
 
         await tab.get_by_role("button", name="name").focus()
         await press("Enter")
         await expect(tab.get_by_role("textbox", name="Name")).to_be_focused()
-        await press("Enter")
-        await hold(tab)
-        assert app.heard == ["name"]
+        await press_again(tab)
+        await hold(tab, app, "name")
         # What the user typed is sent, however quick.
         await tab.keyboard.type("new")
         await press("Enter")
-        await hold(tab)
-        assert app.heard == ["name", "new"]
+        await hold(tab, app, "name", "new")
 
     run(browser, tmp_path, lambda _: [], check, pages)
