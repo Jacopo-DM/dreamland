@@ -407,7 +407,7 @@ Before 2026-12-08, the tests took 10 to 14 minutes in one process, because most 
 
 Do not run the tests twice at once in the same folder. Both runs write the coverage file `.coverage` there, and delete each other's. Then every test passes, but one run ends with `sqlite3.OperationalError: no such table: meta`, or reports less than 100% coverage, as on 2026-12-09. If another run may start, give yours its own file: `COVERAGE_FILE=/tmp/mine.coverage uv run pytest -n 4`.
 
-`tests/test_package.py` installs the built wheel with `uv --offline`, so it fails with "pydantic-core==2.50.5 needs to be downloaded from a registry" when uv's cache knows a newer pydantic than it holds files for, as on 2026-12-09. The code is not at fault. `uv add <the wheel>` once without `--offline`, in a folder in `/tmp`, fills the cache. To avoid the download, set `UV_PYTHON=3.13`, which works only if the cache holds the missing version for Python 3.13.
+`tests/test_package.py` and `tests/test_install.py` install dreamland in new uv projects without a connection. uv then takes the newest release that its cache knows of, even if the cache does not hold that release's file, and fails with "Failed to download `annotated-types==0.9.0`", as on 2026-12-09 and 2026-12-29. So `tests/locked.py` holds these projects to the versions of `uv.lock`, whose files `uv sync` has put in the cache. `uv_build`, which builds the package, is not in `uv.lock`, so a cache that knows of a newer `uv_build` without its file can still make these tests fail. Then `uv build --out-dir /tmp/built` with a connection, in this repo, downloads the file.
 
 ### Test Files That Are Not in Git
 

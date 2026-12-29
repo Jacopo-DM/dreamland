@@ -7,6 +7,7 @@ import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from pathlib import Path
 
+import locked
 import pytest
 from browsers import FILES
 from PIL import Image
@@ -318,7 +319,7 @@ def local_app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("UV_OFFLINE", "1")
     project = tmp_path / "project"
     (project / "more").mkdir(parents=True)
-    (project / "pyproject.toml").write_text(PROJECT)
+    (project / "pyproject.toml").write_text(PROJECT + locked.settings())
     subprocess.run(["uv", "lock", "--quiet"], cwd=project, check=True)  # ruff: ignore[start-process-with-partial-path]
     tool = "import shutil\n\nTOOL = shutil.which('xcodegen')\n"
     (project / "more/pytest_tool.py").write_text(tool)

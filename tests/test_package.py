@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from threading import Timer
 
+import locked
 import pytest
 
 ROOT = Path(__file__).parents[1]
@@ -49,6 +50,8 @@ def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     (wheel,) = built.glob("*.whl")
     folder = tmp_path_factory.mktemp("empty")
     _uv("init", "--bare", "--name", "pytest-empty", cwd=folder)
+    with (folder / "pyproject.toml").open("a", encoding="utf-8") as file:
+        file.write(locked.settings())
     _uv("add", wheel, cwd=folder)
     return folder
 

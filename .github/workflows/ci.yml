@@ -50,9 +50,11 @@ jobs:
         run: PYTHONPATH=tests uv run --locked python -c "import browsers; browsers.pyodide.fetch(browsers.FILES)"
       - name: Put in uv's cache what the tests of installing an app need offline
         run: |
+          versions="$(mktemp)"
+          uv export --quiet --locked --no-default-groups --no-emit-project --no-hashes --output-file "$versions"
           cd "$(mktemp -d)"
           uv init --bare --name cache --python 3.13
-          uv add --no-workspace "$GITHUB_WORKSPACE"
+          uv add --no-workspace --constraints "$versions" "$GITHUB_WORKSPACE"
       # The tests marked mac build a Mac app with Xcode, so they run only on the Mac.
       # Without these tests the coverage is below 100%, so it is not measured here.
       - name: Tests
