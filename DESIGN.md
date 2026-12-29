@@ -409,6 +409,10 @@ Do not run the tests twice at once in the same folder. Both runs write the cover
 
 `tests/test_package.py` installs the built wheel with `uv --offline`, so it fails with "pydantic-core==2.50.5 needs to be downloaded from a registry" when uv's cache knows a newer pydantic than it holds files for, as on 2026-12-09. The code is not at fault. `uv add <the wheel>` once without `--offline`, in a folder in `/tmp`, fills the cache. To avoid the download, set `UV_PYTHON=3.13`, which works only if the cache holds the missing version for Python 3.13.
 
+### Test Files That Are Not in Git
+
+pytest runs each test file in `tests/`, also one that somebody wrote to try something and forgot. On 2026-12-28 such a file, a copy of `tests/test_look.py` that was made to fail, lay in the folder for more than two hours, and very likely caused 3 failures in a run for other work. So `tests/conftest.py` now makes each run warn about the test files that git does not know, also those that `.gitignore` hides. The user chose a warning that changes no result. A check that fails would also stop a run while somebody writes a new test. `git add` is enough to end the warning. It stands after the progress of the tests and above the failures, so that it is still there when a program shows only the first lines of the output. Helpers in `tests/` that are not in git give no warning, because pytest does not run them. If git cannot answer, as in a copy without a repository, the run says so and goes on.
+
 ### Task Numbers in Commit Titles
 
 A commit title may end with the number of a task in `PLAN.md`, as in "(G0T8)". `PLAN.md` is in a private repository, so on 2026-12-26 nothing noticed that 61ea56a, the repair of a painting test, was pushed with the number of another task. `tools/task_numbers.py` now looks before each push, as a pre-commit hook. It stops a number that `PLAN.md` does not know, and a title that shares no word with the text of its task. A clone without `PLAN.md` skips the check, but a link to a missing `PLAN.md` stops the push. A title of common words only, such as "add more tests", goes through, because it says nothing about its task.
