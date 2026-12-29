@@ -2,6 +2,7 @@
 
 from functools import partial
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from browsers import in_each_browser, open_tab, serve_app, shared
@@ -321,6 +322,57 @@ def test_line_breaks(browser: str, tmp_path: Path) -> None:
             assert "Milk\nEggs\nBread" in await text.inner_text()
 
     run(browser, tmp_path, build, check)
+
+
+@in_each_browser
+def test_question_buttons(browser: str, tmp_path: Path) -> None:
+    """Only the last text box shares the line of its button with Cancel."""
+    word = "Donaudampfschifffahrtsgesellschaftskapitän"
+
+    def pages(app: Sample) -> dict[str, Page]:
+        ask = partial(app.hear, "ask")
+        over = Question(
+            "Name them",
+            Button("Help", ask),
+            TextBox("First", button="Set", on_enter=print),
+            TextBox("Last", button=word, on_enter=print),
+            Button("Cancel", ask),
+            on_cancel=ask,
+        )
+        return {"ask": Page("Ask", over=over)}
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size(PHONE)
+        await tab.evaluate("location.hash = 'ask'")
+        dialog = tab.get_by_role("dialog")
+        await expect(dialog).to_be_visible()
+
+        async def place(
+            role: Literal["button", "textbox"], name: str
+        ) -> FloatRect:
+            box = await dialog.get_by_role(role, name=name).bounding_box()
+            assert box is not None
+            return box
+
+        first = await place("textbox", "First")
+        last = await place("textbox", "Last")
+        assert last["width"] > first["width"]
+        right = last["x"] + last["width"]
+        helps = await place("button", "Help")
+        assert helps["x"] + helps["width"] == pytest.approx(right, abs=1)
+        beside = await place("button", "Set")
+        assert beside["y"] == pytest.approx(first["y"], abs=1)
+        # The long word breaks, so that the question does not scroll sideways.
+        save = await place("button", word)
+        cancel = await place("button", "Cancel")
+        assert save["x"] + save["width"] == pytest.approx(right, abs=1)
+        assert cancel["y"] == pytest.approx(save["y"], abs=1)
+        assert cancel["x"] >= last["x"] - 1
+        assert not await dialog.evaluate("""
+            (card) => card.scrollWidth > card.clientWidth
+        """)
+
+    run(browser, tmp_path, lambda _: [], check, pages)
 
 
 @in_each_browser

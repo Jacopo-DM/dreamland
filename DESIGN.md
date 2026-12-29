@@ -57,6 +57,12 @@ iPhone, the app code would have moved to TypeScript and much of that work been l
   task is deleted in another tab, the box closes. The user chose the button on 2026-12-28.
   Rejected: a press on the text, because it ticks the task, and one Edit button that turns all
   tasks into text boxes, because one correction then takes one more press.
+  Cancel and Save stand together on the line below the text box, at the right, with Save last. The
+  user chose this from pictures on 2026-12-29. Before, Save stood beside the text box and Cancel alone
+  on the line below, which looked misaligned on their iPhone. Rejected: Save and then Cancel at the
+  left, as in the box of `examples/outline.py` that asks before it deletes a node; two wide buttons that
+  share the width of the text box; and the text box, Save and Cancel on one line, which makes the text
+  box 165px wide on a phone, where the chosen layout gives it 326px.
 - Delete: the task is gone at once, and a message with Undo and Dismiss appears.
   Undo puts the task back in its old place. The message has no timer. It stays until
   one of its buttons is pressed, another task is deleted or the page is reloaded.
@@ -718,6 +724,7 @@ These rules are of 2026-12-28 and come from a test of the parts with long names 
 - Each bar of a bar chart has room for the number above it and for a word of up to 10 letters below it. When the card is too narrow for all bars, they scroll sideways, and a shadow marks the side where more bars are out of sight, as in a table. The Tab key stops at a chart only if it scrolls.
 - `web/src/letters.ts` estimates the width of a text from its letters, because a measurement would be wrong until the font is loaded. It counts a Chinese letter as almost two Latin ones.
 - The text of a `Question` scrolls when it is taller than 40% of the window, so that the title and the buttons stay in sight. A shadow at its lower edge says that more text follows. If something else in the question is too long, such as a list, the whole question scrolls below its title.
+- When a `Question` ends with a `TextBox` that has its own button (such as Save) and then exactly one `Button` (such as Cancel), the two buttons share the line below the text box, at the right (`web/src/look/4-window.css`). Save is the rightmost one, but the Tab key still goes from the text box to Save and then to Cancel. In any other `Question`, a text box keeps its button beside it.
 - In a table, a text or a link wraps when it is wider than 240px, except in a column of the kind "wide".
 - The page has a grid of 12 columns (see The page grid). In a window so narrow that the 11 gaps between them would not fit, the grid has 2 columns.
 

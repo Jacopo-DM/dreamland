@@ -61,6 +61,24 @@ main.beside { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); 
 
 .over > .card > button { justify-self: end; }
 
+/* A question that ends with a text box with its own button and then one more button, such as Save and Cancel: both buttons stand on the line below the box, with the box's own button last.
+   Without a box of its own, the form lets its parts stand in the columns of the card. The columns of the buttons may get narrower than a long word, which then breaks. */
+.over > .card:has(> form:nth-last-child(2) > button):has(> form + button:last-child) {
+    grid-template-columns: 1fr minmax(0, auto) minmax(0, auto);
+
+    > * { grid-column: 1 / -1; }
+
+    > button:last-child { grid-column: 2; }
+
+    > form:nth-last-child(2) {
+        display: contents;
+
+        > :is(input, textarea) { grid-column: 1 / -1; width: 100%; }
+
+        > button { grid-column: 3; order: 1; }
+    }
+}
+
 .over [role=listbox] { max-height: 50vh; overflow: auto; }
 
 .over [role=option] { margin: 0; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--corner); overflow-wrap: anywhere; cursor: pointer; }

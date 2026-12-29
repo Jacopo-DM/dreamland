@@ -432,6 +432,47 @@ def test_edit_task_empty(browser: str, url: str) -> None:
 
 
 @in_each_browser
+@pytest.mark.parametrize("width", [390, 1280])
+def test_edit_task_layout(browser: str, url: str, width: int) -> None:
+    """Cancel and Save share the line below the text box, on the right."""
+
+    async def check() -> None:
+        async with blank_page(browser) as page:
+            await page.set_viewport_size({"width": width, "height": 800})
+            await start(page, url)
+            await add(page, "one")
+            await page.get_by_role("button", name="Edit").click()
+            dialog = page.get_by_role("dialog")
+            box = await dialog.get_by_role("textbox").bounding_box()
+            save = await dialog.get_by_role(
+                "button", name="Save"
+            ).bounding_box()
+            cancel = await dialog.get_by_role(
+                "button", name="Cancel"
+            ).bounding_box()
+            title = await dialog.get_by_role("heading").bounding_box()
+            assert box is not None
+            assert save is not None
+            assert cancel is not None
+            assert title is not None
+
+            assert box["width"] == pytest.approx(title["width"], abs=1)
+            assert save["y"] == pytest.approx(
+                box["y"] + box["height"] + 8, abs=1
+            )
+            assert cancel["y"] == pytest.approx(save["y"], abs=1)
+            assert cancel["height"] == pytest.approx(save["height"], abs=1)
+            assert save["x"] + save["width"] == pytest.approx(
+                box["x"] + box["width"], abs=1
+            )
+            assert cancel["x"] + cancel["width"] + 8 == pytest.approx(
+                save["x"], abs=1
+            )
+
+    shared.run(check())
+
+
+@in_each_browser
 def test_edit_task_double_click(browser: str, url: str) -> None:
     """A double-click on Edit opens the box, and presses nothing in it."""
 
