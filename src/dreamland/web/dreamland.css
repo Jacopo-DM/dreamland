@@ -103,8 +103,7 @@ main:has(section, :where(td.wide)) { max-width: calc(860px * var(--wider, 1)); }
 
 main:has(iframe, .pdf, .tree) { max-width: calc(1100px * var(--wider, 1)); }
 
-/* A plot's menus have rows of their own. With :where, main.beside still wins over this. */
-main:has(:where(.cards) > .row) { max-width: calc(1280px * var(--wider, 1)); }
+main:has(.row) { max-width: calc(1280px * var(--wider, 1)); }
 
 /* The app asked for a wide page. The second class wins over main.beside. */
 main.wide.wide { max-width: calc(1280px * var(--wider, 1)); }

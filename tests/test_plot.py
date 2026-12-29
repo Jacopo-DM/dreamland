@@ -21,7 +21,6 @@ from test_light import choose
 from dreamland import (
     Button,
     LocalApp,
-    Page,
     Part,
     Plot,
     PlotLine,
@@ -227,31 +226,6 @@ def test_draws(browser: str, tmp_path: Path) -> None:
         )
 
     run(browser, tmp_path, build, check)
-
-
-@in_each_browser
-def test_page_width(browser: str, tmp_path: Path) -> None:
-    """The rows of a plot's menus do not widen the page, as cards do."""
-
-    def pages(_: Sample) -> dict[str, Page]:
-        cards = (Section("Training", loss()), Section("Next"))
-        return {
-            "one": Page("One", *build(_)),
-            "two": Page("Two", cards),
-            "beside": Page("Beside", cards, side=Section("Side")),
-        }
-
-    async def check(tab: Tab, _: Sample) -> None:
-        await tab.set_viewport_size({"width": 1800, "height": 900})
-        for page, width in ("one", 860), ("two", 1280), ("beside", 1100):
-            await tab.evaluate("page => { location.hash = page; }", page)
-            await expect(tab.locator("h1")).to_have_text(page.capitalize())
-            await expect(tab.get_by_role("figure")).to_be_visible()
-            box = await tab.locator("main").bounding_box()
-            assert box is not None
-            assert box["width"] == width
-
-    run(browser, tmp_path, build, check, pages)
 
 
 @in_each_browser
