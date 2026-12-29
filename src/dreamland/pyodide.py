@@ -7,6 +7,7 @@ from urllib.request import urlopen
 
 from dreamland.model import KnownError
 
+# `pyodide.LICENSE.txt` names this version and that of its Python.
 VERSION = "314.0.8"
 
 # Each file that a page needs, with its SHA-256.

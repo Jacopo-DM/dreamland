@@ -72,6 +72,8 @@ def build(app_file: Path, pyodide: Path | None, folder: Path) -> None:
     if pyodide is None:
         return
     (folder / "pyodide").symlink_to(pyodide, target_is_directory=True)
+    # Pyodide's own files hold neither its licence nor that of its Python.
+    shutil.copy(PACKAGE / "pyodide.LICENSE.txt", folder)
     with zipfile.ZipFile(folder / "python.zip", "w") as archive:
         archive.write(app_file, app_file.name)
         for path in sorted(PACKAGE.rglob("*.py")):

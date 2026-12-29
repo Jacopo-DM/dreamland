@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from dreamland import bundle
+from dreamland import pyodide as pyodide_files
 
 
 def make(tmp_path: Path) -> tuple[Path, Path, Path]:
@@ -54,3 +55,22 @@ def test_licence_texts(tmp_path: Path) -> None:
     assert "Copyright (c) 2022 Leon Sorokin" in scripts
     font = page / "AtkinsonHyperlegibleNext.ttf.LICENSE.txt"
     assert "SIL OPEN FONT LICENSE" in font.read_text(encoding="utf-8").upper()
+
+
+def test_pyodide_licences(tmp_path: Path) -> None:
+    """A page with Pyodide holds its licence, and that of its Python."""
+    app, pyodide, page = make(tmp_path)
+    bundle.build(app, pyodide, page)
+    text = (page / "pyodide.LICENSE.txt").read_text(encoding="utf-8")
+    source = "https://github.com/pyodide/pyodide/tree/"
+    assert f"{source}{pyodide_files.VERSION}\n" in text
+    assert f"{source}{pyodide_files.VERSION}/cpython/patches\n" in text
+    assert "Mozilla Public License Version 2.0" in text
+    assert "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2" in text
+
+
+def test_no_pyodide_licences(tmp_path: Path) -> None:
+    """A page without Pyodide does not say that it holds Pyodide."""
+    app, _, page = make(tmp_path)
+    bundle.build(app, None, page)
+    assert not (page / "pyodide.LICENSE.txt").exists()

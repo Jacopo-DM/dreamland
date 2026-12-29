@@ -463,6 +463,28 @@ license texts into the package, from the `*.LICENSE.txt` files in
 app, because somebody who passes on a built app passes on React, uPlot and the
 font too.
 
+A built app whose Python runs in the page also holds Pyodide, which contains the
+Python interpreter. None of the files that dreamland downloads for Pyodide has
+the text of Pyodide's license or of Python's. So `bundle.py` copies
+`src/dreamland/pyodide.LICENSE.txt` into the folder of such an app's page.
+Pyodide is under the Mozilla Public License 2.0, which asks whoever passes on
+the built files to tell people how to get the source code (section 3.2).
+Whoever passes on a changed Python must keep its license text and copyright line
+with it and add a short summary of the changes (clauses 2 and 3 of its license).
+The first lines of `pyodide.LICENSE.txt` hold the address of the source code and
+that summary, and name the versions of Pyodide and Python. After an update of
+Pyodide, check those lines and both license texts again. A test fails if the
+version of Pyodide in `pyodide.LICENSE.txt` is not `VERSION` in `pyodide.py`.
+
+The dreamland package itself holds `pyodide.LICENSE.txt` but not Pyodide. For
+that reason the file is not in `web/`, where `license-files` would list it as a
+license of the package, and the license line in `pyproject.toml` leaves out the
+licenses of Pyodide and Python.
+
+Pyodide's `pyodide.asm.wasm` also has other libraries built in, such as SQLite,
+zlib, libffi and the C library musl. `pyodide.LICENSE.txt` does not have their
+license texts yet.
+
 ### iPhone app
 
 The iPhone app is a real app, which Xcode builds and installs.
