@@ -7,7 +7,7 @@ import socket
 import stat
 import time
 from collections.abc import Generator, Mapping
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -272,6 +272,27 @@ def test_other_website_files(tmp_path: Path) -> None:
             connection.close()
             policy = headers["Content-Security-Policy"]
             assert policy == "frame-ancestors 'self'"
+        finally:
+            web.shutdown()
+            thread.join()
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "::1"])
+def test_many_connections(address: str, tmp_path: Path) -> None:
+    """Connections that come before the server can take them are kept."""
+    (tmp_path / "index.html").touch()
+    with server.for_files(tmp_path, 0) as web, ExitStack() as stack:
+        port = web.server_port
+        waiting: list[http.client.HTTPConnection] = []
+        for _ in range(20):
+            tab = http.client.HTTPConnection(address, port, timeout=5)
+            stack.callback(tab.close)
+            tab.request("GET", "/", headers={"Host": f"localhost:{port}"})
+            waiting.append(tab)
+        thread = Thread(target=web.serve_forever, args=(POLL,))
+        thread.start()
+        try:
+            assert [tab.getresponse().status for tab in waiting] == [OK] * 20
         finally:
             web.shutdown()
             thread.join()

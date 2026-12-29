@@ -29,6 +29,10 @@ ADDRESS = "127.0.0.1"
 ADDRESS_6 = "::1"
 # How many free ports to try, as one may be free only at the first address.
 TRIES = 10
+# How many connections may wait until the server takes them. macOS resets
+# one that comes when the queue is full, and the page then lacks a file.
+# Python's default is 5, and a page asks for more at once.
+QUEUE = 128
 # How often, in seconds, a live stream checks that its tab is still there.
 BEAT = 1.0
 # Where the files of an app are.
@@ -162,6 +166,7 @@ class _AppHandler(_FileHandler):
 class _Server6(ThreadingMixIn, HTTPServer):
     address_family = AF_INET6
     daemon_threads = True
+    request_queue_size = QUEUE
 
 
 class _Server(ThreadingHTTPServer):
@@ -169,6 +174,8 @@ class _Server(ThreadingHTTPServer):
 
     At an address left free, another program could pose as the app.
     """
+
+    request_queue_size = QUEUE
 
     def __init__(self, port: int, handler: _Handler) -> None:
         # First, because the base class closes the server if it fails.
