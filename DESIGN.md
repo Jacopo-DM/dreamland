@@ -409,6 +409,14 @@ Do not run the tests twice at once in the same folder. Both runs write the cover
 
 `tests/test_package.py` installs the built wheel with `uv --offline`, so it fails with "pydantic-core==2.50.5 needs to be downloaded from a registry" when uv's cache knows a newer pydantic than it holds files for, as on 2026-12-09. The code is not at fault. `uv add <the wheel>` once without `--offline`, in a folder in `/tmp`, fills the cache. To avoid the download, set `UV_PYTHON=3.13`, which works only if the cache holds the missing version for Python 3.13.
 
+### Task Numbers in Commit Titles
+
+A commit title may end with the number of a task in `PLAN.md`, as in "(G0T8)". `PLAN.md` is in a private repository, so on 2026-12-26 nothing noticed that 61ea56a, the repair of a painting test, was pushed with the number of another task. `tools/task_numbers.py` now looks before each push, as a pre-commit hook. It stops a number that `PLAN.md` does not know, and a title that shares no word with the text of its task. A clone without `PLAN.md` skips the check.
+
+The second rule is a guess. On 2026-12-29 we tried it on the 211 numbers in the titles so far, each with the plan as it was at the time of the commit. It stopped the wrong title and 6 of the 210 others. When every title was paired with every other task, it caught 64% of the wrong pairs. For the rest, the check prints the name of each task beside the title. Words of the commit's body did not help: with two shared words asked for, the rule let 61ea56a through. The order of the dates did not help either, because 47 commits are older than the task that they name.
+
+When the check stops a right number, `SKIP=task-numbers` before `git push` leaves out this one hook. A closed task has only its number in `PLAN.md`, so the check reads its last text from the git history of that file. pre-commit looks at one branch per push, so a push of two branches at once checks only the first with new commits.
+
 ### Helpers for an app's tests
 
 The module `dreamland.testing` is for the tests that the author of a `LocalApp` writes for their own app. It has two functions. `serving(app)` serves the app on a free port until the `with` block ends, and the value after `as` is the address that the test's browser opens. `start(app)` starts the work that the app gave to its methods `in_background` and `every`, with no browser and no web server, and returns a queue with the text of each error of that work. Nothing stops the rounds of `every`, so a test gives it a long wait after the rounds that it checks.
