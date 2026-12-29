@@ -1462,11 +1462,14 @@ async def press_again(tab: Tab) -> None:
 
 async def hold(tab: Tab, app: Sample, *heard: str) -> None:
     """Let the next press not be quick, and check what the app heard."""
-    # A press that should do nothing gets the time to do something.
-    await tab.wait_for_timeout(HOLD)
+    # A press that should do nothing gets the time to do something. This first
+    # wait is in the loop, because a quick app never needs a second one, and
+    # the coverage would then miss the body of the loop.
+    wait = HOLD
     async with asyncio.timeout(20):
-        while len(app.heard) < len(heard):
-            await tab.wait_for_timeout(MOMENT)
+        while wait == HOLD or len(app.heard) < len(heard):
+            await tab.wait_for_timeout(wait)
+            wait = MOMENT
     assert app.heard == [*heard]
     await tab.evaluate("time => later(time)", HOLD)
 
