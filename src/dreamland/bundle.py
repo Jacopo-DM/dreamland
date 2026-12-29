@@ -40,7 +40,14 @@ def build(app_file: Path, pyodide: Path | None, folder: Path) -> None:
     folder : Path
         An empty folder for the page.
     """
-    for name in ("dreamland.js", "dreamland.css", FONT, f"{FONT}.LICENSE.txt"):
+    for name in (
+        "dreamland.js",
+        # Of React and uPlot, whose licence asks that every copy has its text.
+        "dreamland.js.LICENSE.txt",
+        "dreamland.css",
+        FONT,
+        f"{FONT}.LICENSE.txt",
+    ):
         shutil.copy(PACKAGE / "web" / name, folder)
     theme = Theme()
     own_files = app_file.with_suffix("")

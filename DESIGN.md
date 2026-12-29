@@ -450,8 +450,12 @@ package of that name. On 2026-12-07 PyPI had no package named dreamland.
 dreamland's own code is under Apache 2.0, which element_51 also has. The license
 line in `pyproject.toml` also names the licenses of what the package bundles:
 OFL-1.1 for the font, and MIT for React, React DOM, Scheduler and uPlot, which
-are in `dreamland.js`. `license-files` puts their texts into the package, from
-the `*.LICENSE.txt` files in `src/dreamland/web/`.
+are in `dreamland.js`. `dreamland.css` also has a few rules of uPlot's own CSS,
+below the comment "A plot. uPlot draws on canvases". `license-files` puts the
+license texts into the package, from the `*.LICENSE.txt` files in
+`src/dreamland/web/`. `bundle.py` copies the same files next to the page of each
+app, because somebody who passes on a built app passes on React, uPlot and the
+font too.
 
 ### iPhone app
 

@@ -43,3 +43,14 @@ def test_plain_file_is_not_a_folder(tmp_path: Path) -> None:
     (app.parent / "graph").touch()
     bundle.build(app, pyodide, page)
     assert not (page / "files").exists()
+
+
+def test_licence_texts(tmp_path: Path) -> None:
+    """The page holds the licence texts of the code and font in it."""
+    app, pyodide, page = make(tmp_path)
+    bundle.build(app, pyodide, page)
+    scripts = (page / "dreamland.js.LICENSE.txt").read_text(encoding="utf-8")
+    assert "Copyright (c) Meta Platforms, Inc." in scripts
+    assert "Copyright (c) 2022 Leon Sorokin" in scripts
+    font = page / "AtkinsonHyperlegibleNext.ttf.LICENSE.txt"
+    assert "SIL OPEN FONT LICENSE" in font.read_text(encoding="utf-8").upper()
