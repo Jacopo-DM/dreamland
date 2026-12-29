@@ -46,7 +46,7 @@ EXAMPLE = Path(__file__).parents[1] / "examples" / "downloads.py"
 # What the spec allows, in milliseconds.
 LIVE = 1000
 SCROLL = 1000
-# A press that is shorter than the second for which it holds a change back.
+# A press shorter than the second for which the page holds a change back.
 HELD = 900
 
 
