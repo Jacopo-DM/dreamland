@@ -817,7 +817,8 @@ def test_contrast_borders(look: str, browser: str, tmp_path: Path) -> None:
             await expect(tab.get_by_label(name, exact=True)).to_have_css(
                 "border-color", grey
             )
-        # Not in the card to read, where the light looks reach only 2.7.
+        # Not in the card to read, where the light looks stay below 3, as they
+        # do in a panel and a number card. DESIGN.md has the values.
         found = {
             name: await measure_border(tab, tab.get_by_label(name, exact=True))
             for name in names
