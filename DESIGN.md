@@ -407,7 +407,9 @@ Before 2026-12-08, the tests took 10 to 14 minutes in one process, because most 
 
 Do not run the tests twice at once in the same folder. Both runs write the coverage file `.coverage` there, and delete each other's. Then every test passes, but one run ends with `sqlite3.OperationalError: no such table: meta`, or reports less than 100% coverage, as on 2026-12-09. If another run may start, give yours its own file: `COVERAGE_FILE=/tmp/mine.coverage uv run pytest -n 4`.
 
-`tests/test_package.py` and `tests/test_install.py` install dreamland in new uv projects without a connection. uv then takes the newest release that its cache knows of, even if the cache does not hold that release's file, and fails with "Failed to download `annotated-types==0.9.0`", as on 2026-12-09 and 2026-12-29. So `tests/locked.py` holds these projects to the versions of `uv.lock`, whose files `uv sync` has put in the cache. `uv_build`, which builds the package, is not in `uv.lock`, so a cache that knows of a newer `uv_build` without its file can still make these tests fail. Then `uv build --out-dir /tmp/built` with a connection, in this repo, downloads the file.
+`tests/test_package.py` and `tests/test_install.py` install dreamland in new uv projects without a connection. Left alone, uv takes the newest release that its cache knows of, even if the cache does not hold that release's file, and then the install fails. On 2026-12-09 this happened with pydantic-core, and on 2026-12-29 with annotated-types ("Failed to download `annotated-types==0.9.0`"). So `tests/locked.py` holds these projects to the versions of `uv.lock`.
+
+The tests can still fail when the cache lacks one of those versions, or the registry's list of releases, as on a new machine. The step "Put in uv's cache what the tests of installing an app need offline" in `.github/workflows/ci.yml` has the commands that fill the cache. `uv_build`, which builds the package, is not in `uv.lock`. If the cache knows of a newer `uv_build` but lacks its file, run `uv build --out-dir /tmp/built` once in this repo with a connection, which downloads the file.
 
 ### Test Files That Are Not in Git
 

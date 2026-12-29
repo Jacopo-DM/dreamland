@@ -33,7 +33,8 @@ def settings() -> str:
         ],
         cwd=ROOT,
         check=True,
-        capture_output=True,
+        # uv's errors go on to pytest, which shows them.
+        stdout=subprocess.PIPE,
         text=True,
     )
     # TOML writes a list of strings as JSON does.
