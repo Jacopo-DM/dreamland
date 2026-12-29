@@ -125,7 +125,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
   `test_work.py` covers a button whose function still runs, and `test_shapes.py` covers `shapes.py`.
   `test_testing.py` covers `testing.py`, which the browser tests also use, through `serve_app` in `browsers.py`.
   `test_task_numbers.py` runs `tools/task_numbers.py` in temporary repositories.
-  `stray_tests.py` writes the warning about test files that are not in git, which `conftest.py` shows in each run, and `test_stray_tests.py` covers it.
+  `stray_tests.py` finds the test files that are not in git, and `conftest.py` prints a warning that names them. `test_stray_tests.py` covers both.
   `test_package.py` builds the package, installs it in a new uv project in a temporary folder, and starts an app there.
 - `tools/`: scripts that check notebooks and images, `tools/measure.py`, which measures the size of the files, their imports and the copied code, `tools/styles.py`, which counts the raw values in the styles, `tools/task_numbers.py`, which checks the task numbers in commit titles before a push, `tools/screens/`, which takes pictures of the screens, and `tools/simulator/`, which tests the to-do app in the iPhone simulator.
 - `tools/screens/capture.py`: takes a picture of each screen in each state, in the 3 looks and at 4 widths, and counts accessibility mistakes, faint texts and layout shift. Its list `SCREENS` names the example app that draws each screen and what is pressed before the picture. `tools/screens/states.py` is an app with the parts in every state, with odd names, numbers and pictures. `downloads.py`, `experiment.py` and `film.py` have no picture, because they change by themselves.

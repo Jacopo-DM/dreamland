@@ -5,6 +5,7 @@ from subprocess import run  # ruff: ignore[suspicious-subprocess-import]
 
 # The names that pytest collects.
 TESTS = (":(glob)tests/**/test_*.py", ":(glob)tests/**/*_test.py")
+UNCHECKED = "\nWarning: nobody checked for forgotten tests: "
 
 
 def stray_tests(folder: Path) -> str:
@@ -25,17 +26,20 @@ def stray_tests(folder: Path) -> str:
     """
     # Without --exclude-standard, git also names the files that it ignores,
     # which pytest runs too.
-    git = run(  # ruff: ignore[subprocess-without-shell-equals-true]
-        ["git", "ls-files", "--others", "-z", "--", *TESTS],  # ruff: ignore[start-process-with-partial-path]
-        cwd=folder,
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    # The tests also run without git or a repository, so neither stops them.
+    try:
+        git = run(  # ruff: ignore[subprocess-without-shell-equals-true]
+            ["git", "ls-files", "--others", "-z", "--", *TESTS],  # ruff: ignore[start-process-with-partial-path]
+            cwd=folder,
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+            errors="backslashreplace",
+        )
+    except FileNotFoundError as error:
+        return f"{UNCHECKED}{error}\n"
     if git.returncode:
-        # The tests also run from a copy without git, so this stops nothing.
-        reason = git.stderr.strip()
-        return f"\nWarning: nobody checked for forgotten tests: {reason}\n"
+        return f"{UNCHECKED}{git.stderr.strip()}\n"
     names = [name for name in git.stdout.split("\0") if name]
     if not names:
         return ""

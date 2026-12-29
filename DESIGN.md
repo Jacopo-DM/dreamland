@@ -411,7 +411,9 @@ Do not run the tests twice at once in the same folder. Both runs write the cover
 
 ### Test Files That Are Not in Git
 
-pytest runs each test file in `tests/`, also one that somebody wrote to try something and forgot. On 2026-12-28 such a file, a copy of `tests/test_look.py` that was made to fail, lay in the folder for more than two hours, and very likely caused 3 failures in a run for other work. So `tests/conftest.py` now makes each run warn about the test files that git does not know, also those that `.gitignore` hides. The user chose a warning that changes no result. A check that fails would also stop a run while somebody writes a new test. `git add` is enough to end the warning. It stands after the progress of the tests and above the failures, so that it is still there when a program shows only the first lines of the output. Helpers in `tests/` that are not in git give no warning, because pytest does not run them. If git cannot answer, as in a copy without a repository, the run says so and goes on.
+pytest runs each test file in `tests/`, also one that somebody wrote to try something and then forgot. On 2026-12-28 a forgotten copy of `tests/test_look.py`, changed so that its tests fail, lay in the folder for more than two hours. It very likely caused the 3 failures that somebody saw there while working on another change. So when `tests/` holds test files that git does not know, `tests/conftest.py` now makes the run print a warning with their names, also of those that `.gitignore` hides. The user chose a warning that leaves the result of the run as it is. Otherwise each run would fail while somebody writes a new test.
+
+The warning ends once the file is deleted or added with `git add`. It stands above the failures, because a program that shows only the first lines of a long output would cut it off at the end. Other files in `tests/` give no warning, such as a helper or a `conftest.py`. If git is not installed, or the folder is not a git repository, the run says so and goes on.
 
 ### Task Numbers in Commit Titles
 
