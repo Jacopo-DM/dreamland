@@ -33,11 +33,12 @@ RANGE = re.compile(r"(G\d+T)(\d+)(?:\s+to\s+\1(\d+))?")
 COMMON = set(
     re.findall(
         r"\w+",
-        "add after all also and any are been before but can check does done"
-        " each file first fix for from has have into its keep line make more"
-        " new not note now one only other out priority risk same say set show"
-        " so status task test than that the them then they this two use user"
-        " wait was when which while who why will with",
+        "add after all also and any are been before but can check checks"
+        " does done each file files first fix for from has have into its"
+        " keep line lines make makes more new not note now one only other"
+        " out priority risk same say set show so status task tasks test"
+        " tests than that the them then they this two use user uses wait was"
+        " when which while who why will with",
     )
 )
 
@@ -59,9 +60,8 @@ def git(folder: Path, *command: str) -> str:
 
 def words(text: str) -> set[str]:
     # Find the words that can tell two tasks apart, without their endings.
-    found = re.findall(r"[a-z]{3,}", text.lower())
-    short = {re.sub(r"(?<=...)(?:ing|ed|es|s)$", "", word) for word in found}
-    return short - COMMON
+    found = set(re.findall(r"[a-z]{3,}", text.lower())) - COMMON
+    return {re.sub(r"(?<=...)(?:ing|ed|es|e|s)$", "", w) for w in found}
 
 
 def closed(plan: str) -> set[str]:

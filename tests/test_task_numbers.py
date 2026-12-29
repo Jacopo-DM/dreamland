@@ -23,8 +23,10 @@ PLAN = """# Plan
 - G0T7 keep long names inside their cards
   - status: approved
   - check: `pytest tests/test_long_text.py`
+  - note: the size is wrong
 - G0T8 paint with the new brush
   - status: approved
+  - note: this does not make a file or lines
 """
 OLD = """# Plan
 
@@ -96,6 +98,8 @@ def check(folder: Path, start: str = "", end: str = "") -> tuple[int, str]:
         ("cut a long name (G0T9)", True, "G0T9: PLAN.md has no such task"),
         ("sort by length (G0T2)", False, "G0T2: sort the videos by length"),
         ("cut a long name (G0T2)", True, "no word with the task: sort"),
+        ("does this make lines (G0T8)", True, "no word with the task: paint"),
+        ("sizes (G0T7)", False, "keep long names"),
         ("draw a map (G0T4)", False, "G0T4: (PLAN.md has only its number"),
     ],
 )
