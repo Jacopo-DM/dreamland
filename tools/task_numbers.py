@@ -33,12 +33,13 @@ RANGE = re.compile(r"(G\d+T)(\d+)(?:\s+to\s+\1(\d+))?")
 COMMON = set(
     re.findall(
         r"\w+",
-        "add after all also and any are been before but can check checks"
-        " does done each file files first fix for from has have into its"
-        " keep line lines make makes more new not note now one only other"
-        " out priority risk same say set show so status task tasks test"
-        " tests than that the them then they this two use user uses wait was"
-        " when which while who why will with",
+        "about add after all also and any approved are been before but can"
+        " check checks cost does done each file files first fix for from"
+        " guess has have hour hours into its keep line lines make makes more"
+        " new not note now one only other out priority proposed risk same"
+        " say set show so status task tasks test tests than that the them"
+        " then they this two use user uses wait was when which while who why"
+        " will with",
     )
 )
 
@@ -61,7 +62,8 @@ def git(folder: Path, *command: str) -> str:
 def words(text: str) -> set[str]:
     # Find the words that can tell two tasks apart, without their endings.
     found = set(re.findall(r"[a-z]{3,}", text.lower())) - COMMON
-    return {re.sub(r"(?<=...)(?:ing|ed|es|e|s)$", "", w) for w in found}
+    short = {re.sub(r"(?<=...)(?:ing|ed|es|e|s)$", "", w) for w in found}
+    return short - COMMON
 
 
 def closed(plan: str) -> set[str]:
@@ -117,7 +119,8 @@ def judge(title: str, about: str | None) -> tuple[bool, str]:
     name = about.partition("\n")[0]
     if not name:
         return True, "(PLAN.md has only its number, and git not its text)"
-    if words(title) & words(about):
+    # A title of common words only, such as "add more tests", tells nothing.
+    if not (said := words(title)) or said & words(about):
         return True, name
     return False, f"the title shares no word with the task: {name}"
 

@@ -25,7 +25,8 @@ PLAN = """# Plan
   - check: `pytest tests/test_long_text.py`
   - note: the size is wrong
 - G0T8 paint with the new brush
-  - status: approved
+  - status: approved, waiting
+  - cost: about 2 hours, a guess
   - note: this does not make a file or lines
 """
 OLD = """# Plan
@@ -98,7 +99,13 @@ def check(folder: Path, start: str = "", end: str = "") -> tuple[int, str]:
         ("cut a long name (G0T9)", True, "G0T9: PLAN.md has no such task"),
         ("sort by length (G0T2)", False, "G0T2: sort the videos by length"),
         ("cut a long name (G0T2)", True, "no word with the task: sort"),
-        ("does this make lines (G0T8)", True, "no word with the task: paint"),
+        ("this map makes lines (G0T8)", True, "no word with the task: paint"),
+        (
+            "say more about map waits (G0T8)",
+            True,
+            "no word with the task: paint",
+        ),
+        ("add more tests (G0T8)", False, "G0T8: paint with the new brush"),
         ("sizes (G0T7)", False, "keep long names"),
         ("draw a map (G0T4)", False, "G0T4: (PLAN.md has only its number"),
     ],
