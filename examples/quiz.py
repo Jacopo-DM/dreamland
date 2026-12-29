@@ -76,7 +76,11 @@ class Quiz(LocalApp):
                     *self.feedback(question),
                 ),
                 Section(
-                    question.file, self.code(question), kind="read", wide=True
+                    question.file,
+                    self.code(question),
+                    kind="read",
+                    wide=True,
+                    as_typed=True,
                 ),
             ),
         )

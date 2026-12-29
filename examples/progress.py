@@ -150,6 +150,7 @@ class Folder(Facts):
             Text(f"last chat {self.last} · {chats}", kind="quiet"),
             *self.rows(),
             kind="read",
+            as_typed=True,
         )
 
     def rows(self) -> Iterator[Row]:
