@@ -180,7 +180,7 @@ button.remove:active { color: var(--text); }
 :focus-visible { outline: 2px solid var(--jewel-bright); outline-offset: 2px; }
 
 input:not([type=checkbox], [type=radio], [type=range]), textarea {
-    flex: 1; min-width: 0; min-height: var(--control); padding: var(--space-2) var(--space-3); border: 1px solid var(--edge);
+    flex: 1; min-width: 0; min-height: var(--control); padding: var(--space-2) var(--space-3); border: 1px solid var(--line);
     border-radius: var(--corner); background: var(--hollow); box-shadow: var(--sunk); font-size: var(--control-text);
 }
 

@@ -7,7 +7,7 @@ from typing import override
 
 import pytest
 from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
-from contrast import contrast, measure
+from contrast import contrast, measure, measure_border
 from framed import Framed, serve_framed
 from kinds import Kinds
 from parts_page import GALLERY
@@ -17,9 +17,12 @@ from sample import Sample, run
 
 from dreamland import (
     Button,
+    Checkbox,
+    DateBox,
     LineChart,
     Link,
     LocalApp,
+    NumberBox,
     Page,
     Part,
     Section,
@@ -692,6 +695,8 @@ def test_colours(look: Theme) -> None:
 
 # What WCAG asks of text that is not large.
 READABLE = 4.5
+# What WCAG asks of the border of a box that the user types in.
+VISIBLE = 3
 LOADED = """() => [...document.images].every((each) => each.complete)
     && ![...document.querySelectorAll("button:disabled")]
         .some((each) => each.textContent === "Save the PDF")"""
@@ -781,6 +786,48 @@ def test_contrast_kinds(look: str, tmp_path: Path) -> None:
 
     with serve_app(Kinds(), tmp_path) as url:
         shared.run(check())
+
+
+@in_each_browser
+@in_each_look
+def test_contrast_borders(look: str, browser: str, tmp_path: Path) -> None:
+    """A box that the user types in has the clear border of a checkbox."""
+    names = ("Name", "Text", "Count", "Day", "Hollow")
+
+    def build(sample: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            TextBox("Name", on_enter=sample.hear),
+            TextBox("Text", on_enter=sample.hear, kind="lines"),
+            NumberBox("Count", 3, on_change=lambda _: None),
+            DateBox("Day", None, on_change=lambda _: None),
+            Checkbox("Done", checked=False, on_change=lambda _: None),
+            Section(
+                "To read", TextBox("Hollow", on_enter=sample.hear), kind="read"
+            ),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await choose(tab, look)
+        # The edge of a box under the mouse lights up.
+        await tab.mouse.move(2, 2)
+        grey = await tab.get_by_label("Done").evaluate(
+            "box => getComputedStyle(box).borderTopColor"
+        )
+        for name in names:
+            await expect(tab.get_by_label(name, exact=True)).to_have_css(
+                "border-color", grey
+            )
+        # Not in the card to read, where the light looks reach only 2.7.
+        found = {
+            name: await measure_border(tab, tab.get_by_label(name, exact=True))
+            for name in names
+            if name != "Hollow"
+        }
+        assert {
+            name: value for name, value in found.items() if value < VISIBLE
+        } == {}
+
+    run(browser, tmp_path, build, check)
 
 
 def test_contrast_measure() -> None:

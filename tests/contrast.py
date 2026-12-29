@@ -13,6 +13,7 @@ from math import ceil
 from pathlib import Path
 
 from PIL import Image
+from playwright.async_api import Locator
 from playwright.async_api import Page as Tab
 from pydantic import TypeAdapter
 
@@ -83,6 +84,35 @@ async def measure(tab: Tab, place: str = "body") -> dict[str, float]:
         )
         result[found.text] = min(worst, result.get(found.text, worst))
     return result
+
+
+async def measure_border(tab: Tab, part: Locator) -> float:
+    # The lowest contrast of a part's border with what is on either side of it,
+    # in the middle of each edge.
+    await part.scroll_into_view_if_needed()
+    box = await part.bounding_box()
+    assert box is not None
+    left, top = round(box["x"]), round(box["y"])
+    right = round(box["x"] + box["width"]) - 1
+    bottom = round(box["y"] + box["height"]) - 1
+    middle, centre = (left + right) // 2, (top + bottom) // 2
+    picture = await _look(tab)
+
+    def look(x: int, y: int) -> Colour:
+        ((red, green, blue),) = _pixels(picture.crop((x, y, x + 1, y + 1)))
+        return red, green, blue
+
+    return min(
+        contrast(look(x, y), look(x + across * step, y + down * step))
+        for x, y, across, down in (
+            (left, centre, 1, 0),
+            (right, centre, -1, 0),
+            (middle, top, 0, 1),
+            (middle, bottom, 0, -1),
+        )
+        # Outside, and inside next to the shadow at the edge.
+        for step in (-2, 8)
+    )
 
 
 async def _look(tab: Tab) -> Image.Image:
