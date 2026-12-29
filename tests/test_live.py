@@ -22,6 +22,7 @@ from browsers import (
     press_copy,
     serve_app,
     shared,
+    stop_clock,
 )
 from playwright.async_api import Page as Tab
 from playwright.async_api import expect
@@ -45,6 +46,8 @@ EXAMPLE = Path(__file__).parents[1] / "examples" / "downloads.py"
 # What the spec allows, in milliseconds.
 LIVE = 1000
 SCROLL = 1000
+# A press that is shorter than the second for which it holds a change back.
+HELD = 900
 
 
 class Words(LocalApp):
@@ -121,12 +124,18 @@ def test_press(browser: str, tmp_path: Path, *, typed: bool) -> None:
                 # The press leaves the box, which sends its text.
                 await tab.get_by_role("textbox").fill("one")
             await tab.get_by_role("button", name="Press").hover()
+            # Without this, a busy computer can hold the button for longer than
+            # the second for which the page waits.
+            await stop_clock(tab)
             await tab.mouse.down()
             if not typed:
                 with app.change():
                     app.words.append("one")
+            await tab.clock.run_for(HELD)
+            # The change gets the time to come, which the page must not show.
             await asyncio.sleep(0.5)
             await tab.mouse.up()
+            await tab.clock.resume()
             forget = tab.get_by_role("button", name="Forget one")
             await expect(forget).to_be_visible()
             # An answer to this click comes after that to the press.

@@ -8,7 +8,7 @@ from pathlib import Path
 from threading import Event
 
 import pytest
-from browsers import in_each_browser, open_tab, serve_app, shared
+from browsers import in_each_browser, open_tab, serve_app, shared, stop_clock
 from playwright.async_api import Page as Tab
 from playwright.async_api import ViewportSize, expect
 from pydantic import ValidationError
@@ -239,16 +239,6 @@ def test_controls(browser: str, tmp_path: Path) -> None:
         ]
 
     run(browser, tmp_path, build, check)
-
-
-async def stop_clock(tab: Tab) -> None:
-    """Stop the page's clock, so that only `run_for` moves it.
-
-    A number box waits 300 ms after an arrow was let go before it gives the app
-    its number. A busy computer can take longer than that between two presses.
-    """
-    await tab.clock.install(time=0)
-    await tab.clock.pause_at(60)
 
 
 @in_each_browser

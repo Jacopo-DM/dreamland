@@ -106,6 +106,17 @@ async def blank_page(name: str) -> AsyncGenerator[Page]:
         yield await context.new_page()
 
 
+async def stop_clock(tab: Page) -> None:
+    """Stop the page's clock, so that only `run_for` moves it.
+
+    A number box waits 300 ms after an arrow was let go before it gives the app
+    its number, and a held mouse button keeps a new page back for a second. A
+    busy computer can take longer than that between two actions of a test.
+    """
+    await tab.clock.install(time=0)
+    await tab.clock.pause_at(60)
+
+
 async def press_copy(button: Locator) -> str:
     """Press a Copy button and return the text that it copies.
 
