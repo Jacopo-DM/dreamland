@@ -423,6 +423,10 @@ pytest runs each test file in `tests/`, also one that somebody wrote to try some
 
 The warning ends once the file is deleted or added with `git add`. It stands above the failures, because a program that shows only the first lines of a long output would cut it off at the end. Other files in `tests/` give no warning, such as a helper or a `conftest.py`. If git is not installed, or the folder is not a git repository, the run says so and goes on.
 
+Coverage stops before pytest writes its summary, so code in the hook `pytest_terminal_summary` in `tests/conftest.py` never counts in a run. `test_summary` in `tests/test_stray_tests.py` calls the hook itself for that reason. Without it, the first full run on the Mac passed all tests and still ended at 99.98%.
+
+`git ls-files` also names test files in folders that pytest never enters (its `norecursedirs`, such as `build` or a hidden folder), so an untracked `tests/build/test_x.py` would give a warning although it never runs. `tests/` has no such folder with tests, so we left it as it is.
+
 ### Task Numbers in Commit Titles
 
 A commit title may end with the number of a task in `PLAN.md`, as in "(G0T8)". `PLAN.md` is in a private repository, so on 2026-12-26 nothing noticed that 61ea56a, the repair of a painting test, was pushed with the number of another task. `tools/task_numbers.py` now looks before each push, as a pre-commit hook. It stops a number that `PLAN.md` does not know, and a title that shares no word with the text of its task. A clone without `PLAN.md` skips the check, but a link to a missing `PLAN.md` stops the push. A title of common words only, such as "add more tests", goes through, because it says nothing about its task.
