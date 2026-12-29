@@ -302,7 +302,7 @@ if __name__ == "__main__":
 
 ## License
 
-[Apache 2.0][license-url]
+dreamland's own code is under [Apache 2.0][license-url]. The package also contains the font Atkinson Hyperlegible Next, under the SIL Open Font License 1.1, and React and uPlot, under the MIT License. Their license texts are in the package.
 
 [ci-shield]: https://img.shields.io/github/actions/workflow/status/Jacopo-DM/dreamland/ci.yml?label=CI
 [ci-url]: https://github.com/Jacopo-DM/dreamland/actions/workflows/ci.yml

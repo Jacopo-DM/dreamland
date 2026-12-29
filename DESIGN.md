@@ -439,7 +439,11 @@ package of that name. On 2026-12-07 PyPI had no package named dreamland.
 
 ### License
 
-Apache 2.0, which element_51 also has.
+dreamland's own code is under Apache 2.0, which element_51 also has. The license
+line in `pyproject.toml` also names the licenses of what the package bundles:
+OFL-1.1 for the font, and MIT for React, React DOM, Scheduler and uPlot, which
+are in `dreamland.js`. `license-files` puts their texts into the package, from
+the `*.LICENSE.txt` files in `src/dreamland/web/`.
 
 ### iPhone app
 
