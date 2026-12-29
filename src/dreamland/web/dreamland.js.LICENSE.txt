@@ -25,8 +25,8 @@ SOFTWARE.
 
 
 dreamland.js also contains uPlot 1.6.32, and dreamland.css contains a few rules
-of uPlot's own CSS, below the comment "A plot. uPlot draws on canvases". uPlot
-has this license:
+of uPlot's own CSS, among the rules below the comment "A plot. uPlot draws on
+canvases". uPlot has this license:
 
 The MIT License (MIT)
 
