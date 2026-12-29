@@ -7,8 +7,12 @@ https://github.com/pyodide/pyodide/tree/314.0.8
 
 Pyodide contains Python 3.14.2, which is under the second text below. Pyodide
 changed that Python so that it runs in the browser and works with JavaScript
-objects. The changes are the patch files in
+objects. The changes to its code are the patch files in
 https://github.com/pyodide/pyodide/tree/314.0.8/cpython/patches
+Pyodide also leaves out parts of the standard library, such as tkinter, venv and
+the tests, and has its own versions of the modules webbrowser, ssl and _ssl. The
+lists PYZIP_EXCLUDE_FILES and PYZIP_JS_STUBS name them all, in
+https://github.com/pyodide/pyodide/blob/314.0.8/Makefile.envs
 
 Each file whose name ends in ".whl" is a Python package, and has the text of its
 own license inside it.

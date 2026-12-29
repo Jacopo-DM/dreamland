@@ -65,6 +65,8 @@ def test_pyodide_licences(tmp_path: Path) -> None:
     source = "https://github.com/pyodide/pyodide/tree/"
     assert f"{source}{pyodide_files.VERSION}\n" in text
     assert f"{source}{pyodide_files.VERSION}/cpython/patches\n" in text
+    makefile = f"/blob/{pyodide_files.VERSION}/Makefile.envs\n"
+    assert makefile in text
     assert "Mozilla Public License Version 2.0" in text
     assert "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2" in text
 

@@ -482,8 +482,9 @@ license of the package, and the license line in `pyproject.toml` leaves out the
 licenses of Pyodide and Python.
 
 Pyodide's `pyodide.asm.wasm` also has other libraries built in, such as SQLite,
-zlib, libffi and the C library musl. `pyodide.LICENSE.txt` does not have their
-license texts yet.
+zlib, libffi and the C library musl, and its `pyodide.mjs` has the JavaScript
+library ErrorStackParser. `pyodide.LICENSE.txt` does not have their license
+texts.
 
 ### iPhone app
 
