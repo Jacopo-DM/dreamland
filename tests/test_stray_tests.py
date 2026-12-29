@@ -2,10 +2,12 @@
 
 import os
 import sys
+from io import StringIO
 from pathlib import Path
 from subprocess import run  # ruff: ignore[suspicious-subprocess-import]
 
 import pytest
+from conftest import pytest_terminal_summary
 from stray_tests import stray_tests
 
 pytestmark = pytest.mark.usefixtures("plain_environment")
@@ -84,6 +86,24 @@ def test_no_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     text = stray_tests(tmp_path)
     assert text.startswith("\nWarning: nobody checked for forgotten tests: ")
     assert text.endswith("No such file or directory: 'git'\n")
+
+
+def test_summary(
+    pytestconfig: pytest.Config,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The warning is written before the rest of pytest's summary."""
+    # Coverage stops before pytest's own summary, and does not see the pytest
+    # that test_run starts, so this calls the hook. Without git there is always
+    # a warning.
+    monkeypatch.setenv("PATH", str(tmp_path))
+    output = StringIO()
+    terminal = pytest.TerminalReporter(pytestconfig, output)
+    summary = pytest_terminal_summary(terminal, pytestconfig)
+    next(summary)
+    assert "Warning: nobody checked for forgotten tests: " in output.getvalue()
+    assert not list(summary)
 
 
 @pytest.mark.parametrize("workers", ["0", "1"])
