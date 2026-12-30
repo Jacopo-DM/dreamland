@@ -70,11 +70,24 @@ export function logTicks(low: number, high: number): number[] {
 /** The place of a number's first digit, such as 4 for 12,345 and -1 for 0.5. */
 const place = (value: number) => Math.floor(Math.log10(value));
 
+/** The most digits that a number can have without its rounding fault, such as that of 0.1 + 0.2. */
+const FULL = 15;
+
+/** A number as text. One with 15 zeros or more is short, such as 1E30, because it would push the plot aside. */
+export function short(value: number, most = FULL): string {
+    const extreme = value !== 0 && Math.abs(place(Math.abs(value))) >= FULL;
+    return new Intl.NumberFormat("en", { maximumSignificantDigits: most, notation: extreme ? "scientific" : "standard" }).format(value);
+}
+
+/** The most characters that a number on an axis can have: its whole part, a point and the decimals of a tenth of the axis or less. */
+export function longest(low: number, high: number): number {
+    const whole = Math.max(short(Math.trunc(low)).length, short(Math.trunc(high)).length);
+    // One more, for a step such as 0.25. An axis without a length has only one number.
+    return high > low ? whole + 1 + Math.max(0, 1 - place((high - low) / 10)) : whole;
+}
+
 /** How many digits show a value down to its whole part, or to a thousandth of its axis if that is finer, but at least 4. */
 export function digits(value: number, low: number, high: number): number {
     const step = high > low ? Math.min(1, (high - low) / 1000) : 1;
     return Math.min(FULL, Math.max(4, place(Math.abs(value)) - place(step) + 1));
 }
-
-/** The most digits that a number can have without its rounding fault, such as that of 0.1 + 0.2. */
-export const FULL = 15;

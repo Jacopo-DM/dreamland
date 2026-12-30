@@ -299,7 +299,17 @@ def test_fine_numbers(browser: str, tmp_path: Path) -> None:
 
 
 @in_each_browser
-def test_long_numbers_apart(browser: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [1_700_000_000, 1_700_000_000.25, 1_700_000_001],
+        [10_000.000_001, 10_000.000_003, 10_000.000_005],
+    ],
+    ids=["long", "fine"],
+)
+def test_long_numbers_apart(
+    browser: str, tmp_path: Path, steps: list[float]
+) -> None:
     """Long numbers below the x axis do not run into each other."""
 
     async def check(tab: Tab, _: Sample) -> None:
@@ -310,7 +320,8 @@ def test_long_numbers_apart(browser: str, tmp_path: Path) -> None:
                 holder.innerHTML = svg;
                 document.body.append(holder);
                 const boxes = [...holder.querySelectorAll("text")]
-                    .filter((text) => text.textContent.startsWith("1,700,"))
+                    .filter((text) => text.textContent.startsWith("1") &&
+                        text.textContent.includes(","))
                     .map((text) => text.getBoundingClientRect());
                 return boxes.slice(1).map(
                     (box, at) => box.left - boxes[at].right);
@@ -320,9 +331,30 @@ def test_long_numbers_apart(browser: str, tmp_path: Path) -> None:
         assert gaps
         assert min(gaps) > 0
 
-    steps = [1_700_000_000, 1_700_000_000.25, 1_700_000_001]
     plot = Plot("Loss", steps, [PlotLine("train", [1, 2, 3])])
     run(browser, tmp_path, shown(plot), check)
+
+
+@in_each_browser
+@pytest.mark.parametrize(
+    ("top", "label"), [(1e30, "1E30"), (1e-15, "1E-15")], ids=str
+)
+def test_extreme_numbers(
+    browser: str, tmp_path: Path, top: float, label: str
+) -> None:
+    """Very large and very small numbers leave the line its room."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        figure = tab.get_by_role("figure")
+        whole = await figure.locator(".u-wrap").bounding_box()
+        area = await figure.locator(".u-over").bounding_box()
+        assert whole is not None
+        assert area is not None
+        assert area["width"] > whole["width"] * 0.8
+        assert label in await saved_numbers(tab)
+
+    lines = [PlotLine("train", [0, top])]
+    run(browser, tmp_path, shown(Plot("Loss", [1, 2], lines)), check)
 
 
 @in_each_browser

@@ -699,13 +699,17 @@ How the parts follow the look:
   fall inside the visible range, it has grid lines and numbers at even steps, such as
   2.5, 3 and 3.5, on the page and in the saved figure. The user chose this on
   2026-12-29.
-- A linear axis writes its numbers in full, such as 10,000.5, because uPlot puts its
-  lines at round numbers. Four digits for all made every number of an axis from 10,000
-  to 10,002 the same. A value under the pointer can have any number of digits, so it
-  shows at least four, all digits before the decimal point, and decimals down to a
-  thousandth of the visible range. That is about as fine as a pointer can tell apart.
-  The y axis gets wider for long numbers, which it cut off at the left before, and long
-  numbers on the x axis get more room (2026-12-30).
+- A linear axis of a `Plot` writes its numbers in full, such as 10,000.5, because uPlot
+  puts its lines at round numbers. Rounding every number to four digits, as before,
+  gave each line of an axis from 10,000 to 10,002 the same number. The legend shows the
+  values of the data point nearest to the pointer, and these can have any number of
+  digits. It never rounds the part before the decimal point. It rounds the decimals to
+  four digits in all, or to a thousandth of the visible range if that is finer: on an
+  axis from 10,000 to 10,002, it shows 10,000.123. A number with 15 zeros or more is
+  short, such as 1E30, because a loss that explodes would otherwise leave no room for
+  the line. The y axis is as wide as its longest number needs, where a fixed width used
+  to cut off the start of 10,000, and the numbers of the x axis are as far apart as
+  their length needs (2026-12-30).
 - The glow and the band append two hex digits for the opacity to a colour's six, so
   `plot.tsx` first turns a colour that the look writes in another way, such as
   `oklch()`, into hex.

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { automatic, type Bounds, digits, ends, FULL, isNarrow, isRound, logTicks, misfit, usable } from "./axes";
+import { automatic, type Bounds, digits, ends, isNarrow, isRound, logTicks, longest, misfit, short, usable } from "./axes";
 import { dash, figureSvg, FONT, INK, isPaper, legend, missing, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
@@ -90,10 +90,6 @@ function writeChanges(label: string, changes: Changes) {
     else settings.setItem(changesKey(label), JSON.stringify(changes));
 }
 
-function short(value: number, most: number): string {
-    return new Intl.NumberFormat("en", { maximumSignificantDigits: most }).format(value);
-}
-
 /** A value of an axis as text, as exact as the part of the axis that shows. */
 function reading(drawn: uPlot, axis: "x" | "y", value: number): string {
     const { min, max } = drawn.scales[axis]!;
@@ -121,21 +117,21 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
     const axis = (name: "x" | "y", label: string, space: number, high: number): uPlot.Axis => ({
         stroke: style.text, font, labelFont: font, label: style.paper ? label : undefined, labelSize: style.paper ? style.font * 1.8 : 0,
         grid: { stroke: style.grid, width: 1 }, ticks: { stroke: style.grid, width: 1 },
-        // Long numbers beside each other need more room, here for up to two decimals.
-        space: (_, __, low, high) => style.font * (name === "y" ? space : Math.max(space, 0.6 * (3 + Math.max(...[low, high].map((end) => short(Math.round(end), FULL).length))))),
+        // Long numbers beside each other need more room.
+        space: (_, __, low, high) => style.font * (name === "y" ? space : Math.max(space, 0.6 * (longest(low, high) + 1))),
         // The numbers beside the y axis can be long, such as 1,000.5.
         size: (_, labels: string[] | null) => {
-            const longest = name === "y" && labels !== null ? Math.max(0, ...labels.map((label) => label.length)) : 0;
-            return style.font * Math.max(high, longest * 0.6 + 1.5);
+            const letters = name === "y" && labels !== null ? Math.max(0, ...labels.map((label) => label.length)) : 0;
+            return style.font * Math.max(high, letters * 0.6 + 1.5);
         },
         ...(name === "y" && log ? { splits: (_: uPlot, __: number, low: number, high: number) => logTicks(low, high) } : {}),
         // uPlot's types leave it out, but it gives null for a tick that it wants no label on, such as most of those on a log axis.
         values: (drawn, ticks) => {
             const { min, max } = drawn.scales[name]!;
             // The lines of a linear axis are at round numbers, so each number fits in full.
-            if (name === "x" || shown.scale === "linear") return ticks.map((tick: number | null) => (tick === null ? "" : short(tick, FULL)));
+            if (name === "x" || shown.scale === "linear") return ticks.map((tick: number | null) => (tick === null ? "" : short(tick)));
             // uPlot would label only 1, 2 and 5 times a power of 10, of which a narrow range has too few.
-            if (log && isNarrow(min!, max!)) return logTicks(min!, max!).map((tick) => short(tick, FULL));
+            if (log && isNarrow(min!, max!)) return logTicks(min!, max!).map((tick) => short(tick));
             return ticks.map((tick: number | null) => (tick === null || (log && !isRound(tick)) ? "" : reading(drawn, "y", tick)));
         },
     });
