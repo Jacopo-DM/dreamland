@@ -507,6 +507,10 @@ file that the library is in. These sources show which libraries they are:
   `socket`, or for kqueue. Three modules in `python_stdlib.zip`, `http.cookies`,
   `trace` and `xmlrpc.client`, each have their notice in their own source, so
   `pyodide.LICENSE.txt` does not repeat it.
+- Some C files of Python have a notice that Python's page does not list. Search
+  `Modules/`, `Objects/` and `Python/` of Python's source for "copyright" and
+  "permission". The notices of `unicodeobject.c`, `_localemodule.c` and
+  `getopt.c` must be in every copy, so each has a section.
 - Pyodide's `src/js/vendor/` holds the JavaScript libraries that are copied into
   its code: ErrorStackParser and StackFrame.
 
