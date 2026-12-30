@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { download, Problem } from "./buttons";
 import { content } from "./held";
-import { download, Problem } from "./inputs";
 import { type Pdf, source } from "./types";
 
 interface Shown {

@@ -253,7 +253,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKURLSchemeHandler, WKS
     // iOS may stop the page while the app is in the background.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
-    // The page saves a file: `save` in inputs.tsx. A page in a frame may not, because it may show another website. The PDF viewer's save button does not come here.
+    // The page saves a file: `save` in buttons.tsx. A page in a frame may not, because it may show another website. The PDF viewer's save button does not come here.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard action.shouldPerformDownload else { return .allow }
         return action.sourceFrame.isMainFrame && action.request.url?.scheme == "blob" ? .download : .cancel

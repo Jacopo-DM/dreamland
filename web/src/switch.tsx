@@ -2,7 +2,8 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 
-import { PopupView, useBoxText } from "./inputs";
+import { PopupView } from "./buttons";
+import { useBoxText } from "./inputs";
 import {
     largest, narrowest, readLook, readSize, readSpacing, readWidth, smallest, type Spacing, spacings, subscribeLook, widest, writeLook, writeSize,
     writeSpacing, writeWidth,

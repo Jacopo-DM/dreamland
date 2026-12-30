@@ -2,9 +2,9 @@ import { type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { ErrorView } from "./buttons";
 import { ask, fetchHeld, listen, Stopped } from "./computer";
 import { connect } from "./held";
-import { ErrorView } from "./inputs";
 import { MessagesView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { keepFocus } from "./rows";

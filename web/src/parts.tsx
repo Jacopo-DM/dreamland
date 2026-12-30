@@ -2,6 +2,7 @@
 
 import { type CSSProperties, Fragment, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { ButtonView, CopyButtonView, MenuView, OpenButtonView, OpenPictureButtonView, SaveButtonView } from "./buttons";
 import { CropBoxView } from "./crop";
 import { DateBoxView } from "./date";
 import { PaintBoxView } from "./paint";
@@ -12,12 +13,11 @@ import { AreaChartView, BarChartView, LineChartView, ProgressBarView, ProgressRi
 import { CodeView, MarkView, scrollTo } from "./code";
 import { FieldError, wrong } from "./field";
 import { FrameView } from "./frame";
-import { ChoiceView, CopyButtonView, MenuView, NumberBoxView, OpenButtonView, OpenPictureButtonView, SaveButtonView, SliderView, TextBoxView } from "./inputs";
+import { ChoiceView, NumberBoxView, SliderView, TextBoxView } from "./inputs";
 import { letters, longestWord } from "./letters";
 import { counted } from "./numbers";
 import { useSides } from "./sides";
-import { address, type Button, type Field, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
-import { useWork } from "./work";
+import { address, type Field, ICONS, type Link, type Number_, type Part, type Section, type Send, source, type Table, type Tree, type Twig } from "./types";
 
 function FieldView({ part, send }: { part: Field; send: Send }) {
     const id = useId();
@@ -131,23 +131,6 @@ export function nameOf(part: Part): string {
         default:
             return part.part;
     }
-}
-
-function ButtonView({ part, send }: { part: Button; send: Send }) {
-    const [works, press] = useWork(part.text, () => send(part.on_press));
-    return (
-        <button
-            type="button"
-            className={part.kind}
-            aria-label={part.text}
-            aria-busy={works || undefined}
-            disabled={!part.enabled}
-            data-key={part.key ?? undefined}
-            onClick={press}
-        >
-            {part.kind === "remove" ? "\u00d7" : part.text}
-        </button>
-    );
 }
 
 export function PartView({ part, send }: { part: Part; send: Send }) {

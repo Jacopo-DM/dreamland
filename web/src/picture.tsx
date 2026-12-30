@@ -2,8 +2,8 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
+import { Problem } from "./buttons";
 import { acquire, ready, release } from "./held";
-import { Problem } from "./inputs";
 import { type Picture, source } from "./types";
 
 export function PictureView({ part: { label, file, kind, place } }: { part: Picture }) {

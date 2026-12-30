@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
 import { automatic, type Bounds, digits, ends, isNarrow, isRound, logTicks, longest, misfit, short, usable } from "./axes";
+import { PopupView, Problem } from "./buttons";
 import { dash, figureSvg, FONT, INK, isPaper, legend, missing, PAPER, type Paper, points, PRINTED } from "./figure";
-import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
 import { readLook, readSize, settings, subscribeLook } from "./store";
 import { type Plot, type PlotLine, type Scale } from "./types";

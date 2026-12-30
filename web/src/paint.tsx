@@ -2,8 +2,8 @@
 
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { Problem } from "./buttons";
 import { content } from "./held";
-import { Problem } from "./inputs";
 import { PictureView } from "./picture";
 import type { PaintBox, Send } from "./types";
 

@@ -2,8 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { Problem } from "./buttons";
 import { useFieldError } from "./field";
-import { Problem, useBoxText } from "./inputs";
+import { useBoxText } from "./inputs";
 import { type DateBox, type Send } from "./types";
 
 const NAME = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });

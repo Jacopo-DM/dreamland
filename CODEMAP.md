@@ -9,11 +9,11 @@ computer, and the page sends it what the user does.
 
 | Module | Public interface | Uses | Lines |
 | --- | --- | --- | --- |
-| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `parts`, and for these two `start` and `server` | 166 |
+| `__init__.py` | all that an app imports. It loads `serve` and `PortError` only when they are used, because an `App` runs inside the page, where no server can start | `app`, `formats`, `parts`, and for these two `start` and `server` | 170 |
 | `formats.py` | `clock(time, now)`, `duration(seconds)` and `plural(count, noun, many)`, the texts of a time, a length of time and a count, the same in every app | nothing | 76 |
 | `model.py` | `Model`, the base of dreamland's records, which nobody changes, and `KnownError`, the base of the errors that the command shows as one line | | 13 |
 | `shapes.py` | `read_size(file)`, the width and height of a PNG, JPEG, GIF or WebP picture, from the first bytes of its file, or None | nothing | 121 |
-| `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Drawing`, which keeps the functions that a page can call and the bytes that its JSON leaves out. The table below has its files | `model`, `shapes` | 2289 |
+| `parts/` | the parts on screen, such as `Page`, `TextBox` and `Frame` (an HTML page of the app, which exchanges texts with the app), their base `Part`, and `Drawing`, which keeps the functions that a page can call and the bytes that its JSON leaves out. The table below has its files | `model`, `shapes` | 2333 |
 | `app.py` | `Record`, one thing that an app keeps, `UserError`, which an app raises to show the user an error, and `App`, whose fields are the app's data and whose `page()` describes the page and `pages()` its other pages, and `LocalApp`, an `App` whose Python runs on the computer, with `change()`, `in_background()`, `every()` and `redraw()` for work that changes the page by itself, `end_program()`, which ends the program that serves it, and `is_open`, which says whether a tab shows the app, and `describe(error)`, the text of an error in an app's code. For dreamland itself it has `host_of(app)`, which gives the `Host` of a `LocalApp`: its lock, its open tabs and its background work | `parts` | 420 |
 | `session.py` | `find(module_name)`, which finds the app in a module, `read(app, saved)`, which makes it with its saved data, `start(module_name, saved)`, which starts it, and `Session`, what the web page calls: it sends an `Event`, with the bytes of a picked file, gets a `Reply`, and asks with `held(key)` for the bytes of a page | `app`, `model`, `parts` | 269 |
 | `pyodide.py` | `fetch(folder)`, which downloads Pyodide, and `VERSION` | `model` | 84 |
@@ -39,13 +39,13 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 | File in `parts/` | Holds | Uses | Lines |
 | --- | --- | --- | --- |
 | `__init__.py` | the list of all that other modules use | the others | 137 |
-| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key`, `File`, `OwnFile` (a file that is not on another website) and `Content` (the bytes of a file), `Drawing`, `Held` and `Call` (what a part calls, with the app's own function), and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None, and `Measured`, a picture of which the JSON holds the size | `model`, `shapes` | 309 |
+| `base.py` | `Part`, the types of the fields that call the app, such as `OnPress`, the types `Key`, `File`, `OwnFile` (a file that is not on another website) and `Content` (the bytes of a file), `Drawing`, `Held` and `Call` (what a part calls, with the app's own function), and `Row`, the type of one row of a page, and `Line`, with which `lines(rows)` puts parts next to each other and `row_parts(row)` leaves out the parts that are None, and `Measured`, a picture of which the JSON holds the size | `model`, `shapes` | 318 |
 | `buttons.py` | `Button`, `CopyButton`, `SaveButton`, `OpenButton`, `OpenPictureButton`, `Menu` and `Link`, and the type `Icon` | `base`, `texts` | 199 |
 | `inputs.py` | `TextBox`, `Checkbox`, `Dropdown`, `Choice`, `Slider`, `NumberBox`, `DateBox` and `Field` | `base` | 348 |
 | `texts.py` | `Text`, `Bullets`, `Code`, `Loading`, `Heading` and `Status`, and `TextKind` and `StatusKind`, the names of their kinds, `Mark`, a tick or a cross, and `quiet(text)`, a quiet `Text` | `base` | 148 |
-| `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart`, `BarChart`, `Plot` and its `PlotLine`, and `check_share`, which refuses to show more than all of something | `base` | 278 |
+| `charts.py` | `ProgressBar`, `ProgressRing`, `AreaChart`, `LineChart`, `BarChart`, `Plot` and its `PlotLine`, and `check_share`, which refuses to show more than all of something | `base` | 299 |
 | `frame.py` | `Picture`, `Pdf`, `CropBox`, `PaintBox` and `Frame` | `base` | 260 |
-| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Grid`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 280 |
+| `holders.py` | `Post`, `Empty`, `Table`, `List`, `Fold`, `Section`, `Grid`, `Number` and `Panel`, and `PanelKind`, the name of a panel's kinds, `or_empty`, which gives a quiet text in place of no parts, and `copyable(text)`, an error with a copy button | `base`, `buttons`, `texts` | 289 |
 | `trees.py` | `Branch`, `Tree`, `Twig` and `Outline` | `base`, `charts`, `texts` | 120 |
 | `page.py` | `Page`, with `Sidebar`, `LinkGroup`, `Message`, `Question` and `Search` | `base`, `buttons`, `frame`, `holders`, `inputs` | 215 |
 
@@ -60,33 +60,34 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `computer.ts` (74 lines) has `ask(path, body)`, which sends something to a `LocalApp` on the computer, `fetchHeld(key)`, which gets the bytes of a page from it, and `listen(listener)`, which gets its pages as they change and connects again after Python stopped.
 - `page.tsx` (394 lines) has `PageView`, the whole page with its sidebar, its cards and what is over it, and `MessagesView`, the messages at the bottom, which keep off the part with the keyboard's focus. It measures the width of the cards and lays them out on the page's columns. It uses `code.tsx`, `columns.ts`, `frame.tsx`, `keys.ts`, `parts.tsx`, `rows.ts`, `store.ts`, `switch.tsx` and `types.ts`.
 - `columns.ts` (54 lines) has `rowSpans` and `gridSpan`, which say how many of the page's columns each card of a row or a `Grid` covers. It uses nothing else.
-- `switch.tsx` (140 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the spacing, drawn by the file's own `SpacingView`, and the size of the text and the width of the page, each drawn by its `StepView`. It uses `inputs.tsx` and `store.ts`.
-- `parts.tsx` (473 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `charts.tsx`, `code.tsx`, `crop.tsx`, `date.tsx`, `field.ts`, `frame.tsx`, `inputs.tsx`, `letters.ts`, `numbers.ts`, `paint.tsx`, `pdf.tsx`, `picture.tsx`, `plot.tsx`, `sides.ts`, `types.ts` and `work.ts`.
-- `inputs.tsx` (617 lines) has the components that the user types into, chooses from, or copies, saves and opens with, and `ErrorView`, an error with a Copy button. It uses `field.ts`, `held.ts`, `keys.ts`, `numbers.ts`, `picked.ts`, `types.ts` and `work.ts`.
+- `switch.tsx` (141 lines) has `LookSwitch`, the button at the top right and its menu of looks, with the spacing, drawn by the file's own `SpacingView`, and the size of the text and the width of the page, each drawn by its `StepView`. It uses `buttons.tsx`, `inputs.tsx` and `store.ts`.
+- `parts.tsx` (456 lines) has `PartView`, which chooses the React component of a part, and the components of the tables, the trees and the parts that hold other parts. It uses `buttons.tsx`, `charts.tsx`, `code.tsx`, `crop.tsx`, `date.tsx`, `field.ts`, `frame.tsx`, `inputs.tsx`, `letters.ts`, `numbers.ts`, `paint.tsx`, `pdf.tsx`, `picture.tsx`, `plot.tsx`, `sides.ts` and `types.ts`.
+- `buttons.tsx` (293 lines) has the buttons and menus that the user presses, `PopupView`, which places what opens over the page, the buttons that copy, save and open, and `ErrorView`, an error with a Copy button. It uses `held.ts`, `keys.ts`, `picked.ts`, `types.ts` and `work.ts`.
+- `inputs.tsx` (345 lines) has the components that the user types into, chooses from or drags. It uses `field.ts`, `numbers.ts`, `types.ts` and `work.ts`.
 - `charts.tsx` (214 lines) has the charts, the progress bar and the progress ring. It uses `letters.ts`, `sides.ts`, `store.ts` and `types.ts`.
 - `field.ts` (14 lines) has `FieldError`, the id of the text that says what is wrong in a `Field`, and `wrong` and `useFieldError`, with which a box in the field points to that text. It uses nothing else.
 - `letters.ts` (19 lines) has `letters`, which estimates the width of a text, and `longestWord`. It uses nothing else.
 - `numbers.ts` (9 lines) has `clean`, which takes the rounding fault out of a number, and `counted`, which writes a count with commas. It uses nothing else.
 - `sides.ts` (25 lines) has `useSides`, which marks the sides of a table or a bar chart where more of it waits, and says whether it scrolls. It uses nothing else.
-- `plot.tsx` (535 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `axes.ts`, `figure.ts`, `inputs.tsx`, `save.tsx`, `store.ts` and `types.ts`.
+- `plot.tsx` (535 lines) has `PlotView`, a `Plot` drawn by uPlot, with its menu and `PlotSettings`, the settings that the menu and the save menu share, the changes that the browser keeps, and the red X of a missing value. It lays out the figure for a paper with uPlot. It uses `axes.ts`, `buttons.tsx`, `figure.ts`, `save.tsx`, `store.ts` and `types.ts`.
 - `axes.ts` (93 lines) has what part of an axis a plot shows (`ends`), why it cannot show the part that was set (`misfit`), where a log axis has its lines (`logTicks`), and how a number is written (`short`), with how many digits (`digits`).
-- `save.tsx` (182 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts`.
+- `save.tsx` (182 lines) has `SaveMenu`, the menu of a plot that shows the figure for a paper and downloads it, and `csv`, the values of a plot as CSV. It uses `figure.ts` and `types.ts`.
 - `figure.ts` (284 lines) draws the figure of a plot for a paper as SVG, in points, at the size that the user chose, and makes the PNG from it. It uses `types.ts`.
 - `code.tsx` (92 lines) has `CodeView`, code with its colours, `scrollTo`, which the tables use too, and `MarkView`, the drawn tick or cross of a link or a list. It uses `types.ts`.
 - `frame.tsx` (134 lines) has `FrameView`, a page of the app's own, and the messages to and from it. It uses `keys.ts` and `types.ts`.
 - `held.ts` (56 lines) gets the bytes that a page holds only the key of, from whichever Python runs the app, and keeps their `blob:` addresses while something shows them. It uses nothing else.
 - `picked.ts` (81 lines) has `kindOf(bytes)`, which says whether a picked file is a whole PNG, JPEG or HEIC file. It uses nothing else.
-- `picture.tsx` (75 lines) has `PictureView`, a `Picture` from a file or from bytes, whose place the page keeps until it is here. It uses `held.ts`, `inputs.tsx` and `types.ts`.
-- `date.tsx` (112 lines) has `DateBoxView`, the box for a date, and the messages for a wrong one. It uses `field.ts`, `inputs.tsx` and `types.ts`.
-- `pdf.tsx` (90 lines) has `PdfView`, a PDF in the browser's own viewer, and what the page says where there is none. It uses `held.ts`, `inputs.tsx` and `types.ts`.
+- `picture.tsx` (75 lines) has `PictureView`, a `Picture` from a file or from bytes, whose place the page keeps until it is here. It uses `buttons.tsx`, `held.ts` and `types.ts`.
+- `date.tsx` (113 lines) has `DateBoxView`, the box for a date, and the messages for a wrong one. It uses `buttons.tsx`, `field.ts`, `inputs.tsx` and `types.ts`.
+- `pdf.tsx` (90 lines) has `PdfView`, a PDF in the browser's own viewer, and what the page says where there is none. It uses `buttons.tsx`, `held.ts` and `types.ts`.
 - `crop.tsx` (169 lines) has `CropBoxView`, a picture with the frame that the user drags. It uses `picture.tsx` and `types.ts`.
-- `paint.tsx` (186 lines) has `PaintBoxView`, a picture that the user paints on. It keeps the paint as a byte for each pixel and draws it on a canvas over the picture. It uses `held.ts`, `inputs.tsx`, `picture.tsx` and `types.ts`.
+- `paint.tsx` (186 lines) has `PaintBoxView`, a picture that the user paints on. It keeps the paint as a byte for each pixel and draws it on a canvas over the picture. It uses `buttons.tsx`, `held.ts`, `picture.tsx` and `types.ts`.
 - `keys.ts` (90 lines) has the keyboard shortcuts: `useKeys(page, send)`, which lets the keys do what a page says, `pressKey`, which frames call too, and `keyName`. It uses `types.ts` and `work.ts`.
 - `work.ts` (50 lines) has `useWork(name, act)`, which says whether the function of the button with that name still runs, and `release()`, which starts a press that waits until its button is drawn. It uses nothing.
 - `rows.ts` (119 lines) drops the second click of a double-click if the first one moved another row, or a question or search box over the page, under the mouse, drops a quick second press of Enter or Space on a button that took the place of the first, and has `handFocus(part)`, with which a question gives the focus to a button or a text box that a quick second press must not press or send, and `keepFocus(draw)`, which gives the keyboard's focus a place when the part that had it goes away. It uses nothing.
 - `types.ts` (466 lines) has the fields of each part in `parts/`, as TypeScript types, the icons, and the addresses of the app's pages and files.
 - `look/` is the look, in eight files with 1450 lines. The build joins them in the order of their names, because a later rule wins over an earlier one: `1-page.css` (the variables, the page and its sidebar), `2-cards.css` (cards, numbers, texts and code), `3-data.css` (progress, tables, charts, plots, panels and trees), `4-window.css` (frames, the side panel and what is over the page), `5-inputs.css` (links, buttons, inputs and lists), `6-phone.css` (the messages, and what differs on a phone), `7-light.css` (what differs in the light looks) and `8-react.css` (how a part reacts to the mouse, to a press and to being turned off).
-- `main.tsx` uses `computer.ts`, `held.ts`, `inputs.tsx`, `page.tsx`, `python.ts`, `rows.ts`, `store.ts`, `types.ts` and `work.ts`.
+- `main.tsx` uses `buttons.tsx`, `computer.ts`, `held.ts`, `page.tsx`, `python.ts`, `rows.ts`, `store.ts`, `types.ts` and `work.ts`.
 
 ## Where languages and programs meet
 
@@ -104,6 +105,7 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 ## The rest
 
 - `README.md` in `src/dreamland/`, `src/dreamland/parts/`, `src/dreamland/shell/` and `web/src/`: what each of these modules assumes about the others, and what it must never depend on.
+- `CONTRIBUTING.md`: how to set up, test and build dreamland, for people who want to change it.
 - `examples/todo.py`: the to-do app. `examples/todo/icon.png` is its icon.
 - `examples/downloads.py`: pretend downloads, a `LocalApp` that changes its page by itself.
 - `examples/experiment.py`: a made-up training run, a `LocalApp` whose two `Plot`s grow every second, one on a log scale and both with bands.
@@ -141,4 +143,4 @@ Other modules import from `parts/` only what its `__init__.py` lists. These are 
 - `docs/looks.html`: the built-in look on a sample app. `docs/picture.html`: the
   example picture that the look's 3D effect follows.
 
-The files that are downloaded or generated, which a session does not read, are listed in CLAUDE.md, under Ignore.
+The files that are downloaded or generated, which a session does not read, are listed in CLAUDE.md, under Ignore, which is not in the public repo.
