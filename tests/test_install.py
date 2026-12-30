@@ -97,6 +97,8 @@ def applications(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "Applications"
     folder.mkdir()
     monkeypatch.setattr(install, "APPLICATIONS", folder)
+    # The real data folder holds the user's data, so no test may open it.
+    monkeypatch.setattr(install, "SUPPORT", tmp_path / "Support")
     return folder
 
 
@@ -438,11 +440,8 @@ def test_local_app_changed_package(local_app: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("commands")
-def test_running(
-    tmp_path: Path, applications: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_running(tmp_path: Path, applications: Path) -> None:
     """An app that runs is not replaced, because it would lose its files."""
-    monkeypatch.setattr(install, "SUPPORT", tmp_path / "Support")
     data = tmp_path / "Support" / project.identifier(TODO.stem) / "data.json"
     with start.hold(data), pytest.raises(install.InstallError, match="Quit"):
         install.install(TODO, tmp_path, "mac")
