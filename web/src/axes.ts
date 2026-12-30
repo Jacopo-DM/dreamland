@@ -67,5 +67,14 @@ export function logTicks(low: number, high: number): number[] {
     return [0, 1, 2, 3, 4, 5].map((more) => Number(((first + more) * step).toPrecision(15))).filter((tick) => tick <= high);
 }
 
-/** How many digits tell the even steps of a narrow log axis apart, such as 5 for 1000.5 and 1001. */
-export const digits = (low: number, high: number) => Math.min(15, Math.max(4, Math.ceil(Math.log10(high / evenStep(low, high))) + 1));
+/** The place of a number's first digit, such as 4 for 12,345 and -1 for 0.5. */
+const place = (value: number) => Math.floor(Math.log10(value));
+
+/** How many digits show a value down to its whole part, or to a thousandth of its axis if that is finer, but at least 4. */
+export function digits(value: number, low: number, high: number): number {
+    const step = high > low ? Math.min(1, (high - low) / 1000) : 1;
+    return Math.min(FULL, Math.max(4, place(Math.abs(value)) - place(step) + 1));
+}
+
+/** The most digits that a number can have without its rounding fault, such as that of 0.1 + 0.2. */
+export const FULL = 15;

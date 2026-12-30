@@ -1,4 +1,4 @@
-"""Tests of the ranges, the log axis and the colours of a plot."""
+"""Tests of the ranges, the log axis, the numbers and the colours of a plot."""
 
 import math
 import re
@@ -13,6 +13,7 @@ from sample import Build, Sample, run
 from test_plot import preview, x_at_left
 
 from dreamland import Part, Plot, PlotLine, Section
+from dreamland.parts.charts import Scale
 
 
 def shown(plot: Plot) -> Build:
@@ -261,6 +262,66 @@ def test_fine_log_numbers(
         assert list(dict.fromkeys(await saved_numbers(tab))) == labels
 
     plot = Plot("Loss", [1, 2], lines, scale="log", y_range=y_range)
+    run(browser, tmp_path, shown(plot), check)
+
+
+@in_each_browser
+@pytest.mark.parametrize("scale", ["linear", "log", "symlog"])
+def test_long_numbers(browser: str, tmp_path: Path, scale: Scale) -> None:
+    """Numbers of more than four digits are in full under the pointer."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        assert "12,345" in await x_at_left(tab)
+        row = tab.get_by_role("row", name="train 23,456", exact=True)
+        await expect(row).to_be_visible()
+
+    lines = [PlotLine("train", [23456.4, 98765])]
+    plot = Plot("Loss", [12345, 23456], lines, scale=scale)
+    run(browser, tmp_path, shown(plot), check)
+
+
+@in_each_browser
+def test_fine_numbers(browser: str, tmp_path: Path) -> None:
+    """On a short range far from 0, no two numbers of an axis are alike."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        assert "10,000.123" in await x_at_left(tab)
+        await tab.get_by_role("button", name="Save Loss").click()
+        figure = await preview(tab)
+        for anchor in ("middle", "end"):
+            found = re.findall(rf'text-anchor="{anchor}">(10,00[^<]+)<', figure)
+            assert {"10,000.5", "10,001", "10,001.5"} <= set(found), found
+            assert len(found) == len(set(found)), found
+
+    steps = [10000.123, 10001, 10002]
+    plot = Plot("Loss", steps, [PlotLine("train", steps)])
+    run(browser, tmp_path, shown(plot), check)
+
+
+@in_each_browser
+def test_long_numbers_apart(browser: str, tmp_path: Path) -> None:
+    """Long numbers below the x axis do not run into each other."""
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.get_by_role("button", name="Save Loss").click()
+        gaps = await tab.evaluate(
+            """(svg) => {
+                const holder = document.createElement("div");
+                holder.innerHTML = svg;
+                document.body.append(holder);
+                const boxes = [...holder.querySelectorAll("text")]
+                    .filter((text) => text.textContent.startsWith("1,700,"))
+                    .map((text) => text.getBoundingClientRect());
+                return boxes.slice(1).map(
+                    (box, at) => box.left - boxes[at].right);
+            }""",
+            await preview(tab),
+        )
+        assert gaps
+        assert min(gaps) > 0
+
+    steps = [1_700_000_000, 1_700_000_000.25, 1_700_000_001]
+    plot = Plot("Loss", steps, [PlotLine("train", [1, 2, 3])])
     run(browser, tmp_path, shown(plot), check)
 
 

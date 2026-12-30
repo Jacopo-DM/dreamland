@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
-import { automatic, type Bounds, digits, ends, isNarrow, isRound, logTicks, misfit, usable } from "./axes";
+import { automatic, type Bounds, digits, ends, FULL, isNarrow, isRound, logTicks, misfit, usable } from "./axes";
 import { dash, figureSvg, FONT, INK, isPaper, legend, missing, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
@@ -90,8 +90,14 @@ function writeChanges(label: string, changes: Changes) {
     else settings.setItem(changesKey(label), JSON.stringify(changes));
 }
 
-function short(value: number, most = 4): string {
+function short(value: number, most: number): string {
     return new Intl.NumberFormat("en", { maximumSignificantDigits: most }).format(value);
+}
+
+/** A value of an axis as text, as exact as the part of the axis that shows. */
+function reading(drawn: uPlot, axis: "x" | "y", value: number): string {
+    const { min, max } = drawn.scales[axis]!;
+    return short(value, digits(value, min!, max!));
 }
 
 /** The data in the order of uPlot's series: x, then each line followed by the two edges of its band. On screen, the glow comes first. */
@@ -111,25 +117,29 @@ interface Style {
 
 function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, style: Style, size: [number, number], newest = () => part): uPlot.Options {
     const font = `${style.font}px ${style.paper ? FONT : "system-ui, -apple-system, sans-serif"}`;
-    const axis = (label: string, space: number, high: number, log = false): uPlot.Axis => ({
+    const log = shown.scale === "log";
+    const axis = (name: "x" | "y", label: string, space: number, high: number): uPlot.Axis => ({
         stroke: style.text, font, labelFont: font, label: style.paper ? label : undefined, labelSize: style.paper ? style.font * 1.8 : 0,
-        grid: { stroke: style.grid, width: 1 }, ticks: { stroke: style.grid, width: 1 }, space: style.font * space,
-        // The numbers of a narrow log axis can be long, such as 1,000.5.
-        size: (drawn, labels: string[] | null) => {
-            const { min, max } = drawn.scales["y"]!;
-            const longest = log && labels !== null && isNarrow(min!, max!) ? Math.max(0, ...labels.map((label) => label.length)) : 0;
+        grid: { stroke: style.grid, width: 1 }, ticks: { stroke: style.grid, width: 1 },
+        // Long numbers beside each other need more room, here for up to two decimals.
+        space: (_, __, low, high) => style.font * (name === "y" ? space : Math.max(space, 0.6 * (3 + Math.max(...[low, high].map((end) => short(Math.round(end), FULL).length))))),
+        // The numbers beside the y axis can be long, such as 1,000.5.
+        size: (_, labels: string[] | null) => {
+            const longest = name === "y" && labels !== null ? Math.max(0, ...labels.map((label) => label.length)) : 0;
             return style.font * Math.max(high, longest * 0.6 + 1.5);
         },
-        ...(log ? { splits: (_: uPlot, __: number, low: number, high: number) => logTicks(low, high) } : {}),
+        ...(name === "y" && log ? { splits: (_: uPlot, __: number, low: number, high: number) => logTicks(low, high) } : {}),
         // uPlot's types leave it out, but it gives null for a tick that it wants no label on, such as most of those on a log axis.
         values: (drawn, ticks) => {
-            const { min, max } = drawn.scales["y"]!;
+            const { min, max } = drawn.scales[name]!;
+            // The lines of a linear axis are at round numbers, so each number fits in full.
+            if (name === "x" || shown.scale === "linear") return ticks.map((tick: number | null) => (tick === null ? "" : short(tick, FULL)));
             // uPlot would label only 1, 2 and 5 times a power of 10, of which a narrow range has too few.
-            if (log && isNarrow(min!, max!)) return logTicks(min!, max!).map((tick) => short(tick, digits(min!, max!)));
-            return ticks.map((tick: number | null) => (tick === null || (log && !isRound(tick)) ? "" : short(tick)));
+            if (log && isNarrow(min!, max!)) return logTicks(min!, max!).map((tick) => short(tick, FULL));
+            return ticks.map((tick: number | null) => (tick === null || (log && !isRound(tick)) ? "" : reading(drawn, "y", tick)));
         },
     });
-    const series: uPlot.Series[] = [{ label: part.x_label === "" ? "x" : part.x_label, value: (_, value) => (value === null ? "" : short(value)) }];
+    const series: uPlot.Series[] = [{ label: part.x_label === "" ? "x" : part.x_label, value: (drawn, value) => (value === null ? "" : reading(drawn, "x", value)) }];
     const bands: uPlot.Band[] = [];
     // Series that only draw, and that the legend leaves out.
     const unnamed = { class: "unnamed", points: { show: false } };
@@ -142,14 +152,13 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
             label: line.name, stroke: colour(line), width, dash: dash(number).map((step) => step * width),
             // A value between two missing ones has no line, so it gets a dot.
             points: { show: false, filter: alone, size: 3 * width, width: 0, fill: colour(line) },
-            value: (_, value) => (value === null ? "" : short(value)),
+            value: (drawn, value) => (value === null ? "" : reading(drawn, "y", value)),
         });
         if (line.band !== null) {
             series.push({ ...unnamed, label: "low", stroke: "transparent" }, { ...unnamed, label: "high", stroke: "transparent" });
             bands.push({ series: [index + 2, index + 1], fill: `${colour(line)}2e` });
         }
     }
-    const log = shown.scale === "log";
     // uPlot gives null where there is no value, which its types leave out for what it takes back.
     const range = (axis: "x" | "y", wanted: Bounds) => (_: uPlot, low: number | null, high: number | null) =>
         ends(usable(wanted, axis === "y" && log), [low, high], automatic(axis, low, high, log)) as uPlot.Range.MinMax;
@@ -160,7 +169,7 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
             x: { time: false, range: range("x", shown.x) },
             y: { distr: DISTRIBUTION[shown.scale], log: 10, asinh: 1, range: range("y", shown.y) },
         },
-        axes: [axis(part.x_label, 6, 3), axis(part.y_label, 3, 4, log)],
+        axes: [axis("x", part.x_label, 6, 3), axis("y", part.y_label, 3, 4)],
         hooks: { draw: [(drawn) => markGaps(drawn, newest(), style)] },
         // uPlot turns each stroke into a function, so the marks read the colours from here.
         legend: { show: !style.paper, markers: { width: 0, fill: (_, index) => marks[index]! } },
