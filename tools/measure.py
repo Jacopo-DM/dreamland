@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from rich.console import Console
 from rich.traceback import install
 
@@ -35,20 +35,26 @@ MOST_LINES = 400
 MOST_IMPORTS = 5
 
 
-class Total(BaseModel):
+class _Jscpd(BaseModel):
+    """Part of jscpd's report, which has more fields than are read here."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+
+class Total(_Jscpd):
     """What jscpd counted in all files."""
 
     clones: int
     percentage: float
 
 
-class Statistics(BaseModel):
+class Statistics(_Jscpd):
     """The counts in jscpd's report."""
 
     total: Total
 
 
-class Report(BaseModel):
+class Report(_Jscpd):
     """The part of jscpd's report that is used here."""
 
     statistics: Statistics
