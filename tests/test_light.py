@@ -22,8 +22,10 @@ from dreamland import (
     LineChart,
     Link,
     LocalApp,
+    Number,
     NumberBox,
     Page,
+    Panel,
     Part,
     Section,
     Sidebar,
@@ -792,7 +794,17 @@ def test_contrast_kinds(look: str, tmp_path: Path) -> None:
 @in_each_look
 def test_contrast_borders(look: str, browser: str, tmp_path: Path) -> None:
     """A box that the user types in has the clear border of a checkbox."""
-    names = ("Name", "Text", "Count", "Day", "Hollow")
+    names = (
+        "Name",
+        "Text",
+        "Count",
+        "Day",
+        "In a panel",
+        "In a warning",
+        "In a number",
+        "Hollow",
+        "In both",
+    )
 
     def build(sample: Sample) -> list[Part | tuple[Part, ...]]:
         return [
@@ -801,8 +813,19 @@ def test_contrast_borders(look: str, browser: str, tmp_path: Path) -> None:
             NumberBox("Count", 3, on_change=lambda _: None),
             DateBox("Day", None, on_change=lambda _: None),
             Checkbox("Done", checked=False, on_change=lambda _: None),
+            Panel("Panel", TextBox("In a panel", on_enter=sample.hear)),
+            Panel(
+                "Warning",
+                TextBox("In a warning", on_enter=sample.hear),
+                kind="warning",
+            ),
+            Number("Days", "3", TextBox("In a number", on_enter=sample.hear)),
             Section(
-                "To read", TextBox("Hollow", on_enter=sample.hear), kind="read"
+                "To read",
+                TextBox("Hollow", on_enter=sample.hear),
+                # The darkest ground that a box can easily stand on.
+                Panel("Panel", TextBox("In both", on_enter=sample.hear)),
+                kind="read",
             ),
         ]
 
@@ -817,12 +840,9 @@ def test_contrast_borders(look: str, browser: str, tmp_path: Path) -> None:
             await expect(tab.get_by_label(name, exact=True)).to_have_css(
                 "border-color", grey
             )
-        # Not in the card to read, where the light looks stay below 3, as they
-        # do in a panel and a number card. DESIGN.md has the values.
         found = {
             name: await measure_border(tab, tab.get_by_label(name, exact=True))
             for name in names
-            if name != "Hollow"
         }
         assert {
             name: value for name, value in found.items() if value < VISIBLE
