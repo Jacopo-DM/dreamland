@@ -91,7 +91,7 @@ def test_library_licences(tmp_path: Path) -> None:
         "Zstandard 1.5.7": "Copyright (c) Meta Platforms, Inc.",
         "SQLite": "The author disclaims copyright",
         "HACL*": "INRIA, CMU and Microsoft Corporation",
-        "expat": "Expat maintainers",
+        "expat": "Copyright (c) 2001-2025 Expat maintainers",
         "libmpdec": "Stefan Krah",
         "mimalloc": "Microsoft Corporation, Daan Leijen",
         "Mersenne Twister": "Makoto Matsumoto and Takuji Nishimura",
@@ -103,9 +103,13 @@ def test_library_licences(tmp_path: Path) -> None:
         "the original string type": "Copyright (c) 1999 by Secret Labs AB",
         "the locale module": "Martin von Loewis",
         "getopt": "Copyright 1992-1994, David Gottner",
+        "the Unicode Character Database": "Unicode, Inc.",
         "UUencode": "Copyright 1994 by Lance Ellinghouse",
         "uvloop": "MagicStack Inc.",
+        "packaging": "Copyright (c) Donald Stufft",
+        "pip": "The pip developers",
         "ErrorStackParser and StackFrame": "Copyright (c) 2017 Eric Wendelin",
+        "@arrowood.dev/socket": "Copyright (c) 2023 Ethan Arrowood",
         "MiniLZ4": "Copyright (c) 2012 Pierre Curto",
     }
     for part, (library, notice) in zip(parts, notices.items(), strict=True):

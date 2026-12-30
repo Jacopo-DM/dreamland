@@ -512,12 +512,17 @@ file that the library is in. These sources show which libraries they are:
   "permission". The notices of `unicodeobject.c`, `_localemodule.c` and
   `getopt.c` must be in every copy, so each has a section.
 - Pyodide's `src/js/vendor/` holds the JavaScript libraries that are copied into
-  its code: ErrorStackParser and StackFrame.
+  its code: ErrorStackParser and StackFrame. Other copied code has a comment
+  such as "Adapted from" or "Vendored from". Search `src/js/`, `src/core/` and
+  `src/py/` for them. This is how @arrowood.dev/socket, packaging and pip were
+  found.
+
+Python's page changes while a version of Python is in use: the section on the
+Unicode Character Database is not in the page of 3.14.2, but it is in the one
+online. So read the page online, not the one in the source of that version.
 
 After an update of Pyodide, go through these sources again. No test compares
-the list of libraries with Pyodide's files. `pyodide.LICENSE.txt` has no text
-for the character tables of the Unicode Consortium. Python contains them, but
-Python's license page does not list them.
+the list of libraries with Pyodide's files.
 
 ### iPhone app
 
