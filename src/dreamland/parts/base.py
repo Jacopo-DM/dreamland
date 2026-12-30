@@ -23,8 +23,8 @@ from dreamland.shapes import Size, read_size
 class Call:
     """What a part calls when the user does something.
 
-    It gets a text, and the bytes of the file that the user picked, which are
-    empty for all but an OpenPictureButton. `function` is the app's own.
+    It gets a text, and bytes, which are empty for all but an
+    OpenPictureButton and a PaintBox. `function` is the app's own.
     """
 
     def __init__(
@@ -34,6 +34,15 @@ class Call:
         self._run = run
 
     def __call__(self, text: str, content: bytes) -> None:
+        """Call the app's function with what the web page sent.
+
+        Parameters
+        ----------
+        text : str
+            The text.
+        content : bytes
+            The bytes that came with the text, which may be empty.
+        """
         self._run(text, content)
 
 
