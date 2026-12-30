@@ -10,7 +10,7 @@ Bytes, such as those of a picture, are left out of the JSON in the same way. The
 
 A part must never depend on:
 
-- any module of dreamland except `model.py` and the other files in this folder
-- how it looks. `theme.py` has the colours, the font and the sizes, and `web/src/look/` has the stylesheet.
+- any module of dreamland except `model.py`, `shapes.py` and the other files in this folder
+- how it looks. `theme.py` has the colours, the fonts and the corners, and `web/src/look/` has the stylesheet, whose file `1-page.css` sets the letter sizes and the spaces.
 
 Other modules import from `dreamland.parts`, never from a file inside it.

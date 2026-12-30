@@ -9,4 +9,4 @@ The package must never depend on:
 - any Python package except pydantic and the standard library
 - one particular app, or anything in `examples/`, `tests/` or `tools/`
 
-The modules `app`, `model`, `parts` and `session` must also never import the other modules of this package. They can run inside the browser, with Pyodide (Python for the browser), which cannot reach the computer's files and programs.
+The modules `app`, `formats`, `model`, `parts`, `session` and `shapes` must also never import the other modules of this package. They can run inside the browser, with Pyodide (Python for the browser), which cannot reach the computer's files and programs.
