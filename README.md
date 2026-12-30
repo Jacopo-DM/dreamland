@@ -300,6 +300,8 @@ if __name__ == "__main__":
 
 `uv run python clock.py` runs `serve`, which starts the app and opens `http://localhost:8062` in the browser. `serve` saves nothing unless it gets a file, as in `serve(Clock, port=8062, data=Path("clock.json"))`. `serve` also takes a function that makes the app, in place of the class, so that the function can hand the app an object that the program already has. `every(1, self.tick)` calls `tick` in a thread of its own, with a wait of one second after each call, and keeps going after an error, which it shows on the page. It holds the work back until dreamland shows the app, so it may be started in `model_post_init`, before the app has a page. In place of the number it takes a function that gives the wait, such as `lambda: 30 if self.is_open else 600`. When something that `page` reads changes outside `change`, for example because another part of the program fills the `Counter`, `self.redraw()` shows the page again. `self.end_program()` ends the program from inside the app, as Control+C does, so that the next start runs the newest code. An installed app ignores it. `pages` gives the app more pages, by name, and `Link("About this app", "about")` leads to the page named `about`.
 
+To change dreamland itself, read [CONTRIBUTING.md](https://github.com/Jacopo-DM/dreamland/blob/main/CONTRIBUTING.md), which says how to set it up, test it and build it.
+
 ## License
 
 dreamland's own code is under [Apache 2.0][license-url]. The package also contains the font Atkinson Hyperlegible Next, under the SIL Open Font License 1.1, and React and uPlot, under the MIT License. Their license texts are in the package.
