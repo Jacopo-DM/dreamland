@@ -2,7 +2,7 @@
 target-version = "py313"
 
 # Exclude a variety of commonly ignored directories.
-exclude = [".venv", ".git", ".typings"]
+exclude = [".venv", ".git", ".typings", ".option-cards"]
 
 # Customization of the linter and formatter
 fix = true                # Enable auto-fixes for all rules
