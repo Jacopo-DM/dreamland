@@ -18,6 +18,7 @@ from subprocess import (  # ruff: ignore[suspicious-subprocess-import]
     run,
 )
 
+from pydantic import BaseModel, ConfigDict, Field
 from rich.console import Console
 from rich.traceback import install
 
@@ -42,6 +43,17 @@ COMMON = set(
         " will with",
     )
 )
+
+
+class Push(BaseModel):
+    """What pre-commit says about a push, among all environment variables."""
+
+    # extra="ignore" because the environment holds many variables that a push
+    # does not name.
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    start: str | None = Field(default=None, alias="PRE_COMMIT_FROM_REF")
+    end: str = Field(default="HEAD", alias="PRE_COMMIT_TO_REF")
 
 
 def git(folder: Path, *command: str) -> str:
@@ -103,9 +115,8 @@ def old_text(plan: Path, task: str) -> str:
 def pushed_titles() -> list[str]:
     # List the ID and the title of each commit that no remote has yet.
     # pre-commit names no commits when a push sends the first commit too.
-    start = os.environ.get("PRE_COMMIT_FROM_REF")
-    end = os.environ.get("PRE_COMMIT_TO_REF", "HEAD")
-    commits = [end, f"^{start}"] if start else [end]
+    push = Push.model_validate(dict(os.environ))
+    commits = [push.end, f"^{push.start}"] if push.start else [push.end]
     log = git(
         Path.cwd(), "log", "--format=%h %s", *commits, "--not", "--remotes"
     )
