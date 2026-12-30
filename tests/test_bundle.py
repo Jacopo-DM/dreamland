@@ -71,6 +71,45 @@ def test_pyodide_licences(tmp_path: Path) -> None:
     assert "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2" in text
 
 
+def test_library_licences(tmp_path: Path) -> None:
+    """The text has a part with the licence of each library in Pyodide."""
+    app, pyodide, page = make(tmp_path)
+    bundle.build(app, pyodide, page)
+    text = (page / "pyodide.LICENSE.txt").read_text(encoding="utf-8")
+    # The first three are the opening lines, then Pyodide and Python.
+    parts = text.split("=" * 78 + "\nThe license of ")[3:]
+    notices = {
+        "Emscripten": "Copyright (c) 2010-2014 Emscripten authors",
+        "musl": "Copyright © 2005-2020 Rich Felker",
+        "the LLVM libraries": "LLVM Exceptions to the Apache 2.0 License",
+        "dlmalloc": "public domain",
+        "hiwire": "https://github.com/pyodide/hiwire/tree/",
+        "libffi": "Copyright (c) 1996-2022  Anthony Green",
+        "zlib": "(C) 1995-2022 Jean-loup Gailly and Mark Adler",
+        "bzip2": "(C) 1996-2010 Julian R Seward",
+        "liblzma": "public domain",
+        "Zstandard 1.5.7": "Copyright (c) Meta Platforms, Inc.",
+        "SQLite": "The author disclaims copyright",
+        "HACL*": "INRIA, CMU and Microsoft Corporation",
+        "expat": "Expat maintainers",
+        "libmpdec": "Stefan Krah",
+        "mimalloc": "Microsoft Corporation, Daan Leijen",
+        "Mersenne Twister": "Makoto Matsumoto and Takuji Nishimura",
+        "SipHash24": "Marek Majkowski",
+        "strtod and dtoa": "by Lucent Technologies",
+        "cfuhash": "Copyright (c) 2005 Don Owens",
+        "Global Unbounded Sequences": "Jeffrey Roberson",
+        "Zstandard bindings": "Ma Lin and contributors",
+        "UUencode": "Copyright 1994 by Lance Ellinghouse",
+        "uvloop": "MagicStack Inc.",
+        "ErrorStackParser and StackFrame": "Copyright (c) 2017 Eric Wendelin",
+        "MiniLZ4": "Copyright (c) 2012 Pierre Curto",
+    }
+    for part, (library, notice) in zip(parts, notices.items(), strict=True):
+        assert part.startswith(library)
+        assert notice in part
+
+
 def test_no_pyodide_licences(tmp_path: Path) -> None:
     """A page without Pyodide does not say that it holds Pyodide."""
     app, _, page = make(tmp_path)

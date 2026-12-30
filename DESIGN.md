@@ -485,10 +485,35 @@ that reason the file is not in `web/`, where `license-files` would list it as a
 license of the package, and the license line in `pyproject.toml` leaves out the
 licenses of Pyodide and Python.
 
-Pyodide's `pyodide.asm.wasm` also has other libraries built in, such as SQLite,
-zlib, libffi and the C library musl, and its `pyodide.mjs` has the JavaScript
-library ErrorStackParser. `pyodide.LICENSE.txt` does not have their license
-texts.
+Pyodide's files also have other libraries built in, and most of their licenses
+ask that a built copy carries their notice. After the license of Python,
+`pyodide.LICENSE.txt` has a section for each of these libraries, which names the
+file that the library is in. These sources show which libraries they are:
+
+- The variable `MAIN_MODULE_LDFLAGS` in Pyodide's `Makefile.envs` lists the
+  libraries that are linked into `pyodide.asm.wasm`. Pyodide's
+  `cpython/Makefile` has the version or the commit of most of them. zlib and
+  bzip2 come from Emscripten, which has their versions in `tools/ports/`.
+- Emscripten adds its own system libraries, such as musl and libc++. Their
+  license files are in `system/lib/` of Emscripten. Some files of musl have a
+  notice only in their source, and the section on musl in `pyodide.LICENSE.txt`
+  holds those notices too. The library MiniLZ4 is in `third_party/` of
+  Emscripten.
+- Python's page https://docs.python.org/3.14/license.html lists the third-party
+  code inside Python. Pyodide's `cpython/Setup.local` and the file
+  `_sysconfigdata__emscripten_wasm32-emscripten.py` in `python_stdlib.zip` show
+  which parts of Python Pyodide does not build. So `pyodide.LICENSE.txt` has no
+  text for OpenSSL, for the code of the Japanese WIDE Project in the module
+  `socket`, or for kqueue. Three modules in `python_stdlib.zip`, `http.cookies`,
+  `trace` and `xmlrpc.client`, each have their notice in their own source, so
+  `pyodide.LICENSE.txt` does not repeat it.
+- Pyodide's `src/js/vendor/` holds the JavaScript libraries that are copied into
+  its code: ErrorStackParser and StackFrame.
+
+After an update of Pyodide, go through these sources again. No test compares
+the list of libraries with Pyodide's files. `pyodide.LICENSE.txt` has no text
+for the character tables of the Unicode Consortium. Python contains them, but
+Python's license page does not list them.
 
 ### iPhone app
 
