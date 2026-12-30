@@ -716,7 +716,9 @@ user changed.
     shows values at or below 0. While a value is at or below 0, a log
     plot shows a linear scale.
 *   `x_range` and `y_range` are the bounds that the plot starts with. A
-    bound that is None follows the values.
+    bound that is None follows the values. A start is below its end. While
+    no value lies past a start without an end, or before an end without a
+    start, the axis shows all values.
 *   `filling` says that the values are still being measured, so the
     missing values after a line's last one get no X. Once the last value is
     measured, make the plot without it, so that a last value that failed is
@@ -751,10 +753,10 @@ One line of a `Plot`.
     missing values, which leave a gap marked with a red X. A value with no
     value on either side is drawn as a dot.
 *   `low` and `high`, if given, are the edges of a shaded band around the
-    line, such as the spread over several runs. `band` then says what the
-    band shows, such as "min to max of 5 seeds", because a reader cannot
-    tell a standard deviation from a range by its look. The plot shows it
-    on the page and in the saved figure.
+    line, such as the spread over several runs. No low is above its high.
+    `band` then says what the band shows, such as "min to max of 5 seeds",
+    because a reader cannot tell a standard deviation from a range by its
+    look. The plot shows it on the page and in the saved figure.
 *   `colour` names an accent colour. Without it, the line gets the next one.
 
 The example of [Plot](#plot) has one.

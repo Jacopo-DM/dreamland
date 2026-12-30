@@ -11,10 +11,24 @@
 {
     const { dataset, style } = document.documentElement;
     const light = matchMedia("(prefers-color-scheme: light)");
+    // The browser can refuse its storage. What the user chooses then lasts until a reload.
+    const memory = new Map();
+    let settings = {
+        getItem: (key) => memory.get(key) ?? null,
+        setItem: (key, value) => memory.set(key, value),
+        removeItem: (key) => memory.delete(key),
+    };
+    try {
+        // Firefox gives null if its setting dom.storage.enabled is off.
+        settings = localStorage ?? settings;
+    } catch (error) {
+        if (error.name !== "SecurityError") throw error;
+    }
+    window.dreamlandSettings = settings;
     // store.ts keeps the choice there. An installed app sets window.dreamlandLook.
     const kept = (name) => window.dreamlandLook
         ? window.dreamlandLook[name]
-        : localStorage.getItem("dreamland-" + name + ":" + dataset.app);
+        : settings.getItem("dreamland-" + name + ":" + dataset.app);
     const follow = () => {
         let look = kept("look") ?? "device";
         if (look === "device") look = light.matches ? kept("light") ?? "silver" : "dark";

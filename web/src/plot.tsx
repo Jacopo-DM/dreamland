@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import uPlot from "uplot";
 
+import { automatic, type Bounds, digits, ends, isNarrow, isRound, logTicks, misfit, usable } from "./axes";
 import { dash, figureSvg, FONT, INK, isPaper, legend, missing, PAPER, type Paper, points, PRINTED } from "./figure";
 import { PopupView, Problem } from "./inputs";
 import { csv, SaveMenu } from "./save";
-import { readLook, readSize, subscribeLook } from "./store";
+import { readLook, readSize, settings, subscribeLook } from "./store";
 import { type Plot, type PlotLine, type Scale } from "./types";
-
-type Bounds = [low: number | null, high: number | null];
 
 /** What the user changed in the menu. What is not here comes from the app. A zoom by dragging is not kept. */
 interface Changes {
@@ -46,7 +45,7 @@ const changesKey = (label: string) => `dreamland-plot:${document.documentElement
 
 /** The kept changes, or null if they could not be read, which also deletes them. */
 function readChanges(label: string): Changes | null {
-    const kept = localStorage.getItem(changesKey(label));
+    const kept = settings.getItem(changesKey(label));
     if (kept === null) return {};
     let read: unknown = null;
     try {
@@ -55,12 +54,21 @@ function readChanges(label: string): Changes | null {
         if (!(error instanceof SyntaxError)) throw error;
     }
     if (isChanges(read)) return read;
-    localStorage.removeItem(changesKey(label));
+    settings.removeItem(changesKey(label));
     return null;
 }
 
 // The glow and the bands add to a colour as six-digit hex, which is also what the colour picker gives.
 const HEX = /^#[0-9a-f]{6}$/i;
+
+/** A colour of the look as six-digit hex, because a look can write it in any way that CSS knows, such as oklch(). */
+function hex(colour: string): string {
+    if (HEX.test(colour)) return colour;
+    const pen = new OffscreenCanvas(1, 1).getContext("2d")!;
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, 1, 1);
+    return `#${[...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+}
 
 // A swatch keeps its accent's name, so that the colour follows the look and prints as the accent.
 const isAccent = (colour: string): colour is Accent => (ACCENTS as readonly string[]).includes(colour);
@@ -78,12 +86,12 @@ function isChanges(read: unknown): read is Changes {
 }
 
 function writeChanges(label: string, changes: Changes) {
-    if (Object.values(changes).every((value) => value === undefined)) localStorage.removeItem(changesKey(label));
-    else localStorage.setItem(changesKey(label), JSON.stringify(changes));
+    if (Object.values(changes).every((value) => value === undefined)) settings.removeItem(changesKey(label));
+    else settings.setItem(changesKey(label), JSON.stringify(changes));
 }
 
-function short(value: number): string {
-    return new Intl.NumberFormat("en", { maximumSignificantDigits: 4 }).format(value);
+function short(value: number, most = 4): string {
+    return new Intl.NumberFormat("en", { maximumSignificantDigits: most }).format(value);
 }
 
 /** The data in the order of uPlot's series: x, then each line followed by the two edges of its band. On screen, the glow comes first. */
@@ -103,13 +111,23 @@ interface Style {
 
 function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, style: Style, size: [number, number], newest = () => part): uPlot.Options {
     const font = `${style.font}px ${style.paper ? FONT : "system-ui, -apple-system, sans-serif"}`;
-    // A log axis labels only 1, 2 and 5 times a power of 10, and not its own edges, such as 1.087 after a zoom.
-    const round = (tick: number) => [1, 2, 5].includes(Number((tick / 10 ** Math.floor(Math.log10(tick))).toPrecision(6)));
     const axis = (label: string, space: number, high: number, log = false): uPlot.Axis => ({
         stroke: style.text, font, labelFont: font, label: style.paper ? label : undefined, labelSize: style.paper ? style.font * 1.8 : 0,
-        grid: { stroke: style.grid, width: 1 }, ticks: { stroke: style.grid, width: 1 }, size: style.font * high, space: style.font * space,
-        // uPlot's types leave it out, but it gives null for a line that has no label, such as most of those on a log axis.
-        values: (_, ticks) => ticks.map((tick: number | null) => (tick === null || (log && !round(tick)) ? "" : short(tick))),
+        grid: { stroke: style.grid, width: 1 }, ticks: { stroke: style.grid, width: 1 }, space: style.font * space,
+        // The numbers of a narrow log axis can be long, such as 1,000.5.
+        size: (drawn, labels: string[] | null) => {
+            const { min, max } = drawn.scales["y"]!;
+            const longest = log && labels !== null && isNarrow(min!, max!) ? Math.max(0, ...labels.map((label) => label.length)) : 0;
+            return style.font * Math.max(high, longest * 0.6 + 1.5);
+        },
+        ...(log ? { splits: (_: uPlot, __: number, low: number, high: number) => logTicks(low, high) } : {}),
+        // uPlot's types leave it out, but it gives null for a tick that it wants no label on, such as most of those on a log axis.
+        values: (drawn, ticks) => {
+            const { min, max } = drawn.scales["y"]!;
+            // uPlot would label only 1, 2 and 5 times a power of 10, of which a narrow range has too few.
+            if (log && isNarrow(min!, max!)) return logTicks(min!, max!).map((tick) => short(tick, digits(min!, max!)));
+            return ticks.map((tick: number | null) => (tick === null || (log && !isRound(tick)) ? "" : short(tick)));
+        },
     });
     const series: uPlot.Series[] = [{ label: part.x_label === "" ? "x" : part.x_label, value: (_, value) => (value === null ? "" : short(value)) }];
     const bands: uPlot.Band[] = [];
@@ -132,20 +150,15 @@ function options(part: Plot, shown: Shown, colour: (line: PlotLine) => string, s
         }
     }
     const log = shown.scale === "log";
-    const bound = (bounds: Bounds) => (_: uPlot, low: number | null, high: number | null): uPlot.Range.MinMax => {
-        const [lo, hi] = [low ?? 1, high ?? 1];
-        // uPlot's own log range runs out to whole powers of 10, which can leave half the plot empty.
-        const auto: uPlot.Range.MinMax = log ? [lo / 1.25, hi * 1.25] : uPlot.rangeNum(lo, hi, 0.1, true);
-        // A log axis has no place for 0 or less, such as the 0 of an app's range set for the linear scale.
-        const usable = (end: number | null) => (end !== null && (!log || end > 0) ? end : null);
-        return [usable(bounds[0]) ?? auto[0], usable(bounds[1]) ?? auto[1]];
-    };
+    // uPlot gives null where there is no value, which its types leave out for what it takes back.
+    const range = (axis: "x" | "y", wanted: Bounds) => (_: uPlot, low: number | null, high: number | null) =>
+        ends(usable(wanted, axis === "y" && log), [low, high], automatic(axis, low, high, log)) as uPlot.Range.MinMax;
     const marks = series.map((one) => (typeof one.stroke === "string" ? marker(one.stroke, one.dash ?? []) : ""));
     return {
         width: size[0], height: size[1], series, bands,
         scales: {
-            x: { time: false, range: (_, low, high) => [shown.x[0] ?? low, shown.x[1] ?? high] },
-            y: { distr: DISTRIBUTION[shown.scale], log: 10, asinh: 1, range: bound(shown.y) },
+            x: { time: false, range: range("x", shown.x) },
+            y: { distr: DISTRIBUTION[shown.scale], log: 10, asinh: 1, range: range("y", shown.y) },
         },
         axes: [axis(part.x_label, 6, 3), axis(part.y_label, 3, 4, log)],
         hooks: { draw: [(drawn) => markGaps(drawn, newest(), style)] },
@@ -187,6 +200,16 @@ const readings = (line: PlotLine) => [line.values, ...(line.band ?? [])];
 
 /** Whether every value is above 0, so that a log scale can show it. */
 const positive = (part: Plot) => part.lines.every((line) => readings(line).every((values) => values.every((value) => value === null || value > 0)));
+
+/** The lowest and the highest value that a plot has on an axis, or null if it has none. On the y axis, only those that the x axis shows. */
+function extent(part: Plot, axis: "x" | "y", x: Bounds): Bounds {
+    const first = part.x[0] ?? null;
+    const last = part.x.at(-1) ?? null;
+    if (axis === "x") return [first, last];
+    const [from, to] = ends(x, [first, last], [first, last]);
+    const values = part.lines.flatMap(readings).flatMap((column) => column.filter((value, index) => value !== null && part.x[index]! >= from! && part.x[index]! <= to!));
+    return values.reduce<Bounds>(([low, high], value) => [Math.min(low ?? value!, value!), Math.max(high ?? value!, value!)], [null, null]);
+}
 
 /** A red X where a line misses a value, so that a gap is not missed. */
 function markGaps(drawn: uPlot, part: Plot, style: Style) {
@@ -233,7 +256,7 @@ export function PlotView({ part }: { part: Plot }) {
     const [saving, setSaving] = useState(false);
     // The colours of the look, read again when the user changes it.
     const look = useSyncExternalStore(subscribeLook, () => `${readLook()} ${readSize()}`);
-    const themed = (accent: string) => getComputedStyle(box.current ?? document.documentElement).getPropertyValue(variable(accent)).trim();
+    const themed = (accent: string) => hex(getComputedStyle(box.current ?? document.documentElement).getPropertyValue(variable(accent)).trim());
     const named = (line: PlotLine, index: number) => line.colour ?? ACCENTS[index % ACCENTS.length]!;
     const scale = changes.scale ?? part.scale;
     const shown: Shown = {
@@ -402,10 +425,18 @@ function PlotSettings({ part, shown, limits, change, pick, themed, face, painted
     // Safari lets any word into a number field, so a key or a paste that is not part of a number is refused.
     // The plot leaves out a y end at 0 or below on a log axis, so the field says so.
     const unusable = (axis: "x" | "y", end: 0 | 1) => axis === "y" && shown.scale === "log" && (limits.y[end] ?? 1) <= 0;
+    const log = shown.scale === "log";
+    const wrong = (axis: "x" | "y") => {
+        // The text is for the user, who cannot change what the app set.
+        if (limits[axis] === part[`${axis}_range`]) return "";
+        const [low, high] = extent(part, axis, shown.x);
+        return misfit(usable(limits[axis], axis === "y" && log), [low, high], automatic(axis, low, high, log));
+    };
+    const problems = { x: wrong("x"), y: wrong("y") };
     const bound = (axis: "x" | "y", end: 0 | 1) => (
         <input
             type="number" step="any" className="bound" placeholder="auto" aria-label={`${axis} ${end === 0 ? "from" : "to"}`}
-            aria-invalid={unusable(axis, end)}
+            aria-invalid={unusable(axis, end) || (problems[axis] !== "" && limits[axis][end] !== null)}
             defaultValue={limits[axis][end] ?? ""}
             onBeforeInput={(event) => {
                 if (!NUMBER_KEYS.test(event.data)) event.preventDefault();
@@ -441,8 +472,10 @@ function PlotSettings({ part, shown, limits, change, pick, themed, face, painted
             {(unusable("y", 0) || unusable("y", 1)) && (
                 <p className="bound-problem">A log axis cannot reach 0 or below, so this end follows the values. Symlog can show it.</p>
             )}
+            {problems.y !== "" && <p className="bound-problem">{problems.y}</p>}
             <h3>X axis{part.x_label === "" ? "" : ` (${part.x_label})`}</h3>
             <div className="row"><span>From, to</span>{bound("x", 0)}{bound("x", 1)}{auto("x")}</div>
+            {problems.x !== "" && <p className="bound-problem">{problems.x}</p>}
             <p>Empty means automatic, and Auto empties both. Dragging across the plot zooms in until the page is reloaded, and a double click zooms out.</p>
             <h3>Lines</h3>
             {part.lines.map((line) => (

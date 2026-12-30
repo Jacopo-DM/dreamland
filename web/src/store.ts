@@ -33,15 +33,23 @@ declare global {
         };
         /** An installed app sets this before the page loads, because it keeps the look itself. */
         dreamlandLook?: Look;
+        /** The script in index.html sets this. */
+        dreamlandSettings: Pick<Storage, "getItem" | "setItem" | "removeItem">;
     }
 }
+
+/** Where the page keeps what the user chose. If the browser blocks its storage, it lasts until a reload. */
+export const settings = window.dreamlandSettings;
+
+/** Whether the browser blocks its storage. */
+export const blocked = !(settings instanceof Storage);
 
 // Every app has the same address, so each keeps its look under its own name.
 // The script in index.html reads the look too, and draws it.
 const lookKey = (name: "look" | "light" | "spacing" | "size" | "width") => `dreamland-${name}:${document.documentElement.dataset.app}`;
 
 export function readLook(): string {
-    const look = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("look")) : window.dreamlandLook.look;
+    const look = window.dreamlandLook === undefined ? settings.getItem(lookKey("look")) : window.dreamlandLook.look;
     return look ?? "device";
 }
 
@@ -49,7 +57,7 @@ export function writeLook(look: string) {
     const chosen: Look = look === "silver" || look === "ivory" ? { look, light: look } : { look };
     if (window.dreamlandLook === undefined) {
         for (const name of ["look", "light"] as const) {
-            if (chosen[name] !== undefined) localStorage.setItem(lookKey(name), chosen[name]);
+            if (chosen[name] !== undefined) settings.setItem(lookKey(name), chosen[name]);
         }
     } else {
         tellShell(chosen);
@@ -60,13 +68,13 @@ export const spacings = ["compact", "normal", "roomy"] as const;
 export type Spacing = (typeof spacings)[number];
 
 export function readSpacing(): Spacing {
-    const kept = window.dreamlandLook === undefined ? localStorage.getItem(lookKey("spacing")) : window.dreamlandLook.spacing;
+    const kept = window.dreamlandLook === undefined ? settings.getItem(lookKey("spacing")) : window.dreamlandLook.spacing;
     // Without a spacing that the menu can give, the default in 1-page.css, as in index.html.
     return spacings.find((spacing) => spacing === kept) ?? "compact";
 }
 
 export function writeSpacing(spacing: Spacing) {
-    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("spacing"), spacing);
+    if (window.dreamlandLook === undefined) settings.setItem(lookKey("spacing"), spacing);
     else tellShell({ spacing });
 }
 
@@ -74,13 +82,13 @@ export const smallest = 5;
 export const largest = 40;
 
 export function readSize(): number {
-    const size = Number(window.dreamlandLook === undefined ? localStorage.getItem(lookKey("size")) : window.dreamlandLook.size);
+    const size = Number(window.dreamlandLook === undefined ? settings.getItem(lookKey("size")) : window.dreamlandLook.size);
     // Without a size that the menu can give, the default in 1-page.css, as in index.html.
     return Number.isInteger(size) && size >= smallest && size <= largest ? size : 14;
 }
 
 export function writeSize(size: number) {
-    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("size"), String(size));
+    if (window.dreamlandLook === undefined) settings.setItem(lookKey("size"), String(size));
     else tellShell({ size });
 }
 
@@ -89,13 +97,13 @@ export const widest = 200;
 
 /** In percent of the width that dreamland picks for the page. */
 export function readWidth(): number {
-    const width = Number(window.dreamlandLook === undefined ? localStorage.getItem(lookKey("width")) : window.dreamlandLook.width);
+    const width = Number(window.dreamlandLook === undefined ? settings.getItem(lookKey("width")) : window.dreamlandLook.width);
     // Without a width that the menu can give, the width that dreamland picks, as in index.html.
     return Number.isInteger(width) && width >= narrowest && width <= widest ? width : 100;
 }
 
 export function writeWidth(width: number) {
-    if (window.dreamlandLook === undefined) localStorage.setItem(lookKey("width"), String(width));
+    if (window.dreamlandLook === undefined) settings.setItem(lookKey("width"), String(width));
     else tellShell({ width });
 }
 
@@ -118,10 +126,10 @@ function tellShell(chosen: Look) {
 const foldedKey = `dreamland-sidebar:${document.documentElement.dataset.app}`;
 
 export const readFolded = () =>
-    window.dreamlandLook === undefined ? localStorage.getItem(foldedKey) === "folded" : window.dreamlandLook.folded === true;
+    window.dreamlandLook === undefined ? settings.getItem(foldedKey) === "folded" : window.dreamlandLook.folded === true;
 
 export function writeFolded(folded: boolean) {
-    if (window.dreamlandLook === undefined) localStorage.setItem(foldedKey, folded ? "folded" : "open");
+    if (window.dreamlandLook === undefined) settings.setItem(foldedKey, folded ? "folded" : "open");
     else tellShell({ folded });
 }
 
@@ -144,6 +152,7 @@ export async function openStore(app: string): Promise<Store> {
 }
 
 function browserStore(app: string): Store {
+    if (blocked) throw new Error("This browser blocks storage, so the app cannot keep your data. Allow storage for this page, then try again.");
     // Every app has the same address, so each keeps its data under its own name.
     const key = `dreamland:${app}`;
     return {

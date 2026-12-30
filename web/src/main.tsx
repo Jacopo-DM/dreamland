@@ -8,7 +8,7 @@ import { ErrorView } from "./inputs";
 import { MessagesView, PageView } from "./page";
 import { type Session, startPython } from "./python";
 import { keepFocus } from "./rows";
-import { openStore, type Store } from "./store";
+import { blocked, openStore, type Store } from "./store";
 import { address, type Message, type Page, type Send } from "./types";
 import { release } from "./work";
 
@@ -80,6 +80,9 @@ addEventListener("hashchange", () => {
     scrollTo(0, 0);
 });
 
+// Whether the page says that the browser blocks its storage.
+let forgetful = blocked;
+
 function show(view: View, send: Send, notice?: ReactNode) {
     redraw = () => show(view, send, notice);
     const { messages } = view;
@@ -89,7 +92,17 @@ function show(view: View, send: Send, notice?: ReactNode) {
     keepFocus(() => flushSync(() => root.render(
         <>
             <PageView key={location.hash} page={page} send={send} />
-            <MessagesView messages={messages} send={send}>{notice}</MessagesView>
+            <MessagesView messages={messages} send={send}>
+                {notice}
+                {forgetful && (
+                    <ErrorView text="This browser blocks storage. The page forgets your settings each time you reload it.">
+                        <button type="button" onClick={() => {
+                            forgetful = false;
+                            redraw?.();
+                        }}>Dismiss</button>
+                    </ErrorView>
+                )}
+            </MessagesView>
         </>,
     )));
 }

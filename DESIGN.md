@@ -654,6 +654,20 @@ How the parts follow the look:
   user types on a log axis gets a red border and a note that the end follows the
   values and that Symlog can show it, because the plot silently ignored it before.
   The user chose these on 2026-12-10.
+- `Plot` raises an error for an axis range whose start is not below its end, and for a
+  shaded band whose low is above its high, because the plot was then empty, upside
+  down or without part of its band, and nothing said why. If the user types such a
+  range in the menu, the axis shows all values, with a red text below the fields. If
+  only one end is set and no value has got past it yet, as in a run that has just
+  begun, the axis also shows all values until one has, with a red text if the user
+  typed that end. The user chose these on 2026-12-29 and 2026-12-30.
+- A log axis labels 1, 2 and 5 times each power of 10. Where fewer than two of these
+  fall inside the visible range, it has grid lines and numbers at even steps, such as
+  2.5, 3 and 3.5, on the page and in the saved figure. The user chose this on
+  2026-12-29.
+- The glow and the band append two hex digits for the opacity to a colour's six, so
+  `plot.tsx` first turns a colour that the look writes in another way, such as
+  `oklch()`, into hex.
 - A zoom by dragging is not kept: it lasts until a reload or a double click, so that a
   live plot shows its new points again after a reload. Only the bounds typed in the
   menu are kept. The user chose this on 2026-12-10, after a dragged zoom kept a live
@@ -668,6 +682,12 @@ How the parts follow the look:
   and says so in a message with a Dismiss button, and shows the app's settings. One
   bad entry in `localStorage` used to leave the whole page blank. The user chose this
   on 2026-12-10.
+- If the browser blocks `localStorage`, reading it throws, which used to leave the
+  page blank. Now the page keeps the user's settings only in memory, so a reload loses
+  them, and says so in a message with a Dismiss button (user, 2026-12-30). An app
+  whose Python runs in the page keeps its data in that storage too, so such an app
+  does not start, and an error says what to change, because the app would otherwise
+  lose the data.
 - Save opens a menu that shows the figure for a paper before it downloads it, because
   the user wanted to see what they get and change it first (2026-12-10). The menu opens
   in the middle of the window over the dimmed page, because it is too big to sit by its

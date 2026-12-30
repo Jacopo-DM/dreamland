@@ -155,10 +155,10 @@ class PlotLine(Part):
         missing values, which leave a gap marked with a red X. A value with no
         value on either side is drawn as a dot.
     *   `low` and `high`, if given, are the edges of a shaded band around the
-        line, such as the spread over several runs. `band` then says what the
-        band shows, such as "min to max of 5 seeds", because a reader cannot
-        tell a standard deviation from a range by its look. The plot shows it
-        on the page and in the saved figure.
+        line, such as the spread over several runs. No low is above its high.
+        `band` then says what the band shows, such as "min to max of 5 seeds",
+        because a reader cannot tell a standard deviation from a range by its
+        look. The plot shows it on the page and in the saved figure.
     *   `colour` names an accent colour. Without it, the line gets the next one.
     """
 
@@ -211,7 +211,9 @@ class Plot(Part):
         shows values at or below 0. While a value is at or below 0, a log
         plot shows a linear scale.
     *   `x_range` and `y_range` are the bounds that the plot starts with. A
-        bound that is None follows the values.
+        bound that is None follows the values. A start is below its end. While
+        no value lies past a start without an end, or before an end without a
+        start, the axis shows all values.
     *   `filling` says that the values are still being measured, so the
         missing values after a line's last one get no X. Once the last value is
         measured, make the plot without it, so that a last value that failed is
@@ -245,6 +247,8 @@ class Plot(Part):
         xs = tuple(x)
         given = tuple(lines)
         _check_plot(label, xs, given)
+        _check_range(f"The x_range of the plot {label!r}", x_range)
+        _check_range(f"The y_range of the plot {label!r}", y_range)
         super().__init__(
             label=label,
             x=xs,
@@ -272,7 +276,24 @@ def _check_plot(
                 " for each x"
             )
             raise ValueError(message)
+        for at, low, high in zip(x, *(line.band or ((), ())), strict=False):
+            if low is not None and high is not None and low > high:
+                message = (
+                    f"The band of the line {line.name!r} of the plot"
+                    f" {label!r} has its low {low} above its high {high} at x"
+                    f" {at}"
+                )
+                raise ValueError(message)
     names = [line.name for line in lines]
     if len(set(names)) != len(names):
         message = f"The plot {label!r} has two lines of the same name"
+        raise ValueError(message)
+
+
+def _check_range(name: str, bounds: tuple[float | None, float | None]) -> None:
+    start, end = bounds
+    if start is not None and end is not None and start >= end:
+        message = (
+            f"{name} must start below its end, not go from {start} to {end}"
+        )
         raise ValueError(message)
