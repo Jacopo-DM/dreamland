@@ -114,6 +114,13 @@ class LostError(Exception):
     """A page could not load all its files."""
 
 
+class Arguments(Model):
+    """What the command line asks for."""
+
+    into: Path
+    start: str = ""
+
+
 class Screen(Model):
     """One screen in one state."""
 
@@ -435,15 +442,17 @@ def main() -> None:
     """Take the pictures, and print the numbers."""
     match sys.argv[1:]:
         case [into]:
-            start = ""
+            arguments = Arguments.model_validate({"into": into})
         case [into, start]:
-            pass
+            arguments = Arguments.model_validate({"into": into, "start": start})
         case _:
             sys.exit("Give a folder, and the start of a screen's name or not.")
-    names = [each.name for each in SCREENS if each.name.startswith(start)]
+    names = [
+        each.name for each in SCREENS if each.name.startswith(arguments.start)
+    ]
     if not names:
-        sys.exit(f"No screen's name starts with {start!r}.")
-    folder = Path(into)
+        sys.exit(f"No screen's name starts with {arguments.start!r}.")
+    folder = arguments.into
     folder.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(WORKERS) as pool:
         # One screen at a time, because some take much longer than others.
