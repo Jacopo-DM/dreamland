@@ -1,5 +1,6 @@
 """Tests of starting an app."""
 
+import contextlib
 import json
 import re
 from functools import partial
@@ -14,6 +15,8 @@ from pydantic import PrivateAttr, ValidationError
 from dreamland import (
     App,
     Button,
+    CropBox,
+    NumberBox,
     OpenPictureButton,
     Page,
     Picture,
@@ -153,6 +156,35 @@ def test_event_boundary(raw: str) -> None:
     except ValidationError:
         return
     assert event.call >= 0
+
+
+@given(call=st.sampled_from([0, 1]), text=st.text())
+@example(call=0, text="2.5")
+@example(call=1, text="[0, 0, 5, 5]")
+def test_typed_boundary(call: int, text: str) -> None:
+    """Any text for a box is read or gives a ValueError, nothing else."""
+
+    # Inside, because a module defines one app.
+    class Typed(App):
+        @override
+        def page(self) -> Page:
+            return Page(
+                "Typed",
+                NumberBox("N", 1, on_change=lambda _: None),
+                CropBox(
+                    "C",
+                    b"",
+                    size=(10, 10),
+                    crop=(0, 0, 10, 10),
+                    on_change=lambda *_: None,
+                ),
+            )
+
+    running = session.Session(Typed())
+    running.reply()
+    event = session.Event(call=call, text=text).model_dump_json()
+    with contextlib.suppress(ValueError):
+        running.send(event)
 
 
 @pytest.fixture(scope="module")

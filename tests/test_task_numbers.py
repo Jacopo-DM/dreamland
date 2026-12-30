@@ -1,6 +1,7 @@
 """Tests of the check that compares the numbers in titles with PLAN.md."""
 
 import os
+import re
 import sys
 from pathlib import Path
 from runpy import run_path
@@ -8,7 +9,7 @@ from subprocess import run  # ruff: ignore[suspicious-subprocess-import]
 from typing import TYPE_CHECKING
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 if TYPE_CHECKING:
@@ -175,3 +176,11 @@ def test_closed(first: int, more: int, single: int) -> None:
         *(f"G0T{n}" for n in range(first, first + more + 1)),
         f"G2T{single}",
     }
+
+
+@given(st.text())
+@example("- G0T1 a task\n  - status: done\n")
+def test_tasks_in_boundary(plan: str) -> None:
+    """Any text gives the tasks that it holds, and no error."""
+    tasks_in: Callable[[str], dict[str, str]] = run_path(str(TOOL))["tasks_in"]
+    assert all(re.fullmatch(r"G\d+T\d+", task) for task in tasks_in(plan))
