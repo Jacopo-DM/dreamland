@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from io import BytesIO
+from math import isfinite
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -160,9 +161,15 @@ def _number_line(
 def _number_value(
     function: Callable[[float], None], info: SerializationInfo[Drawing]
 ) -> int:
-    return info.context.number(
-        Call(function, lambda text, _: function(float(text)))
-    )
+    def take(text: str, _: bytes) -> None:
+        number = float(text)
+        # JSON has no infinity and no nan, so the app could not save them.
+        if not isfinite(number):
+            message = f"The app cannot take {text}, which is not finite"
+            raise ValueError(message)
+        function(number)
+
+    return info.context.number(Call(function, take))
 
 
 def _number_date(

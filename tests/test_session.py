@@ -20,6 +20,7 @@ from dreamland import (
     OpenPictureButton,
     Page,
     Picture,
+    Slider,
     TextBox,
     UserError,
     session,
@@ -159,12 +160,13 @@ def test_event_boundary(raw: str) -> None:
 
 
 def typed(heard: list[object]) -> session.Session:
-    """Show a number box and a crop box that note what they get.
+    """Show a number box, a crop box and a slider that note what they get.
 
     Returns
     -------
     session.Session
-        The app, with its page made. The number box is call 0, the crop box 1.
+        The app, with its page made. The number box is call 0, the crop box 1
+        and the slider 2.
     """
 
     # Inside, because a module defines one app.
@@ -181,6 +183,7 @@ def typed(heard: list[object]) -> session.Session:
                     crop=(0, 0, 10, 10),
                     on_change=lambda *edges: heard.append(edges),
                 ),
+                Slider("S", 1, on_change=heard.append),
             )
 
     running = session.Session(Typed())
@@ -188,7 +191,7 @@ def typed(heard: list[object]) -> session.Session:
     return running
 
 
-@given(call=st.sampled_from([0, 1]), text=st.text())
+@given(call=st.sampled_from([0, 1, 2]), text=st.text())
 @example(call=0, text="2.5")
 @example(call=1, text="[0, 0, 5, 5]")
 def test_typed_boundary(call: int, text: str) -> None:
@@ -202,13 +205,68 @@ def test_typed_boundary(call: int, text: str) -> None:
 # The property above also passes if a valid text is refused.
 @pytest.mark.parametrize(
     ("call", "text", "value"),
-    [(0, "2.5", 2.5), (1, "[0, 0, 5, 5]", (0, 0, 5, 5))],
+    [
+        (0, "2.5", 2.5),
+        (0, "0", 0),
+        (0, "100", 100),
+        (1, "[0, 0, 5, 5]", (0, 0, 5, 5)),
+        (2, "2.5", 2.5),
+    ],
 )
 def test_typed_value(call: int, text: str, value: object) -> None:
     """A valid text for a box reaches the app as its value."""
     heard: list[object] = []
     typed(heard).send(session.Event(call=call, text=text).model_dump_json())
     assert heard == [value]
+
+
+@pytest.mark.parametrize("call", [0, 2])
+@pytest.mark.parametrize("text", ["nan", "inf", "-inf", "1e999"])
+def test_not_finite(call: int, text: str) -> None:
+    """A number that is not finite never reaches the app."""
+    heard: list[object] = []
+    event = session.Event(call=call, text=text).model_dump_json()
+    with pytest.raises(ValueError, match="cannot take"):
+        typed(heard).send(event)
+    assert heard == []
+
+
+@pytest.mark.parametrize("text", ["-0.5", "100.5"])
+def test_outside_limits(text: str) -> None:
+    """A number outside the limits of a number box never reaches the app."""
+    heard: list[object] = []
+    event = session.Event(call=0, text=text).model_dump_json()
+    with pytest.raises(ValueError, match="'N' cannot take"):
+        typed(heard).send(event)
+    assert heard == []
+
+
+def test_number_error_until_done() -> None:
+    """An error of a number box goes once the app takes a number from it."""
+
+    # Inside, because a module defines one app.
+    class Even(App):
+        last: float = 2
+
+        @override
+        def page(self) -> Page:
+            return Page("Even", NumberBox("N", self.last, on_change=self.take))
+
+        def take(self, number: float) -> None:
+            if number % 2:
+                message = "odd"
+                raise UserError(message)
+            self.last = number
+
+    app = Even()
+    running = session.Session(app)
+    running.reply()
+    odd = session.Event(call=0, text="3").model_dump_json()
+    assert '"kind":"error"' in running.send(odd)
+    even = 4
+    event = session.Event(call=0, text=str(even)).model_dump_json()
+    assert '"kind":"error"' not in running.send(event)
+    assert app.last == even
 
 
 @pytest.fixture(scope="module")

@@ -6,9 +6,11 @@ from functools import partial
 from math import isfinite
 from typing import Literal
 
-from pydantic import SerializeAsAny
+from pydantic import SerializationInfo, SerializeAsAny, field_serializer
 
 from dreamland.parts.base import (
+    Call,
+    Drawing,
     Key,
     OnDate,
     OnNumber,
@@ -250,7 +252,7 @@ class NumberBox(Part):
     low: float
     high: float
     step: float
-    on_change: OnNumber
+    on_change: Callable[[float], None]
 
     def __init__(  # ruff: ignore[too-many-parameters]  # most have names
         self,
@@ -274,6 +276,24 @@ class NumberBox(Part):
             step=step,
             on_change=on_change,
         )
+
+    # Not a function around `on_change`, as an error of the app goes only when
+    # the same function of the app runs again.
+    @field_serializer("on_change")
+    def _number_change(
+        self,
+        function: Callable[[float], None],
+        info: SerializationInfo[Drawing],
+    ) -> int:
+        def take(text: str, _: bytes) -> None:
+            number = float(text)
+            # False for nan too.
+            if not self.low <= number <= self.high:
+                message = f"The number box {self.label!r} cannot take {text}"
+                raise ValueError(message)
+            function(number)
+
+        return info.context.number(Call(function, take))
 
 
 class DateBox(Part):

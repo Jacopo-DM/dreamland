@@ -840,6 +840,15 @@ These rules were decided on 2026-12-28. `tests/test_odd_values.py` checks them.
 - A number in the circle of a `Tree` gets smaller letters when it is long, and may break only after a slash. A word keeps its size.
 - The labels of a checkbox and a choice, the text of a bullet, and a text in a table show the line breaks that are in them.
 
+### Numbers That the App Refuses
+
+Claude chose the rule about the limits (G0T141) on 2027-01-01, and the user has not yet approved or rejected it. `tests/test_session.py` checks these rules.
+
+- dreamland's Python code raises a ValueError for `nan` or an infinite number from a slider or a number box. An app saves such a number as `null`, because JSON cannot hold it, and then cannot read its data at the next start.
+- It also raises a ValueError for a number outside the limits of a number box, as it does for a date outside the limits of a date box. The web page changes such a number to the nearest limit before it sends it, so only a page that somebody changed can send one.
+- It does not check the limits of a slider. The browser rounds a slider's number to a step, and nobody has tested that the result never passes a limit by a tiny amount.
+- `NumberBox` checks the limits in a field serializer, and not in a function that it puts around `on_change`. The session takes an error message of the app away once the function that gave it runs without an error. A function around `on_change` is a new one on each page, so the session would never see the same one again, and the message would stay.
+
 ### A Box for One Date
 
 Claude chose these rules for `DateBox` (G0T108) on 2026-12-28, and the user has not judged them.
