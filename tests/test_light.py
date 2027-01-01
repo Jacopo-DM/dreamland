@@ -4,7 +4,7 @@ from itertools import pairwise
 from keyword import kwlist
 from math import ceil
 from pathlib import Path
-from typing import override
+from typing import Literal, override
 
 import pytest
 from browsers import blank_page, in_each_browser, open_tab, serve_app, shared
@@ -792,9 +792,9 @@ def test_contrast_kinds(look: str, tmp_path: Path) -> None:
         shared.run(check())
 
 
-@in_each_look
-def test_contrast_code(look: str, tmp_path: Path) -> None:
-    """So does code that scrolls through the shadow at the edge of its box."""
+def scroll_code(
+    look: str, folder: Path, marks: dict[int, Literal["good", "error"]]
+) -> None:
     # No text comes twice, because measure keeps one contrast for each text.
     lines = [
         (word, f"'{word}'", f"{at}.5", f"# {word} {'-' * 160}")
@@ -803,8 +803,7 @@ def test_contrast_code(look: str, tmp_path: Path) -> None:
     code = "\n".join(" ".join(line) for line in lines)
 
     def build(_: Sample) -> list[Part | tuple[Part, ...]]:
-        # The mark, which is out of sight, gives the lines their numbers.
-        shown = Code(code, marks={1: "good"})
+        shown = Code(code, marks=marks)
         return [Section("To read", shown, kind="read")]
 
     async def check(tab: Tab, _: Sample) -> None:
@@ -827,7 +826,23 @@ def test_contrast_code(look: str, tmp_path: Path) -> None:
         assert seen >= {"12", *lines[11]}
         assert faint == {}
 
-    run("chromium", tmp_path, build, check)
+    run("chromium", folder, build, check)
+
+
+@in_each_look
+def test_contrast_code(look: str, tmp_path: Path) -> None:
+    """So does code that scrolls through the shadow at the edge of its box."""
+    # The mark, which is out of sight, gives the lines their numbers.
+    scroll_code(look, tmp_path, {1: "good"})
+
+
+@in_each_look
+@pytest.mark.parametrize("mark", ["good", "error"])
+def test_contrast_marked_code(
+    mark: Literal["good", "error"], look: str, tmp_path: Path
+) -> None:
+    """So does a marked line there, which is green or red."""
+    scroll_code(look, tmp_path, dict.fromkeys(range(1, len(kwlist) + 1), mark))
 
 
 @in_each_browser

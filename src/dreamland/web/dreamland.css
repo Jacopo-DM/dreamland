@@ -1370,10 +1370,16 @@ li > button.remove:last-child { margin-right: calc((11px - var(--control)) / 2);
 /* Paler than in the dark look, so that the number of the line is readable. */
 [data-look] .lines-of-code .line.good { background: rgb(from var(--good) r g b / .15); }
 
-/* Darker on the tint of a marked line, for the same reason. */
+/* Darker on the tint of a marked line, which also goes through the shadow at the edge. */
 [data-look] .lines-of-code .line:is(.good, .error) .at { color: var(--text); }
 
-[data-look] .lines-of-code .line:is(.good, .error) .string { color: color-mix(in srgb, var(--good) 75%, black); }
+[data-look] .lines-of-code .line:is(.good, .error) .comment { color: color-mix(in srgb, var(--muted) 60%, black); }
+
+[data-look] .lines-of-code .line:is(.good, .error) .keyword { color: color-mix(in srgb, var(--accent-bright) 60%, black); }
+
+[data-look] .lines-of-code .line:is(.good, .error) .string { color: color-mix(in srgb, var(--good) 65%, black); }
+
+[data-look] .lines-of-code .line:is(.good, .error) .number { color: color-mix(in srgb, var(--warning) 65%, black); }
 
 /* How a part reacts: to the mouse, to a press, and when it is turned off. */
 
