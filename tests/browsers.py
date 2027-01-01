@@ -44,6 +44,11 @@ METAL = ["--use-angle=metal"] if sys.platform == "darwin" else []
 ARGS: dict[str, list[str]] = {"chromium": METAL, "webkit": [], "firefox": []}
 # The files of a LocalApp's page depend on the app only for a frame.
 ANY_APP = Path(__file__).parents[1] / "examples" / "downloads.py"
+# The page counts its columns after the callbacks of the first frame, so the
+# second frame has the new ones. WebKit on Linux can take 250 ms to draw one.
+DRAWN = """() => new Promise(drawn => {
+    requestAnimationFrame(() => requestAnimationFrame(drawn));
+})"""
 
 in_each_browser = pytest.mark.parametrize(
     "browser", ["chromium", "webkit", "firefox"]

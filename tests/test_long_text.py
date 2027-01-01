@@ -4,7 +4,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from browsers import in_each_browser, shared
+from browsers import DRAWN, in_each_browser, shared
 from playwright.async_api import FloatRect, Locator, ViewportSize, expect
 from playwright.async_api import Page as Tab
 from sample import Sample, run
@@ -88,11 +88,6 @@ LARGE = """() => {
     const { app } = document.documentElement.dataset;
     localStorage.setItem(`dreamland-size:${app}`, 28);
 }"""
-# The page counts its columns after the callbacks of the first frame, so the
-# second frame has the new ones. WebKit on Linux can take 250 ms to draw one.
-DRAWN = """() => new Promise(drawn => {
-    requestAnimationFrame(() => requestAnimationFrame(drawn));
-})"""
 
 
 def size(width: int) -> ViewportSize:

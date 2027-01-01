@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 import pytest
-from browsers import in_each_browser, open_tab, serve_app, shared
+from browsers import DRAWN, in_each_browser, open_tab, serve_app, shared
 from playwright.async_api import FloatRect, Locator, ViewportSize, expect
 from playwright.async_api import Page as Tab
 from sample import Sample, run
@@ -515,7 +515,7 @@ def test_last_of_three(browser: str, tmp_path: Path, width: int) -> None:
         await expect(tab.locator(".number")).to_have_count(3)
         await tab.set_viewport_size({"width": width, "height": 800})
         await tab.evaluate("document.documentElement.dataset.spacing = 'roomy'")
-        # The page counts its columns again a moment after the spacing grows.
+        await tab.evaluate(DRAWN)
         await tab.wait_for_function(LAST_FILLS_ROW)
 
     run(browser, tmp_path, build, check)
