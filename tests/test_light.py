@@ -18,6 +18,7 @@ from sample import Sample, run
 from dreamland import (
     Button,
     Checkbox,
+    Code,
     DateBox,
     LineChart,
     Link,
@@ -788,6 +789,44 @@ def test_contrast_kinds(look: str, tmp_path: Path) -> None:
 
     with serve_app(Kinds(), tmp_path) as url:
         shared.run(check())
+
+
+@in_each_look
+def test_contrast_code(look: str, tmp_path: Path) -> None:
+    """So does code that scrolls through the shadow at the edge of its box."""
+    line = "if 'x' + 0.5 " * 12
+    code = "\n".join([line, "# " * 80] * 30)
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        # The mark, which is out of sight, gives the lines their numbers.
+        shown = Code(code, marks={1: "good"})
+        return [Section("To read", shown, kind="read")]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        await tab.set_viewport_size({"width": 800, "height": 500})
+        await choose(tab, look)
+        box = tab.locator(".lines-of-code")
+        await box.scroll_into_view_if_needed()
+        seen: set[str] = set()
+        faint: dict[str, float] = {}
+        # A line is 24 pixels high.
+        for step in range(0, 24, 3):
+            await box.evaluate(
+                "(box, step) => box.scrollTo(4 * step, 240 + step)", step
+            )
+            found = await measure(tab, ".lines-of-code")
+            seen |= found.keys()
+            # The visible edge of a line may hold no part of a letter, which
+            # gives 1.
+            faint |= {
+                text: value
+                for text, value in found.items()
+                if 1 < value < READABLE
+            }
+        assert seen >= {"if", "'x'", "0.5", "# " * 80, "12"}
+        assert faint == {}
+
+    run("chromium", tmp_path, build, check)
 
 
 @in_each_browser

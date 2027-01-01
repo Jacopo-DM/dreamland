@@ -31,7 +31,14 @@
 /* In a hollow of its own inside the panel's, it would be too dark to read. */
 [data-look] .panel .status:not(.main) { background: none; box-shadow: none; }
 
-[data-look] pre .keyword { color: var(--accent-bright); }
+/* Darker than elsewhere, because code that scrolls goes through the shadow at the edge of its box. */
+[data-look] pre :is(.at, .comment) { color: color-mix(in srgb, var(--muted) 85%, black); }
+
+[data-look] pre .keyword { color: color-mix(in srgb, var(--accent-bright) 85%, black); }
+
+[data-look] pre .string { color: color-mix(in srgb, var(--good) 85%, black); }
+
+[data-look] pre .number { color: color-mix(in srgb, var(--warning) 85%, black); }
 
 /* A line casts a shadow instead of a glow. */
 [data-look] :is(.lines svg .line-0, .chart polyline) { filter: drop-shadow(0 1px 3px rgb(from var(--jewel-bright) r g b / .35)); }
