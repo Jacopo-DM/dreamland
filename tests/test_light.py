@@ -1,6 +1,7 @@
 """Tests of the light looks."""
 
 from itertools import pairwise
+from keyword import kwlist
 from math import ceil
 from pathlib import Path
 from typing import override
@@ -794,8 +795,12 @@ def test_contrast_kinds(look: str, tmp_path: Path) -> None:
 @in_each_look
 def test_contrast_code(look: str, tmp_path: Path) -> None:
     """So does code that scrolls through the shadow at the edge of its box."""
-    line = "if 'x' + 0.5 " * 12
-    code = "\n".join([line, "# " * 80] * 30)
+    # No text comes twice, because measure keeps one contrast for each text.
+    lines = [
+        (word, f"'{word}'", f"{at}.5", f"# {word} {'-' * 160}")
+        for at, word in enumerate(kwlist, 1)
+    ]
+    code = "\n".join(" ".join(line) for line in lines)
 
     def build(_: Sample) -> list[Part | tuple[Part, ...]]:
         # The mark, which is out of sight, gives the lines their numbers.
@@ -812,18 +817,14 @@ def test_contrast_code(look: str, tmp_path: Path) -> None:
         # A line is 24 pixels high.
         for step in range(0, 24, 3):
             await box.evaluate(
-                "(box, step) => box.scrollTo(4 * step, 240 + step)", step
+                "(box, step) => box.scrollTo(12 * step, 240 + step)", step
             )
             found = await measure(tab, ".lines-of-code")
-            seen |= found.keys()
-            # The visible edge of a line may hold no part of a letter, which
-            # gives 1.
-            faint |= {
-                text: value
-                for text, value in found.items()
-                if 1 < value < READABLE
-            }
-        assert seen >= {"if", "'x'", "0.5", "# " * 80, "12"}
+            # A text that is out of sight gives 1.
+            visible = {text: at for text, at in found.items() if at > 1}
+            seen |= visible.keys()
+            faint |= {text: at for text, at in visible.items() if at < READABLE}
+        assert seen >= {"12", *lines[11]}
         assert faint == {}
 
     run("chromium", tmp_path, build, check)
