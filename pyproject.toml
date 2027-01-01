@@ -1,6 +1,6 @@
 [project]
 name = "dreamland"
-version = "0.1.0"
+version = "0.1.1"
 description = "Build apps with one look for the Mac, the iPhone and the web, in Python."
 readme = "README.md"
 license = "Apache-2.0 AND OFL-1.1 AND MIT"
