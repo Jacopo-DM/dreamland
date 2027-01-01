@@ -107,11 +107,13 @@
     }
 }
 
-/* On a phone the colours of a plot's line are big enough for a finger, below its name. */
+/* On a phone the colours of a plot's line, below its name, and the handles of a crop box are big enough for a finger. */
 @media (pointer: coarse) {
-    .swatch { width: 40px; height: 40px; }
+    .swatch { width: 44px; height: 44px; }
 
-    .plot-menu input[type=color] { width: 44px; height: 40px; }
+    .plot-menu input[type=color] { width: 44px; height: 44px; }
+
+    .crop-frame { --corner-grip: 44px; --side-grip: 44px; }
 
     .plot-menu .row > span { min-width: 100%; }
 }

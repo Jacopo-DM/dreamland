@@ -351,6 +351,11 @@ the user lets go, and not during the drag, so an app may do slow work with each 
 edges count in, because it may show a small copy of a large photo. The app also cuts the picture itself, because only
 the app knows which file to cut.
 
+On a phone, the handles at the corners and along the sides of the frame are 44 pixels deep (G0T146). The user chose 44
+for the sides too on 2027-01-01, because a finger then hits a side as easily as a corner. Before, they were 24 deep,
+which left more of the middle free to move the frame. In a small frame, a handle takes at most a third of the width and
+height, so a part of the middle stays free.
+
 `PaintBox` (G0T89) shows a picture that the user paints on. The paint is one byte for each pixel, which says which of the
 app's colours is there. The app gives it as bytes and gets all of it back when the user lets go, in the same way as a
 picked file, so an app can read it as it is, with numpy for example. The page draws each stroke itself, so that the paint

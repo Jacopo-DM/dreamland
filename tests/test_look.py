@@ -3,12 +3,14 @@
 import asyncio
 import re
 from functools import partial
+from io import BytesIO
 from itertools import pairwise
 from pathlib import Path
 from threading import Event
 
 import pytest
 from browsers import in_each_browser, open_tab, serve_app, shared, stop_clock
+from PIL import Image
 from playwright.async_api import Page as Tab
 from playwright.async_api import ViewportSize, expect
 from pydantic import ValidationError
@@ -21,6 +23,7 @@ from dreamland import (
     Checkbox,
     Choice,
     Code,
+    CropBox,
     Dropdown,
     Fold,
     Heading,
@@ -34,6 +37,8 @@ from dreamland import (
     Page,
     Panel,
     Part,
+    Plot,
+    PlotLine,
     ProgressBar,
     Question,
     Search,
@@ -434,6 +439,67 @@ def test_number_box_on_a_phone(tmp_path: Path) -> None:
             await page.clock.run_for(SETTLE)
             await expect(tab.get_by_label("Rate").first).to_have_value("7")
         assert app.heard == ["7.0"]
+
+    run("chromium", tmp_path, build, check)
+
+
+def test_finger_sizes(tmp_path: Path) -> None:
+    """On a phone, a finger can hit the colours of a plot and a crop's frame."""
+    file = BytesIO()
+    Image.new("RGB", (300, 300), "teal").save(file, "PNG")
+    picture = file.getvalue()
+    large, small = (20, 20, 280, 280), (100, 100, 160, 160)
+
+    def build(_: Sample) -> list[Part | tuple[Part, ...]]:
+        return [
+            Plot("Loss", [0, 1, 2], [PlotLine("train", [3, 2, 1])]),
+            *(
+                CropBox(
+                    name, picture, size=(300, 300), crop=crop, on_change=print
+                )
+                for name, crop in [("Large", large), ("Small", small)]
+            ),
+        ]
+
+    async def check(tab: Tab, _: Sample) -> None:
+        phone = await (await shared.browser("chromium")).new_context(
+            viewport=PHONE, is_mobile=True, has_touch=True
+        )
+        async with phone:
+            page = await phone.new_page()
+            await page.goto(tab.url)
+            await page.get_by_role("button", name="Settings of Loss").tap()
+            menu = page.get_by_role("group", name="Settings of Loss")
+            named = menu.locator(".swatch")
+            await expect(named).to_have_count(5)
+            for colour in [
+                *await named.all(),
+                menu.get_by_label("Any colour for train"),
+            ]:
+                box = await colour.bounding_box()
+                assert box
+                assert min(box["width"], box["height"]) >= FINGER
+
+            # In a small frame, a third of it leaves room to drag the frame.
+            for name, size in [("Large", FINGER), ("Small", 20)]:
+                crop = page.get_by_role("group", name=name)
+                handles = crop.locator(".crop-handle")
+                await expect(handles).to_have_count(8)
+                boxes = []
+                for handle in await handles.all():
+                    box = await handle.bounding_box()
+                    assert box
+                    least = min(box["width"], box["height"])
+                    assert least == pytest.approx(size, abs=0.1)
+                    boxes.append(box)
+                # They go clockwise from the top left corner. A side lies
+                # between two corners and covers neither.
+                for one, after in pairwise(boxes[:3]):
+                    end = one["x"] + one["width"]
+                    assert after["x"] == pytest.approx(end, abs=0.1)
+                for one, after in pairwise(boxes[2:5]):
+                    end = one["y"] + one["height"]
+                    assert after["y"] == pytest.approx(end, abs=0.1)
 
     run("chromium", tmp_path, build, check)
 
