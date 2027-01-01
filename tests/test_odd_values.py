@@ -51,6 +51,15 @@ SIDE_BY_SIDE = """() => {
     const [first, second] = document.querySelectorAll(".number");
     return first.getBoundingClientRect().y === second.getBoundingClientRect().y;
 }"""
+# Whether the last number card is as wide as the page, give or take a pixel.
+LAST_FILLS_ROW = """() => {
+    const last = [...document.querySelectorAll(".number")].at(-1);
+    const page = document.querySelector("main > div");
+    const [card, row] = [last, page].map(
+        each => each.getBoundingClientRect().width
+    );
+    return Math.abs(card - row) <= 1;
+}"""
 # How many lines a text has.
 LINES = """text => {
     const range = document.createRange();
@@ -503,11 +512,11 @@ def test_last_of_three(browser: str, tmp_path: Path, width: int) -> None:
         return [tuple(Number(str(each), "1,284") for each in range(3))]
 
     async def check(tab: Tab, _: Sample) -> None:
+        await expect(tab.locator(".number")).to_have_count(3)
         await tab.set_viewport_size({"width": width, "height": 800})
         await tab.evaluate("document.documentElement.dataset.spacing = 'roomy'")
-        page = await box(tab.locator("main > div").first)
-        last = await box(tab.locator(".number").last)
-        assert last["width"] == pytest.approx(page["width"], abs=1)
+        # The page counts its columns again a moment after the spacing grows.
+        await tab.wait_for_function(LAST_FILLS_ROW)
 
     run(browser, tmp_path, build, check)
 
