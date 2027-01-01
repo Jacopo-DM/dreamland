@@ -158,11 +158,14 @@ def test_event_boundary(raw: str) -> None:
     assert event.call >= 0
 
 
-@given(call=st.sampled_from([0, 1]), text=st.text())
-@example(call=0, text="2.5")
-@example(call=1, text="[0, 0, 5, 5]")
-def test_typed_boundary(call: int, text: str) -> None:
-    """Any text for a box is read or gives a ValueError, nothing else."""
+def typed(heard: list[object]) -> session.Session:
+    """Show a number box and a crop box that note what they get.
+
+    Returns
+    -------
+    session.Session
+        The app, with its page made. The number box is call 0, the crop box 1.
+    """
 
     # Inside, because a module defines one app.
     class Typed(App):
@@ -170,21 +173,42 @@ def test_typed_boundary(call: int, text: str) -> None:
         def page(self) -> Page:
             return Page(
                 "Typed",
-                NumberBox("N", 1, on_change=lambda _: None),
+                NumberBox("N", 1, on_change=heard.append),
                 CropBox(
                     "C",
                     b"",
                     size=(10, 10),
                     crop=(0, 0, 10, 10),
-                    on_change=lambda *_: None,
+                    on_change=lambda *edges: heard.append(edges),
                 ),
             )
 
     running = session.Session(Typed())
     running.reply()
+    return running
+
+
+@given(call=st.sampled_from([0, 1]), text=st.text())
+@example(call=0, text="2.5")
+@example(call=1, text="[0, 0, 5, 5]")
+def test_typed_boundary(call: int, text: str) -> None:
+    """Any text for a box is read or gives a ValueError, nothing else."""
+    running = typed([])
     event = session.Event(call=call, text=text).model_dump_json()
     with contextlib.suppress(ValueError):
         running.send(event)
+
+
+# The property above also passes if a valid text is refused.
+@pytest.mark.parametrize(
+    ("call", "text", "value"),
+    [(0, "2.5", 2.5), (1, "[0, 0, 5, 5]", (0, 0, 5, 5))],
+)
+def test_typed_value(call: int, text: str, value: object) -> None:
+    """A valid text for a box reaches the app as its value."""
+    heard: list[object] = []
+    typed(heard).send(session.Event(call=call, text=text).model_dump_json())
+    assert heard == [value]
 
 
 @pytest.fixture(scope="module")
